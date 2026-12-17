@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script defer src="js/parser.js"></script><script defer src="js/utils.js"></script><script defer src="js/utils-ui.js"></script>
+<script defer src="lib/localforage.js"></script><script type="module" src="js/utils-dataloader.js"></script>
+<script type="module" src="js/utils-brew.js"></script><script type="module" src="js/utils-config.js"></script>
+<script defer src="js/render.js"></script><script defer src="js/hist.js"></script><script defer src="js/render-dice.js"></script>
+<script type="module" src="js/shim-esmodules.js"></script></head><body><pre id="out"></pre>
+<script type="module">
+// Stress test: every class x every subclass to level 20, every species, background and feat, with auto-filled choices.
+import {loadDb, autofill, newCharacter} from "./cbtests/harness.js";
+import {derive} from "./charbuilder/js/engine.js";
+window.addEventListener("load", async () => {
+  const R = {errors: [], warnings: {}, counts: {}, pendingLeft: []};
+  const t0 = performance.now();
+  try {
+    const db = await loadDb();
+    const err = (what, e) => R.errors.push(`${what}: ${String(e && e.stack || e).split("\n").slice(0, 3).join(" | ")}`);
+    const warn = (st, what) => { for (const w of st.warnings) { if (/already granted|multiclass requirement|Not proficient|above the usual/.test(w)) continue; (R.warnings[w] ||= []).push(what); } };
+    let n = 0;
+    for (const cls of db.classes) {
+      const subs = db.subclassesFor(cls);
+      for (const sub of (subs.length ? subs : [null])) {
+        const c = newCharacter(); c.baseScores = {str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14};
+        c.levels = Array.from({length: 20}, () => ({cls: {name: cls.name, source: cls.source}, hp: null}));
+        if (sub) c.subclasses[`${cls.name}|${cls.source}`.toLowerCase()] = {name: sub.name, source: sub.source};
+        try { const st = autofill(c, db); warn(st, `${cls.name}/${sub?.name}`); if (st.choices.some(x => x.pending)) R.pendingLeft.push(`${cls.name}/${sub?.name}: ${st.choices.filter(x => x.pending).map(x => x.label).join("; ")}`); n++; }
+        catch (e) { err(`${cls.name}|${cls.source} / ${sub?.name}|${sub?.source}`, e); }
+      }
+    }
+    R.counts.classBuilds = n;
+    n = 0;
+    for (const r of db.races.filter(r => !r._isBaseRace)) {
+      const c = newCharacter(); c.species = {name: r.name, source: r.source}; c.levels = Array.from({length: 5}, () => ({cls: {name: "Fighter", source: "XPHB"}, hp: null}));
+      try { const st = autofill(c, db); warn(st, `species ${r.name}|${r.source}`); n++; } catch (e) { err(`species ${r.name}|${r.source}`, e); }
+    }
+    R.counts.species = n; n = 0;
+    for (const b of db.backgrounds) {
+      const c = newCharacter(); c.background = {name: b.name, source: b.source}; c.levels = [{cls: {name: "Rogue", source: "XPHB"}, hp: null}];
+      try { const st = autofill(c, db); warn(st, `bg ${b.name}|${b.source}`); n++; } catch (e) { err(`bg ${b.name}|${b.source}`, e); }
+    }
+    R.counts.backgrounds = n; n = 0;
+    for (const f of db.feats) {
+      const c = newCharacter(); c.levels = Array.from({length: 4}, () => ({cls: {name: "Wizard", source: "XPHB"}, hp: null}));
+      c.extraFeats = 1; c.choices["x:feat:0"] = [`${f.name}|${f.source}`.toLowerCase()];
+      const s0 = db.settings.ignorePrereqs; db.settings.ignorePrereqs = true;
+      try { const st = autofill(c, db); warn(st, `feat ${f.name}|${f.source}`); if (!st.feats.length) R.errors.push(`feat not applied: ${f.name}|${f.source}`); n++; } catch (e) { err(`feat ${f.name}|${f.source}`, e); }
+      db.settings.ignorePrereqs = s0;
+    }
+    R.counts.feats = n;
+    // all optional features via ignorePrereqs warlock/fighter combos are covered in class sweep
+  } catch (e) { R.fatal = String(e.stack || e); }
+  R.seconds = Math.round((performance.now() - t0) / 1000);
+  document.getElementById("out").textContent = JSON.stringify(R, null, 1);
+});
+</script></body></html>
