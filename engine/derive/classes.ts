@@ -1,11 +1,11 @@
 // Classes: what each level gives, subclasses, class tables and spellcasting.
 import {classFeatureUid, subclassFeatureUid, type Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
-import {cap, num, type Ability, type Caster, type Option} from "../model.ts";
-import {plain} from "../text.ts";
+import {ABILITIES, cap, num, type Ability, type Caster, type Choice, type Num, type Option, type Src} from "../model.ts";
+import {plain, said} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
-import {featOptions, gainFeat} from "./feats.ts";
-import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
+import {featOptions, gainFeat, needs} from "./feats.ts";
+import {matches, parseSpellFilter, type SpellFilter} from "./spellfilter.ts";
 
 /** The value in a named column of the class table at a class level, or nothing if there is no such column. */
 export function tableValue (groups: any[] | undefined, column: RegExp, level: number): any {
@@ -19,7 +19,7 @@ export function tableValue (groups: any[] | undefined, column: RegExp, level: nu
 export const progression = (p: Record<string, number> | number[], level: number): number =>
 	Array.isArray(p) ? p[level - 1] ?? 0 : Object.entries(p).filter(([l]) => Number(l) <= level).reduce((best, [, n]) => Math.max(best, n), 0);
 
-export interface ClassState { uid: string; ent: Ent; level: number; subclass?: Ent; first: boolean }
+export interface ClassState { uid: string; ent: Ent; level: number; subclass?: Ent; first: boolean; /** Features given up for an optional one. */ dropped: Set<string>; variants: Set<string> }
 
 export function classOwner (c: ClassState, b: Build, ent: Ent, kind: Kind, label: string, level: number, id: string): Owner {
 	return {id, src: {label, kind, uid: ent._uid}, ent, step: "features", level, cls: c.uid, from: `${c.ent.name} ${c.level}`};
@@ -33,9 +33,14 @@ function startClass (b: Build, c: ClassState): void {
 	if (c.first) for (const a of c.ent.proficiency as Ability[]) b.saves.set(a, o.src);
 	if (!p) return;
 	for (const g of p.armorProficiencies || []) for (const k of Object.keys(g)) b.trainArmor(k, o.src);
-	for (const w of p.weapons || []) {
-		if (w === "simple" || w === "martial") b.trainWeapon(w, `${cap(w)} weapons`, o.src);
-		else throw new Error(`${c.ent.name}: weapon proficiency "${w}" needs a hand-written rule`);
+	if (p.weaponProficiencies) b.weaponField(p.weaponProficiencies, o);
+	else for (const w of p.weapons || []) {
+		const name = typeof w === "string" ? w : w.proficiency;
+		const uid = /^\{@item ([^|}]+)\|([^|}]*)/.exec(name);
+		if (name === "simple" || name === "martial") b.trainWeapon(name, `${cap(name)} weapons`, o.src);
+		else if (name === "firearms") b.trainWeapon("firearms", "Firearms (if your table uses them)", o.src);
+		else if (uid) b.trainWeapon(`${uid[1]}|${uid[2] || "phb"}`.toLowerCase(), cap(plain(name)), o.src);
+		else b.byHand(o, `Weapon proficiency: ${plain(name)}`);
 	}
 	if (p.skills) b.profField(p.skills, o, "skill");
 	if (p.toolProficiencies) b.profField(p.toolProficiencies, o, "tool");
@@ -44,17 +49,21 @@ function startClass (b: Build, c: ClassState): void {
 /** Everything one more level in a class brings. */
 export function gainClassLevel (b: Build, c: ClassState): void {
 	const n = c.level;
-	if (n === 1) startClass(b, c);
+	if (n === 1) { startClass(b, c); askVariants(b, c); }
 
 	const refs: any[] = (c.ent.classFeatures as any[]).filter(r => Number(classFeatureUid(typeof r === "string" ? r : r.classFeature).split("|")[3]) === n);
 	for (const r of refs) {
 		const uid = classFeatureUid(typeof r === "string" ? r : r.classFeature);
 		const f = b.db.need("classFeature", uid);
+		if (f.isClassFeatureVariant && !c.variants.has(uid)) continue;
+		if (c.dropped.has(f.name.toLowerCase())) continue;
 		if (r.gainSubclassFeature && !c.subclass) {
 			const o = classOwner(c, b, f, "classFeature", c.ent.subclassTitle, b.now, `${c.uid}:subclass`);
-			const [cls, src] = c.uid.split("|");
-			const options = b.db.all("subclass").filter(s => s.className.toLowerCase() === cls && s.classSource.toLowerCase() === src && b.allowed(s))
-				.map(s => ({id: s._uid, label: s.name, kind: "subclass" as const, uid: s._uid, note: b.db.bookName(s.source)}));
+			// Some classes are another class in different dress, and take its subclasses as well
+			const from = [c.uid, ...(c.ent.includeSubclassesFrom ?? []).map((u: string) => u.toLowerCase())];
+			const own = b.db.all("subclass").filter(s => from.includes(`${s.className}|${s.classSource}`.toLowerCase()) && b.allowed(s));
+			const twice = new Set(own.map(s => s.name).filter((x, i, all) => all.indexOf(x) !== i));
+			const options = own.map(s => ({id: s._uid, label: twice.has(s.name) ? `${s.name} (${b.db.bookName(s.source)})` : s.name, kind: "subclass" as const, uid: s._uid, note: b.db.bookName(s.source)}));
 			const got = b.pick({id: o.id, kind: "subclass", title: c.ent.subclassTitle, ask: `Choose your ${c.ent.name}'s path.`, count: 1, options, owner: o});
 			if (got[0]) c.subclass = b.db.need("subclass", got[0]);
 		}
@@ -66,6 +75,23 @@ export function gainClassLevel (b: Build, c: ClassState): void {
 	if (c.subclass) featSlots(b, c, c.subclass, `${c.uid}:${c.subclass._uid}`, n);
 }
 
+/** Tasha's Cauldron offers optional class features. The player and the table decide which ones to use, and some replace another feature. */
+function askVariants (b: Build, c: ClassState): void {
+	const last = b.finalLevel(c.uid);
+	const all = (c.ent.classFeatures as any[]).map(r => classFeatureUid(typeof r === "string" ? r : r.classFeature)).filter(u => Number(u.split("|")[3]) <= last)
+		.flatMap(u => { const f = b.db.need("classFeature", u); return f.isClassFeatureVariant && b.allowed(f) ? [f] : []; });
+	if (!all.length) return;
+	const o = classOwner(c, b, c.ent, "class", c.ent.name, b.now, `${c.uid}:variants`);
+	const swaps = (f: Ent): string | undefined => /replaces the ([\w' ]+?) feature/i.exec(plain(JSON.stringify(f.entries)))?.[1];
+	const options: Option[] = all.map(f => ({id: f._uid, label: f.name, kind: "classFeature" as const, uid: f._uid, note: swaps(f) ? `Level ${f.level}, instead of ${swaps(f)}` : `Level ${f.level}`}));
+	const got = b.pick({id: o.id, kind: "option", title: `${c.ent.name}: optional features`, ask: "Extra features from Tasha's Cauldron of Everything. Take any your Dungeon Master agrees to, or none.", count: options.length, options, owner: o, optional: true});
+	for (const uid of got) {
+		c.variants.add(uid);
+		const old = swaps(b.db.need("classFeature", uid));
+		if (old) c.dropped.add(old.toLowerCase());
+	}
+}
+
 function gainSubclassLevel (b: Build, c: ClassState, n: number): void {
 	for (const r of c.subclass!.subclassFeatures as string[]) {
 		const uid = subclassFeatureUid(r);
@@ -73,34 +99,88 @@ function gainSubclassLevel (b: Build, c: ClassState, n: number): void {
 	}
 }
 
+/** Features that only hand out something else, which then shows on the sheet itself. */
+const MILESTONE = /^(?:Ability Score Improvement|Epic Boon|[\w ]+ Subclass|Subclass Feature)$/;
+
 /** Adds a feature and every feature its text refers to. */
 export function gainFeature (b: Build, c: ClassState, f: Ent, kind: "classFeature" | "subclassFeature", parent?: string): void {
 	const id = kind === "classFeature" ? `${c.uid}:L${f.level}:${f.name.toLowerCase()}` : `${c.uid}:${c.subclass!._uid}:L${f.level}:${f.name.toLowerCase()}`;
 	const o = classOwner(c, b, f, kind, f.name, b.now, id);
 	const rule = b.rules.get(`${kind}:${f._uid}`);
+	const read = b.read(o, f, f.entries, rule);
 	const refs: [string, "classFeature" | "subclassFeature"][] = [];
+	const groups: {count: number; from: any[]}[] = [];
 	const find = (x: any) => {
 		if (Array.isArray(x)) x.forEach(find);
 		else if (x && typeof x === "object") {
 			if (x.type === "refClassFeature") refs.push([classFeatureUid(x.classFeature), "classFeature"]);
 			else if (x.type === "refSubclassFeature") refs.push([subclassFeatureUid(x.subclassFeature), "subclassFeature"]);
-			// Lists of options are handled by the class's own progression (maneuvers and the like)
-			else if (x.type !== "options") Object.values(x).forEach(find);
+			else if (x.type === "options") {
+				// Maneuvers and the like are handled by the class's own progression. A list without a number is simply a list of powers.
+				if ((x.entries as any[]).some(y => y.type === "refOptionalfeature")) return;
+				x.count == null ? Object.values(x).forEach(find) : groups.push({count: x.count, from: x.entries});
+			} else Object.values(x).forEach(find);
 		}
 	};
-	find(f.entries);
+	if (rule?.choose) groups.push({count: rule.choose.count ?? 1, from: namedParts(f.entries, rule.choose.under)});
+	else find(f.entries);
 	// A subclass's opening entry only introduces it and points at its features
 	const wrapper = refs.length > 0 && f.name === c.subclass?.name;
 	// "Indomitable" is listed again at the levels where it improves. It stays one feature, with one set of uses.
 	const again = kind === "classFeature" && b.features.some(x => x.kind === kind && x.name === f.name && x.ent.className === f.className && x.ent.classSource === f.classSource);
 	if (!again) {
-		b.feature({uid: f._uid, kind, name: f.name, ent: f, from: `${kind === "subclassFeature" ? c.subclass!.name : c.ent.name} ${f.level}`, level: b.now, entries: f.entries || [], parent, quiet: wrapper || rule?.quiet});
+		b.feature({uid: f._uid, kind, name: f.name, ent: f, from: `${kind === "subclassFeature" ? c.subclass!.name : c.ent.name} ${f.level}`, level: b.now, entries: f.entries || [], parent, quiet: wrapper || rule?.quiet || MILESTONE.test(f.name)});
 		b.onFinish(() => b.finishOwner(o, rule));
 	}
 	// From this level on the hero counts as having the feature, for feats that need it
 	if (f.name === "Spellcasting" || f.name === "Pact Magic") b.flag("spellcasting", o.src);
 	rule?.gain?.(b, o);
+	read.gain();
 	for (const [uid, k] of refs) gainFeature(b, c, b.db.need(k, uid), k, f._uid);
+	for (const g of groups) chooseParts(b, c, f, kind, o, g);
+}
+
+/** Named blocks inside a feature's text, for features that offer them as alternatives. */
+export function namedParts (entries: any[], under?: string): any[] {
+	const out: any[] = [];
+	const go = (x: any): void => {
+		if (Array.isArray(x)) return x.forEach(go);
+		if (!x || typeof x !== "object") return;
+		if (x.name && (x.entries || x.entry) && x.name !== under) out.push(x);
+		else if (String(x.type).startsWith("ref")) out.push(x);
+		else for (const k of ["entries", "items"]) go(x[k]);
+	};
+	go(entries);
+	return out;
+}
+
+/** "You gain one of the following features of your choice." */
+function chooseParts (b: Build, c: ClassState, f: Ent, kind: "classFeature" | "subclassFeature", o: Owner, g: {count: number; from: any[]}): void {
+	const parts = g.from.map(x => {
+		const uid = x.classFeature ? classFeatureUid(x.classFeature) : x.subclassFeature ? subclassFeatureUid(x.subclassFeature) : undefined;
+		const k = x.classFeature ? "classFeature" as const : "subclassFeature" as const;
+		return {id: String(x.name ?? uid!.split("|")[0]).toLowerCase(), label: x.name ?? b.db.need(k, uid!).name, uid, k, entries: x.entries ?? [x.entry]};
+	});
+	const text = plain(JSON.stringify(f.entries));
+	// "The benefits are based on the environment you chose for your Storm Aura."
+	const earlier = /based on the \w+ you chose for your/.test(text) ? b.choices.find(x => x.id.endsWith(":option") && parts.every(p => x.options.some(y => y.id === p.id))) : undefined;
+	const swap = /((?:Whenever you finish a (?:Short or )?Long Rest, you can (?:change your choice|replace the chosen option)|You can change the armor's model whenever)[^.]*\.)/i.exec(text)?.[1];
+	const got = earlier ? earlier.picked : b.pick({
+		id: `${o.id}:option`, kind: "option", title: f.name, ask: `Choose ${g.count === 1 ? "one of these" : g.count}.`, count: g.count, owner: o, swap: swap ? {count: 1, when: "rest", quote: swap} : undefined,
+		options: parts.map(p => ({id: p.id, label: p.label, ...(p.uid ? {kind: p.k, uid: p.uid} : {kind, uid: f._uid, part: p.label})})),
+	});
+	for (const p of parts) {
+		if (!got.includes(p.id)) continue;
+		if (p.uid) { gainFeature(b, c, b.db.need(p.k, p.uid), p.k, f._uid); continue; }
+		const ent = {...f, _uid: `${f._uid}#${p.id}`, name: p.label, entries: p.entries};
+		const po: Owner = {...o, id: `${o.id}:${p.id}`, src: {label: p.label, kind, uid: f._uid}, ent};
+		const rule = b.rules.get(`${kind}:${ent._uid}`);
+		b.feature({uid: ent._uid, kind, name: p.label, ent, from: o.from, level: b.now, entries: p.entries, parent: f._uid});
+		const read = b.read(po, ent, p.entries, rule);
+		rule?.gain?.(b, po);
+		read.gain();
+		b.onFinish(() => b.finishOwner(po, rule));
+	}
 }
 
 /** Feat slots written as a progression, such as Fighting Style. */
@@ -108,15 +188,83 @@ function featSlots (b: Build, c: ClassState, e: Ent, id: string, n: number): voi
 	for (const p of e.featProgression || []) {
 		if (p.name === "Epic Boon" && b.edition === "2024") continue; // the class feature's text allows any feat, so its own rule asks
 		if (Array.isArray(p.progression) || !p.progression[n]) continue;
-		if (p.progression[n] !== 1) throw new Error(`${e.name}: more than one ${p.name} at once needs a hand-written rule`);
-		const o = classOwner(c, b, e, e._kind, p.name, b.now, `${id}:L${n}:${p.name.toLowerCase()}`);
-		askFeat(b, o, {title: p.name, ask: `Choose a ${p.name} feat.`, wanted: f => p.category.includes(f.category), swap: b.swap(e, p.name)});
+		for (let i = 0; i < p.progression[n]; i++) {
+			const o = classOwner(c, b, e, e._kind, p.name, b.now, `${id}:L${n}:${p.name.toLowerCase()}${i || ""}`);
+			askFeat(b, o, {title: p.name, ask: `Choose a ${p.name} feat.`, wanted: f => p.category.includes(f.category), swap: b.swap(e, p.name)});
+		}
 	}
+}
+
+/** The 2014 Ability Score Improvement: two points to spread, or a feat if the table uses them. */
+export function askImprovement (b: Build, o: Owner): void {
+	const got = b.pick({
+		id: o.id, kind: "feat", title: `Level ${b.now}: improve yourself`, ask: "Raise your ability scores, or take a feat if your Dungeon Master uses them.", count: 1, owner: o,
+		options: [{id: "scores", label: "Raise ability scores", note: "One by 2, or two by 1", recommended: true}, ...featOptions(b, () => true)],
+	})[0];
+	if (got === "scores") b.abilityField([{choose: {from: ABILITIES, amount: 2}}, {choose: {from: ABILITIES, count: 2}}], {...o, src: {...o.src, label: `Level ${b.now}`}});
+	else if (got) gainFeat(b, got, {id: `${o.id}>${got}`, step: o.step, level: o.level, cls: undefined, from: o.from});
 }
 
 export function askFeat (b: Build, o: Owner, r: {title: string; ask: string; wanted: (f: Ent) => boolean; recommended?: string[]; swap?: any}): void {
 	const got = b.pick({id: o.id, kind: "feat", title: r.title, ask: r.ask, count: 1, options: featOptions(b, r.wanted, r.recommended), owner: o, swap: r.swap});
 	if (got[0]) gainFeat(b, got[0], {id: `${o.id}>${got[0]}`, step: o.step, level: o.level, cls: undefined, from: o.from});
+}
+
+/** Maneuvers, invocations, metamagic, runes: picks from a named group of options, each with its own requirements. */
+export function askOptions (b: Build, o: Owner, p: {name: string; featureType: string[]; required?: Record<string, string[]>}, n: number, step: "grown" | "same" = "same"): void {
+	const type = (f: Ent) => f.featureType.some((t: string) => p.featureType.includes(t));
+	const all = b.db.all("optionalfeature").filter(type);
+	// An older subclass keeps the options printed with it, even where a newer book has its own version of them
+	const home = all.filter(f => f.source === o.ent.source);
+	const newer = new Set(home.flatMap(f => (f.reprintedAs ?? []).map((r: any) => String(r.uid ?? r).toLowerCase())));
+	const pool = [...new Set([...home, ...all.filter(f => b.allowed(f) && !newer.has(f._uid))])];
+	// Named in the text as always known, on top of the number to choose
+	const given = Object.entries(p.required ?? {}).filter(([l]) => Number(l) <= b.clsLevel(o)).flatMap(([, l]) => l.map(u => u.toLowerCase()));
+	const swap = b.swap(o.ent, p.name) ?? optionSwap(b, o.ent, p.name);
+	// Invocations can require a cantrip, so they wait until those are chosen
+	const late = p.featureType.includes("EI");
+	b.defer(late ? 45 : 26, () => {
+		const seen = (b.char.picks[o.id] ?? []);
+		const options: Option[] = pool.filter(f => !given.includes(f._uid)).map(f => ({id: f._uid, label: f.name, kind: "optionalfeature" as const, uid: f._uid, note: f.source === o.ent.source || f.source === b.coreSource.toUpperCase() ? undefined : b.db.bookName(f.source), blocked: optionBlocked(b, f, seen)}))
+			.sort((x, y) => x.label.localeCompare(y.label));
+		const count = Math.min(n, options.length);
+		const got = b.pick({id: o.id, kind: "option", title: p.name, ask: `Choose ${n} ${p.name.toLowerCase()}.`, count, options, owner: o, step: late ? "spells" : undefined, swap: swap && (step === "grown" || !/^Each time you learn/.test(swap.quote)) ? swap : undefined});
+		for (const uid of [...given, ...got]) gainOption(b, uid, {...o, id: `${o.id}>${uid}`}, p.name);
+	});
+}
+/** When the book lets a class change one of these picks, read from its own features. */
+export function optionSwap (b: Build, e: Ent, name: string): Choice["swap"] {
+	const noun = name.toLowerCase().replace(/^eldritch |^elemental |^arcane /, "").replace(/s$/, "");
+	const own = b.features.filter(f => (e._kind === "subclass" ? f.ent.subclassShortName === e.shortName : f.ent.className === e.name));
+	for (const s of own.flatMap(f => said(f.entries))) {
+		const m = /\b(?:when(?:ever)?|each time) you gain an? (?:level|[\w ]+ level)(?: in this class)?, you can (?:choose|replace) one (?:of )?(?:the|your)?/i.exec(s.full);
+		if (m && s.full.toLowerCase().includes(noun)) return {count: 1, when: "level", quote: s.full};
+	}
+	return undefined;
+}
+function optionBlocked (b: Build, f: Ent, chosen: string[]): string | undefined {
+	return b.options.has(f._uid) && !chosen.includes(f._uid) ? "You already have this" : needs(b, f, chosen);
+}
+export function gainOption (b: Build, uid: string, o: Omit<Owner, "ent" | "src">, group: string): void {
+	const f = b.db.need("optionalfeature", uid);
+	const fo: Owner = {...o, ent: f, src: {label: f.name, kind: "optionalfeature", uid: f._uid}};
+	const rule = b.rules.get(`optionalfeature:${uid}`);
+	b.options.add(uid);
+	b.fields(f, fo, rule?.replaces);
+	b.feature({uid, kind: "optionalfeature", name: f.name, ent: f, from: group, level: b.now, entries: f.entries, parent: group});
+	const read = b.read(fo, f, f.entries, rule);
+	rule?.gain?.(b, fo);
+	read.gain();
+	progressions(b, f, fo);
+	b.onFinish(() => b.finishOwner(fo, rule));
+}
+/** Feats and options that hand out picks of their own, such as Martial Adept or Superior Technique. */
+export function progressions (b: Build, e: Ent, o: Owner): void {
+	for (const p of e.optionalfeatureProgression || []) askOptions(b, {...o, id: `${o.id}:${p.name.toLowerCase()}`}, p, p.progression["*"] ?? progression(p.progression, b.level));
+	for (const p of e.featProgression || []) {
+		const n = p.progression["*"] ?? 0;
+		for (let i = 0; i < n; i++) askFeat(b, {...o, id: `${o.id}:${p.name.toLowerCase()}${i || ""}`}, {title: `${o.src.label}: ${p.name}`, ask: `Choose a ${p.name} feat.`, wanted: f => p.category.includes(f.category)});
+	}
 }
 
 /** Choices that grow with the class level: maneuvers, weapon masteries, spells. Asked once, at the current level. */
@@ -127,33 +275,22 @@ export function finishClass (b: Build, c: ClassState): void {
 		for (const p of e.optionalfeatureProgression || []) {
 			const n = progression(p.progression, c.level);
 			if (!n) continue;
-			const o = classOwner(c, b, e, kind, p.name, b.now, `${id}:${p.name.toLowerCase()}`);
-			const options: Option[] = b.db.all("optionalfeature").filter(f => f.featureType.some((t: string) => p.featureType.includes(t)) && b.allowed(f)).map(f => {
-				if (f.prerequisite) throw new Error(`${f.name}: prerequisites on ${p.name} need a hand-written rule`);
-				return {id: f._uid, label: f.name, kind: "optionalfeature" as const, uid: f._uid};
-			});
-			const last = progression(p.progression, c.level - 1);
-			for (const uid of b.pick({id: o.id, kind: "option", title: p.name, ask: `Choose ${n} ${p.name.toLowerCase()}.`, count: n, options, owner: o, swap: last && n > last ? b.swap(e, p.name) : undefined})) {
-				const f = b.db.need("optionalfeature", uid);
-				const fo = classOwner(c, b, f, "optionalfeature", f.name, b.now, `${o.id}>${uid}`);
-				const rule = b.rules.get(`optionalfeature:${uid}`);
-				b.fields(f, fo, rule?.replaces);
-				b.feature({uid, kind: "optionalfeature", name: f.name, ent: f, from: p.name, level: b.now, entries: f.entries, parent: p.name});
-				rule?.gain?.(b, fo);
-				b.onFinish(() => b.finishOwner(fo, rule));
-			}
+			askOptions(b, classOwner(c, b, e, kind, p.name, b.now, `${id}:${p.name.toLowerCase()}`), p, n, c.level > 1 && n > progression(p.progression, c.level - 1) ? "grown" : "same");
 		}
 		if (e.itemMasteriesProgression) {
 			const o = classOwner(c, b, e, kind, "Weapon Mastery", b.now, `${id}:mastery`);
-			b.askMastery(o.id, progression(e.itemMasteriesProgression, c.level), o, b.swap(e, "Weapon Mastery"));
+			const text = b.features.find(f => f.name === "Weapon Mastery" && f.ent.className === c.ent.name);
+			const quote = said(text?.entries).map(s => s.full).find(s => /^Whenever you finish a Long Rest, you can (?:practice weapon drills and )?change/.test(s));
+			b.askMastery(o.id, progression(e.itemMasteriesProgression, c.level), o, b.swap(e, "Weapon Mastery") ?? (quote ? {count: /change one/.test(quote) ? 1 : 99, when: "rest", quote} : undefined));
 		}
 		if (e.casterProgression && e.spellcastingAbility) addCaster(b, c, e, id, kind);
 	}
-	if (c.subclass) {
-		const o = classOwner(c, b, c.subclass, "subclass", c.subclass.name, b.now, `${c.uid}:${c.subclass._uid}`);
-		const rule = b.rules.get(`subclass:${c.subclass._uid}`);
-		const grants = c.subclass.additionalSpells?.some((g: any) => Object.keys(g).some(k => k !== "expanded" && k !== "name" && k !== "ability"));
-		if (grants && !rule?.replaces?.includes("additionalSpells")) b.fields({additionalSpells: c.subclass.additionalSpells}, o);
+	for (const [e, id, kind] of own) {
+		const rule = b.rules.get(`${kind}:${e._uid}`);
+		if (!e.additionalSpells || rule?.replaces?.includes("additionalSpells")) continue;
+		// A subclass with a spell table of its own reads "expanded" as its whole list
+		const list = e.casterProgression && kind === "subclass" ? e.additionalSpells.map((g: any) => ({...g, expanded: undefined})) : e.additionalSpells;
+		if (list.some((g: any) => Object.keys(g).some(k => g[k] && k !== "name" && k !== "ability"))) b.spellField(list, classOwner(c, b, e, kind, e.name, b.now, id));
 	}
 }
 
@@ -172,31 +309,123 @@ export function recommendedIn (entries: any): Set<string> {
 /** Highest spell level with a slot. */
 export const topSlot = (slots: number[]): number => slots.reduce((t, n, i) => (n ? i + 1 : t), 0);
 
+/** The spell list a class chooses from. Its own table names it, because a Hunter uses the Ranger's list. */
+function spellList (e: Ent): string {
+	const label = (e.classTableGroups || []).flatMap((g: any) => g.colLabels || []).map((l: any) => /class=([\w ]+)/i.exec(String(l))?.[1]).find(Boolean);
+	return (label ?? e.name).toLowerCase();
+}
+
+/** "<$level$> / 2 + <$wis_mod$>", the way the data writes how many spells can be prepared. Never fewer than one. */
+function preparedBy (formula: string, level: number, b: Build): Num {
+	const m = /^<\$level\$>( \/ 2)? \+ <\$(\w+)_mod\$>$/.exec(formula);
+	if (!m) throw new Error(`Unknown formula for prepared spells: ${formula}`);
+	const parts = [{label: m[1] ? "Half your class level" : "Class level", value: m[1] ? Math.floor(level / 2) : level}, b.modPart(m[2] as Ability)];
+	const n = parts[0].value + parts[1].value;
+	return n < 1 ? num(1, "At least one") : {value: n, parts};
+}
+
+const WEIGHT: Record<string, Caster["weight"]> = {full: "full", artificer: "half up", "1/2": "half down", "1/3": "third", pact: "pact"};
+
+/** When the book lets this caster change its spells or cantrips, read from its Spellcasting text. */
+export function spellSwap (features: any[], what: "cantrips" | "spells"): Choice["swap"] {
+	for (const s of said(features)) {
+		const t = s.full;
+		if (what === "cantrips") {
+			if (/^Whenever you gain an? [\w ]+ level, you can replace one of (?:your|these) (?:\w+ )?cantrips/.test(t)) return {count: 1, when: "level", quote: t};
+			if (/^When you gain a level in this class, you can replace one of the \w+ cantrips you know/.test(t)) return {count: 1, when: "level", quote: t};
+			if (/^Whenever you finish a Long Rest, you can replace one of your cantrips from this feature/.test(t)) return {count: 1, when: "rest", quote: t};
+		} else if (/^(?:Additionally, )?when(?:ever)? you gain an? (?:level in this class|[\w ]+ level), you can (?:choose one of the [\w ]+ spells you know(?: from this feature)? and )?replace (?:it|one spell on your list|one of)/i.test(t)) return {count: 1, when: "level", quote: t};
+		else if (/^Whenever you finish a Long Rest, you can replace one spell on your list/.test(t)) return {count: 1, when: "rest", quote: t};
+		else if (/^(?:Whenever you finish a Long Rest, you can change your list of prepared spells|You can change your list of prepared spells when you finish a long rest)/i.test(t)) return {count: 99, when: "rest", quote: t};
+	}
+	return undefined;
+}
+
 function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): void {
-	const slots: number[] = (e.subclassTableGroups || e.classTableGroups || []).find((g: any) => g.rowsSpellProgression)?.rowsSpellProgression[c.level - 1] || [];
+	const groups = e.subclassTableGroups || e.classTableGroups || [];
+	const pact = e.casterProgression === "pact";
+	let slots: number[] = groups.find((g: any) => g.rowsSpellProgression)?.rowsSpellProgression[c.level - 1] || [];
+	if (pact) {
+		const level = Number(/\d/.exec(plain(String(tableValue(groups, /^Slot Level$/, c.level))))![0]);
+		slots = Array.from({length: level}, (_, i) => (i === level - 1 ? Number(tableValue(groups, /^Spell Slots$/, c.level)) : 0));
+	}
 	const cantrips = e.cantripProgression ? progression(e.cantripProgression, c.level) : 0;
-	const prepared = e.preparedSpellsProgression ? progression(e.preparedSpellsProgression, c.level) : 0;
-	if (!topSlot(slots) && !cantrips) return;
+	const top = topSlot(slots);
+	if (!top && !cantrips) return;
+	const known = e.spellsKnownProgression ? progression(e.spellsKnownProgression, c.level) : 0;
+	const inBook = e.spellsKnownProgressionFixed ? (e.spellsKnownProgressionFixed as number[]).slice(0, c.level).reduce((x, y) => x + y, 0) : 0;
 	const o = classOwner(c, b, e, kind, e.name, b.now, id);
 	const ability = e.spellcastingAbility as Ability;
-	const features = b.features.filter(f => f.name === "Spellcasting" || f.name === "Pact Magic").map(f => f.entries);
-	const filters: SpellFilter[] = kind === "class" ? [{classes: [c.ent.name.toLowerCase()]}]
+	const full = e.preparedSpellsProgression ? num(progression(e.preparedSpellsProgression, c.level), `${e.name} ${c.level}, Prepared Spells column`, o.src)
+		: e.preparedSpells && top ? preparedBy(e.preparedSpells, c.level, b) : num(known, `${e.name} ${c.level}, Spells Known column`, o.src);
+	const less = b.fewer.get(id) ?? 0;
+	const count = less ? num(Math.max(0, full.value - less), "Without those a feature chooses") : full;
+	const mine = b.features.filter(f => (f.name === "Spellcasting" || f.name === "Pact Magic") && f.ent.className === c.ent.name || f.name === "Spellcasting" && f.kind === "subclassFeature");
+	const features = (kind === "class" ? b.features.filter(f => (f.name === "Spellcasting" || f.name === "Pact Magic") && f.kind === "classFeature" && f.from.startsWith(c.ent.name)) : mine).map(f => f.entries);
+	const own: SpellFilter[] = kind === "class" ? [{classes: [spellList(c.ent)], own: c.ent.source}]
 		: (e.additionalSpells || []).flatMap((g: any) => Object.values<any>(g.expanded || {}).flat()).filter((x: any) => x.all).map((x: any) => parseSpellFilter(x.all));
-	const top = topSlot(slots);
-	const caster: Caster = {id, name: e.name, ability, dc: num(0, ""), attack: num(0, ""), cantrips, prepared, slots, maxSpellLevel: top, from: o.src};
+	const caster: Caster = {
+		id, name: e.name, ability, dc: num(0, ""), attack: num(0, ""), cantrips, prepared: count.value, slots, maxSpellLevel: top, from: o.src, pact,
+		mode: inBook ? "book" : known ? "known" : "prepared", weight: WEIGHT[e.casterProgression] ?? "none",
+	};
 	b.casters.push(caster);
-	const taken = (uid: string) => { const s = b.spells.find(x => x.uid === uid); return s ? `You already have this from ${s.from.label}` : undefined; };
-	const ask = (what: "cantrips" | "spells", count: number, ok: (s: Ent) => boolean) => b.defer(what === "cantrips" ? 41 : 42, () => {
-		const list = spellsFor(b.db, filters.map(f => ({...f, levels: undefined})), b.edition, s => b.allowed(s) && ok(s));
+	const taken = (uid: string) => { const s = b.spells.find(x => x.uid === uid && x.how !== "book"); return s ? `You already have this from ${s.from.label}` : undefined; };
+	const rule = (what: string) => b.swap(e, what) ?? spellSwap(features, what as "cantrips" | "spells");
+	/** Everything on this caster's list, with what a patron, a dragonmark or a feature adds. */
+	const lists = (ok: (s: Ent) => boolean): Ent[] => {
+		const more = kind === "class" ? b.expanded.filter(x => (!x.cls || x.cls === c.uid) && x.slot <= top) : [];
+		const filters = [...own.map(f => ({...f, levels: undefined})), ...more.flatMap(x => (x.filter ? [x.filter] : []))];
+		const extra = new Set(more.flatMap(x => x.uid ?? []));
+		return b.db.all("spell").filter(s => ok(s) && (extra.has(s._uid) || (b.allowed(s) && filters.some(f => matches(s, f, b.edition)))));
+	};
+	// "Each of these spells must be an abjuration or evocation spell", apart from the few that may come from any school
+	const schools = b.rules.get(`${kind}:${e._uid}`)?.schools;
+	const strict = (list: Ent[]): Option[] => {
+		const options = b.spellOptions(list, taken, recommendedIn(features));
+		if (!schools) return options;
+		const now = b.char.picks[`${id}:spells`] ?? [];
+		const other = now.filter(u => { const s = b.db.get("spell", u); return s && !schools.of.includes(s.school); }).length;
+		const room = schools.any.filter(([l]) => l <= c.level).at(-1)?.[1] ?? 0;
+		return options.map(x => (x.blocked || now.includes(x.id) || schools.of.includes(b.db.need("spell", x.id).school) || other < room ? x : {...x, blocked: `Must be ${schools.names}. You have used up the ${room} that may be from any school`}));
+	};
+	const words = (n: number) => (top === 1 ? "level 1" : n === top ? `level ${top}` : `level ${n} to ${top}`);
+	const ask = (what: "cantrips" | "spells", n: number, options: () => Ent[], line: string) => b.defer(what === "cantrips" ? 41 : 43, () => {
 		const got = b.pick({
 			id: `${id}:${what}`, kind: what === "cantrips" ? "cantrip" : "spell", title: `${e.name}: ${what === "cantrips" ? "cantrips" : "spells"}`,
-			ask: what === "cantrips" ? `Choose ${count} cantrips.` : `Prepare ${count} spells of level ${top === 1 ? "1" : `1 to ${top}`}.`,
-			count, options: b.spellOptions(list, taken, recommendedIn(features)), owner: o, step: "spells", swap: b.swap(e, what),
+			ask: line, count: n, options: what === "spells" ? strict(options()) : b.spellOptions(options(), taken, recommendedIn(features)), owner: o, step: "spells", swap: rule(what),
 		});
 		for (const uid of got) b.addSpell({uid, how: what === "cantrips" ? "cantrip" : "prepared", ability, from: o.src, caster: id});
 	});
-	if (cantrips) ask("cantrips", cantrips, s => s.level === 0);
-	if (prepared) ask("spells", prepared, s => s.level > 0 && s.level <= top);
+	if (cantrips) ask("cantrips", cantrips, () => lists(s => s.level === 0), `Choose ${cantrips} cantrips.`);
+	if (inBook) {
+		b.defer(42, () => {
+			// Every level adds two spells the hero had slots for at that moment, so high spells can't fill the whole book
+			const rows = groups.find((g: any) => g.rowsSpellProgression).rowsSpellProgression;
+			const room = (n: number) => (e.spellsKnownProgressionFixed as number[]).slice(0, c.level).reduce((t, x, i) => t + (topSlot(rows[i]) >= n ? x : 0), 0);
+			const pid = `${id}:book`;
+			const level = (uid: string) => b.db.get("spell", uid)?.level ?? 0;
+			const now = b.char.picks[pid] ?? [];
+			const options = b.spellOptions(lists(s => s.level > 0 && s.level <= top), uid => (b.spells.some(x => x.uid === uid && x.how === "book") ? "Already in your spellbook" : undefined), recommendedIn(features)).map(x => {
+				const l = level(x.id);
+				const full = !x.blocked && !now.includes(x.id) && l > 1 && now.filter(p => level(p) >= l).length >= room(l);
+				return full ? {...x, blocked: `Your book has room for ${room(l)} spells of level ${l} or higher so far`} : x;
+			});
+			for (const uid of b.pick({id: pid, kind: "spell", title: `${e.name}: spellbook`, ask: `Write ${inBook} spells of ${words(1)} into your spellbook.`, count: inBook, options, owner: o, step: "spells"})) b.addSpell({uid, how: "book", ability, from: o.src, caster: id});
+		});
+		if (count.value) ask("spells", count.value, () => b.spells.filter(s => s.how === "book").map(s => s.ent), `Prepare ${count.value} spells from your spellbook.`);
+	} else if (count.value) ask("spells", count.value, () => lists(s => s.level > 0 && s.level <= top), `${known ? "Choose" : "Prepare"} ${count.value} ${count.value === 1 ? "spell" : "spells"} of ${words(1)}.`);
+	// Mystic Arcanum: one spell of a set level, cast once a day without a slot
+	for (const [at, by] of Object.entries<Record<string, number>>(e.spellsKnownProgressionFixedByLevel || {})) {
+		if (Number(at) > c.level) continue;
+		for (const [l, n] of Object.entries(by)) {
+			const from: Src = {...o.src, label: "Mystic Arcanum"};
+			b.defer(44, () => {
+				for (const uid of b.pick({id: `${id}:arcanum${l}`, kind: "spell", title: `Mystic Arcanum: level ${l}`, ask: `Choose ${n} spell of level ${l}. You can cast it once between Long Rests.`, count: n, options: b.spellOptions(lists(s => s.level === Number(l)), taken), owner: o, step: "spells", swap: rule("arcanum")})) {
+					b.addSpell({uid, how: "always", ability, from, free: {max: num(1, "Uses", from), back: "Long Rest"}});
+				}
+			});
+		}
+	}
 	b.onFinish(() => {
 		caster.dc = b.dc(ability);
 		caster.attack = {value: b.mod(ability) + b.pb, parts: [b.modPart(ability), {label: "Proficiency Bonus", value: b.pb}]};

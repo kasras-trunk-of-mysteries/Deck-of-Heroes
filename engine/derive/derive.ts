@@ -1,12 +1,12 @@
 // Turns a character's saved decisions into a finished sheet. Pure: no screen, no files, no clock.
 import type {Db} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
-import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Character, type Part, type Save, type Sheet, type Skill, type Src} from "../model.ts";
+import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Caster, type Character, type Num, type Part, type Save, type Sheet, type Skill, type Src} from "../model.ts";
 import {plain, sentences, textBits} from "../text.ts";
 import {Build, SKILLS, type Owner, type Rule} from "./build.ts";
-import {askFeat, fixedHp, finishClass, gainClassLevel, recommendedIn, type ClassState} from "./classes.ts";
+import {fixedHp, finishClass, gainClassLevel, recommendedIn, tableValue, type ClassState} from "./classes.ts";
 import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
-import {gainFeat} from "./feats.ts";
+import {featField} from "./feats.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
 
 export interface Book {
@@ -14,6 +14,10 @@ export interface Book {
 	rules: Map<string, Rule>;
 	/** Entries this character may use: right edition, right books, already reviewed. */
 	allowed: (e: Ent, char: Character) => boolean;
+	/** Sentences of an entry that nothing in the app carries out. */
+	open: (e: Ent, entries: any, b: Build) => string[];
+	/** Which edition an entry was printed for. */
+	edition: (e: Ent) => "2014" | "2024";
 }
 
 export const hooksOf = new WeakMap<Build, WeaponHooks>();
@@ -53,18 +57,17 @@ export function lineageName (v: Ent): string {
 	return (m?.[1] ?? v.name).replace(/ (Lineage|Legacy|Ancestry)$/, "");
 }
 
-function gainSpecies (b: Build, e: Ent, wait: string[]): void {
+/** Headings that describe a people rather than give a trait. Their rules are in the data's own fields. */
+const DESCRIBES = /^(?:Age|Alignment|Size|Speed|Languages?|Creature Type|Ability Score Increases?|Names?)$/;
+
+function gainSpecies (b: Build, e: Ent, wait: string[], older: boolean): void {
 	const o: Owner = {id: "sp", src: {label: e._versionBase?.name ?? e.name, kind: "species", uid: e._uid}, ent: e, step: "species", level: 1, from: e._versionBase?.name ?? e.name};
 	const rule = b.rules.get(`species:${e._uid}`) ?? (e._versionBase ? b.rules.get(`species:${e._versionBase.name}|${e._versionBase.source}`.toLowerCase()) : undefined);
 	const speed = typeof e.speed === "number" ? e.speed : e.speed?.walk;
 	b.speed.push({label: o.src.label, value: speed, src: o.src});
-	if (typeof e.speed === "object") for (const [k, v] of Object.entries<any>(e.speed)) if (k !== "walk") throw new Error(`${e.name}: ${k} speed ${v} needs a hand-written rule`);
-	b.fields(e, o, [...wait, ...(rule?.replaces ?? [])]);
-	for (const g of e.feats || []) {
-		if (Object.keys(g).join() !== "anyFromCategory") throw new Error(`${e.name}: this feat choice needs a hand-written rule`);
-		const fo = {...o, id: "sp:feat"};
-		askFeat(b, fo, {title: `${o.src.label}: feat`, ask: "Choose an Origin feat.", wanted: f => g.anyFromCategory.category.includes(f.category), recommended: [...recommendedIn(e.entries)]});
-	}
+	if (typeof e.speed === "object") for (const [k, v] of Object.entries<any>(e.speed)) if (k !== "walk") v === true ? b.moveAs(cap(k), 1, o.src) : b.moveFixed(cap(k), v, o.src);
+	b.fields(e, o, [...wait, ...(older ? ["ability"] : []), ...(rule?.replaces ?? [])]);
+	if (e.feats) featField(b, e.feats, o, "sp:feat", [...recommendedIn(e.entries)]);
 	// Each trait stands on its own, and some wait for a later level
 	for (const t of e.entries || []) {
 		if (!t?.name) continue;
@@ -73,9 +76,11 @@ function gainSpecies (b: Build, e: Ent, wait: string[]): void {
 		if (at > b.level) continue;
 		const ent = {...e, _uid: uid, entries: t.entries, name: t.name};
 		const to: Owner = {...o, src: {label: t.name, kind: "species", uid: e._uid}, ent};
-		b.feature({uid, kind: "species", name: t.name, ent, from: o.src.label, level: at, entries: t.entries});
+		b.feature({uid, kind: "species", name: t.name, ent, from: o.src.label, level: at, entries: t.entries, quiet: DESCRIBES.test(t.name)});
 		const tr = b.rules.get(`species:${uid}`) ?? (e._versionBase ? b.rules.get(`species:${e._versionBase.name}|${e._versionBase.source}#${t.name}`.toLowerCase()) : undefined);
+		const read = b.read(to, ent, t.entries, tr);
 		tr?.gain?.(b, to);
+		read.gain();
 		b.onFinish(() => b.finishOwner(to, tr));
 	}
 	rule?.gain?.(b, o);
@@ -91,6 +96,8 @@ export function traitLevel (t: any): number {
 
 export function derive (char: Character, db: Db, book: Book): Sheet {
 	const b = new Build(char, db, book.rules, e => book.allowed(e, char));
+	b.openIn = (e, entries) => book.open(e, entries, b);
+	const older = (e: Ent) => char.edition === "2024" && book.edition(e) === "2014";
 	const hooks = newHooks();
 	hooksOf.set(b, hooks);
 	const bag = new Bag(b);
@@ -106,18 +113,25 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	const kin = speciesFor(b);
 	const species = kin?.ent ?? null;
 	const background = char.background ? db.get("background", char.background) ?? null : null;
+	b.species = species;
+	b.background = background;
+	const old = b.rules.get("variantrule:older-books");
 	let bgOwner: Owner | null = null;
 	if (background) {
 		const o: Owner = bgOwner = {id: "bg", src: {label: background.name, kind: "background", uid: background._uid}, ent: background, step: "background", level: 1, from: background.name};
 		const rule = b.rules.get(`background:${background._uid}`);
 		b.fields(background, o, rule?.replaces);
-		for (const g of background.feats || []) for (const [uid, v] of Object.entries(g)) {
-			if (v !== true) throw new Error(`${background.name}: this feat choice needs a hand-written rule`);
-			gainFeat(b, uid, {id: "bg:feat", step: "background", level: 1, from: background.name});
-		}
+		if (background.feats) featField(b, background.feats, o, "bg:feat", []);
+		if (older(background)) old?.gain?.(b, o);
+		const read = b.read(o, background, background.entries, rule);
 		rule?.gain?.(b, o);
+		read.gain();
+		// The 2014 backgrounds each have a feature of their own
+		for (const t of background.entries.filter((x: any) => x?.data?.isFeature || /^Feature: /.test(x?.name ?? ""))) {
+			b.feature({uid: `${background._uid}#${t.name.toLowerCase()}`, kind: "background", name: t.name.replace(/^Feature: /, ""), ent: background, from: background.name, level: 1, entries: t.entries});
+		}
 	}
-	if (kin) gainSpecies(b, kin.ent, kin.wait);
+	if (kin) gainSpecies(b, kin.ent, kin.wait, older(kin.ent));
 	b.rules.get(`variantrule:languages-${char.edition}`)?.gain?.(b, {id: "lang", src: {label: "Languages"}, ent: {name: "Languages"}, step: "languages", level: 1, from: "Character creation"});
 
 	const classes: ClassState[] = [];
@@ -126,7 +140,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		const ent = db.need("class", lv.cls);
 		b.now = i + 1;
 		let c = classes.find(x => x.uid === ent._uid);
-		if (!c) classes.push(c = {uid: ent._uid, ent, level: 0, first: i === 0});
+		if (!c) classes.push(c = {uid: ent._uid, ent, level: 0, first: i === 0, dropped: new Set(), variants: new Set()});
 		c.level++;
 		b.classLevels.set(c.uid, c.level);
 		gainClassLevel(b, c);
@@ -138,12 +152,12 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	}
 	b.settle();
 	for (const c of classes) finishClass(b, c);
-	b.settle();
+	b.settle(true);
 
 	// Gear
 	if (classes[0]?.ent.startingEquipment?.defaultData) {
 		const c = classes[0].ent;
-		askPackage(b, bag, {id: c._uid, src: {label: c.name, kind: "class", uid: c._uid}, ent: c, step: "gear", level: 1, from: c.name}, c.startingEquipment.defaultData, `${c._uid}:gear`);
+		askPackage(b, bag, {id: c._uid, src: {label: c.name, kind: "class", uid: c._uid}, ent: c, step: "gear", level: 1, from: c.name}, c.startingEquipment.defaultData, `${c._uid}:gear`, c.startingEquipment.goldAlternative);
 	}
 	if (bgOwner && background?.startingEquipment) {
 		const fix = b.rules.get(`background:${background._uid}`)?.gear;
@@ -160,16 +174,23 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	if (hpParts.length) hp.push({label: `Constitution modifier × ${hpParts.length}`, value: con * hpParts.length});
 	hp.push(...b.hp);
 
-	const {ac, other} = armorClass(b, bag.items, b.warnings);
+	const {ac, other, worn} = armorClass(b, bag.items, b.warnings);
+	for (const s of b.speedIf) {
+		const heavy = worn.armor?.ent && /^HA/.test(String(worn.armor.ent.type));
+		if (s.when === "none" ? !worn.armor : !heavy) b.speed.push({label: s.src.label, value: s.value, src: s.src});
+	}
 	const notes = (on: string) => b.notes.filter(n => n.on === on);
 	const saves: Save[] = ABILITIES.map(a => {
 		const t = b.saves.get(a) ?? null;
-		return {ability: a, trained: t, notes: [...notes(`save:${a}`)], num: sum([b.modPart(a), ...(t ? [{label: "Proficiency Bonus", value: b.pb, src: t}] : [])])};
+		return {ability: a, trained: t, notes: [...notes(`save:${a}`)], num: sum([b.modPart(a), ...(t ? [{label: "Proficiency Bonus", value: b.pb, src: t}] : []), ...b.saveBonus.filter(x => x.on === "all" || x.on.includes(a)).map(x => x.part())])};
 	});
 	const skills: Skill[] = Object.entries(SKILLS).map(([s, a]) => {
 		const have = b.skills.get(s);
 		const parts: Part[] = [b.modPart(a)];
 		if (have) parts.push({label: have.expert ? "Proficiency Bonus, doubled" : "Proficiency Bonus", value: b.pb * (have.expert ? 2 : 1), src: have.expert ?? have.trained});
+		const half = have ? undefined : b.halfSkill.filter(x => x.on(s, a)).sort((x, y) => Number(y.up) - Number(x.up))[0];
+		if (half) parts.push({label: "Half your Proficiency Bonus", value: half.up ? Math.ceil(b.pb / 2) : Math.floor(b.pb / 2), src: half.src});
+		parts.push(...b.skillBonus.filter(x => x.on(s, a)).map(x => x.part()));
 		return {name: cap(s), ability: a, num: sum(parts), trained: have?.trained ?? null, expert: have?.expert ?? null, notes: notes(`skill:${s}`)};
 	});
 	const perception = skills.find(s => s.name === "Perception")!;
@@ -201,12 +222,13 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		hp: sum(hp), hitDice: hitDice(classes),
 		ac, acOther: other,
 		initiative: sum([b.modPart("dex"), ...b.initiative]),
-		speed, speeds: [...b.speedAs].map(([name, x]) => ({name, num: num(speed.value * x.times, `Speed${x.times === 1 ? "" : ` × ${x.times}`}`, x.from)})),
+		speed, speeds: speeds(b, speed.value),
 		senses: [...b.senses].map(([name, x]) => ({name, num: x.num})),
-		passivePerception: sum([{label: "Base", value: 10}, ...perception.num.parts]),
-		resist: b.resist, notes: b.notes,
+		passivePerception: sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]),
+		resist: b.resist, defenses: b.defenses, notes: b.notes,
+		unfinished: b.unfinished, classNumbers: classNumbers(classes),
 		attacks: attacks(b, bag.items, hooks), attacksPerAction: b.attackCount, critOn: b.critOn, masteries: b.masteries,
-		casters, spells: b.spells, slots: casters[0]?.slots ?? [],
+		casters, spells: b.spells, ...slotsOf(b, casters),
 		features: b.features.filter(f => !f.quiet), resources: b.resources,
 		gear: bag.items, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),
@@ -220,6 +242,44 @@ const tall = (e: Ent, size: string): string[] | undefined => {
 	return m ? [m[1]] : undefined;
 };
 export const SIZE: Record<string, string> = {T: "Tiny", S: "Small", M: "Medium", L: "Large", H: "Huge", G: "Gargantuan"};
+/** Climbing, swimming and flying: a set number, or as fast as walking, whichever is better. */
+function speeds (b: Build, walk: number): Sheet["speeds"] {
+	const out = new Map<string, Num>([...b.speedAs].map(([name, x]) => [name, num(walk * x.times, `Speed${x.times === 1 ? "" : ` × ${x.times}`}`, x.from)]));
+	for (const [name, n] of b.speedFixed) if ((out.get(name)?.value ?? 0) < n.value) out.set(name, n);
+	return [...out].map(([name, n]) => ({name, num: n}));
+}
+
+/** The columns of a class's own table that aren't about spells: Rages, Sneak Attack, Ki Points and so on. */
+function classNumbers (classes: ClassState[]): Sheet["classNumbers"] {
+	return classes.flatMap(c => (c.ent.classTableGroups ?? []).filter((g: any) => !g.rowsSpellProgression).flatMap((g: any) => g.colLabels.map((l: string) => plain(l)))
+		.filter((l: string) => l && !/^(?:Cantrips|Spells|Prepared Spells|Spell Slots|Slot Level|Invocations|Infusions Known|Weapon Mastery|Talents|Disciplines|Plans)/.test(l))
+		.map((label: string) => ({label, value: cell(tableValue(c.ent.classTableGroups, new RegExp(`^${label.replace(/[()+]/g, "\\$&")}$`), c.level)), from: {label: `${c.ent.name} ${c.level}`, kind: "class" as const, uid: c.uid}}))
+		.filter((x: any) => x.value && x.value !== "—"));
+}
+/** What a cell of a class table says. */
+export function cell (v: any): string {
+	if (v == null) return "";
+	if (typeof v !== "object") return plain(String(v));
+	if (v.type === "dice") return v.toRoll.map((d: any) => `${d.number}d${d.faces}`).join(" + ");
+	if (v.type === "bonus") return `+${v.value}`;
+	if (v.type === "bonusSpeed") return v.value ? `+${v.value} ft.` : "";
+	return plain(String(v.value ?? ""));
+}
+
+/** Spell slots. With more than one spellcasting class they are combined, and Pact Magic always stays apart. */
+function slotsOf (b: Build, casters: Caster[]): {slots: number[]; pactSlots?: number[]} {
+	const pact = casters.find(c => c.pact), rest = casters.filter(c => !c.pact && c.slots.some(Boolean));
+	if (!rest.length) return {slots: pact?.slots ?? []};
+	let slots = rest[0].slots;
+	if (rest.length > 1) {
+		const level = (c: Caster) => b.classLevels.get(c.id.split(":")[0]) ?? 0;
+		const total = rest.reduce((t, c) => t + ({full: level(c), "half up": Math.ceil(level(c) / 2), "half down": Math.floor(level(c) / 2), third: Math.floor(level(c) / 3), pact: 0, none: 0})[c.weight], 0);
+		// The Multiclass Spellcaster table is the same as any full spellcaster's own
+		slots = total ? b.db.need("class", `wizard|${b.coreSource}`).classTableGroups.find((g: any) => g.rowsSpellProgression).rowsSpellProgression[total - 1] : [];
+	}
+	return {slots, pactSlots: pact?.slots};
+}
+
 function hitDice (classes: ClassState[]): Sheet["hitDice"] {
 	const by = new Map<number, number>();
 	for (const c of classes) by.set(c.ent.hd.faces, (by.get(c.ent.hd.faces) || 0) + c.level);

@@ -3,7 +3,13 @@ import type {Ent} from "../loader/copy.ts";
 import {num, type GearItem, type Option} from "../model.ts";
 import type {Build, Owner} from "./build.ts";
 
-const GEAR_GROUP: Record<string, [string, string]> = {toolArtisan: ["AT", "Artisan's Tools"], instrumentMusical: ["INS", "Musical Instrument"], setGaming: ["GS", "Gaming Set"]};
+/** Kinds of gear a package leaves open: a tool type, or a filter for weapons. */
+const GEAR_GROUP: Record<string, [string, string, string?]> = {
+	toolArtisan: ["AT", "Artisan's Tools"], instrumentMusical: ["INS", "Musical Instrument"], setGaming: ["GS", "Gaming Set"],
+	focusSpellcastingArcane: ["SCF:arcane", "Arcane Focus"], focusSpellcastingHoly: ["SCF:holy", "Holy Symbol"], focusSpellcastingDruidic: ["SCF:druid", "Druidic Focus"],
+	weaponSimple: ["", "Simple Weapon", "type=simple weapon"], weaponSimpleMelee: ["", "Simple Melee Weapon", "type=simple weapon;melee weapon"],
+	weaponMartial: ["", "Martial Weapon", "type=martial weapon"], weaponMartialMelee: ["", "Martial Melee Weapon", "type=martial weapon;melee weapon"],
+};
 
 export class Bag {
 	items: GearItem[] = [];
@@ -15,38 +21,82 @@ export class Bag {
 		if (this.b.char.dropped?.includes(id)) return;
 		const ent = this.b.db.need("item", uid);
 		const contents = ent.packContents?.map((c: any) => {
-			const i = this.b.db.need("item", typeof c === "string" ? c : c.item);
-			return {name: i.name, qty: c.quantity ?? 1, uid: i._uid};
+			const uid = typeof c === "string" ? c : c.item;
+			const i = uid ? this.b.db.need("item", uid) : undefined;
+			return {name: i?.name ?? c.special, qty: c.quantity ?? 1, uid: i?._uid ?? ""};
 		});
+		// "Any simple weapon" and the like may name the same thing twice
 		this.items.push({id, uid: ent._uid, ent, name: extra.name ?? ent.name, qty, from, paid: extra.paid, weight: (ent.weight ?? 0) * qty, contents});
+	}
+	/** Something with no entry of its own, such as a letter from a dead colleague. */
+	addPlain (name: string, qty: number, from: string, id: string): void {
+		if (this.b.char.dropped?.includes(id)) return;
+		this.items.push({id, uid: "", ent: null, name: name[0].toUpperCase() + name.slice(1), qty, from, weight: 0});
 	}
 }
 
-/** The packages "Choose A, B or C" offers. Contents come from the data; wrong quantities are corrected by a quoted rule. */
-export function askPackage (b: Build, bag: Bag, o: Owner, list: any[], id: string): void {
-	if (list.length !== 1) throw new Error(`${o.src.label}: starting gear with several steps needs a hand-written rule`);
-	const packs = list[0];
-	const options: Option[] = Object.entries<any[]>(packs).map(([key, items]) => ({id: key, label: `Package ${key}`, lines: items.map(i => describe(b, i))}));
-	const got = b.pick({id, kind: "gear", title: `${o.src.label}: starting gear`, ask: "Choose one package.", count: 1, options, owner: o, step: "gear"})[0];
-	if (!got) return;
-	for (const [i, e] of (packs[got] as any[]).entries()) {
-		const gid = `${id}:${got}:${i}`;
-		if (e.value) bag.coins += e.value;
-		else if (e.item) bag.add(e.item, e.quantity ?? 1, o.src.label, gid, {name: e.displayName});
-		else if (e.equipmentType) {
-			const [type, noun] = GEAR_GROUP[e.equipmentType] ?? [];
-			if (!type) throw new Error(`${o.src.label}: unknown gear "${e.equipmentType}"`);
-			// "(same as above)" means the tool chosen for the proficiency
-			const same = sameAsAbove(o.ent, noun);
-			const chosen = same ? b.choices.find(c => c.id === `${o.id}:tool`)?.picked[0] : undefined;
-			if (chosen) bag.add(b.toolUid(chosen), 1, o.src.label, gid);
-			else if (!same) {
-				const list = b.toolList(type).map(t => ({id: t._uid, label: t.name, kind: "item" as const, uid: t._uid}));
-				const uid = b.pick({id: `${gid}:kind`, kind: "gear", title: `${o.src.label}: ${noun.toLowerCase()}`, ask: `Choose which ${noun.toLowerCase()} you own.`, count: 1, options: list, owner: o, step: "gear"})[0];
-				if (uid) bag.add(uid, 1, o.src.label, gid);
-			}
-		} else throw new Error(`${o.src.label}: unknown gear ${JSON.stringify(e)}`);
+/** Starting gear is either one choice between packages (2024) or a list of steps, each with its own (a) or (b) (2014). */
+export function askPackage (b: Build, bag: Bag, o: Owner, steps: any[], id: string, gold?: string): void {
+	const one = steps.length === 1 && !steps[0]._;
+	if (gold) {
+		const m = /(\d+)d(\d+)(?: × (\d+))?/.exec(gold)!;
+		const [n, faces, times] = [Number(m[1]), Number(m[2]), Number(m[3] ?? 1)];
+		// Rolled once for this hero, so the same roll comes back every time the sheet is worked out
+		const rolls = seeded(`${b.char.id}:${o.id}`, n, faces);
+		const total = rolls.reduce((x, y) => x + y, 0) * times;
+		const got = b.pick({
+			id: `${id}:way`, kind: "gear", title: `${o.src.label}: starting gear`, ask: "Take the gear your class suggests, or roll for gold and buy your own.", count: 1, owner: o, step: "gear",
+			options: [{id: "gear", label: "The usual gear", lines: ["Chosen step by step on the next cards"]}, {id: "gold", label: "Gold instead", lines: [`${m[0]} GP`, `The dice show ${rolls.join(", ")}`, coins(total * 100)]}],
+		})[0];
+		if (got === "gold") bag.coins += total * 100;
+		if (got !== "gear") return;
 	}
+	for (const [i, packs] of steps.entries()) {
+		const sid = one ? id : `${id}:${i}`;
+		for (const [n, e] of (packs._ ?? []).entries()) give(b, bag, o, e, `${sid}:_:${n}`);
+		const keys = Object.keys(packs).filter(k => k !== "_");
+		if (!keys.length) continue;
+		const options: Option[] = keys.map(key => ({id: key, label: `${one ? "Package" : "Option"} ${key.toUpperCase()}`, lines: packs[key].map((e: any) => describe(b, e))}));
+		const got = b.pick({id: sid, kind: "gear", title: `${o.src.label}: starting gear`, ask: one ? "Choose one package." : "Choose one.", count: 1, options, owner: o, step: "gear"})[0];
+		if (got) for (const [n, e] of (packs[got] as any[]).entries()) give(b, bag, o, e, `${sid}:${got}:${n}`);
+	}
+}
+
+/** The same dice every time for the same hero. */
+function seeded (seed: string, n: number, faces: number): number[] {
+	let x = 2166136261;
+	for (const ch of seed) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0;
+	return Array.from({length: n}, () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return 1 + x % faces; });
+}
+
+/** Puts one line of a package into the bag, asking which one where the book leaves it open. */
+function give (b: Build, bag: Bag, o: Owner, raw: any, gid: string): void {
+	const e = typeof raw === "string" ? {item: raw} : raw;
+	const qty = e.quantity ?? 1;
+	if (e.containsValue) bag.coins += e.containsValue;
+	if (e.value) bag.coins += e.value;
+	else if (e.item) bag.add(e.item, qty, o.src.label, gid, {name: e.displayName});
+	else if (e.equipmentTypes) {
+		// "Artisan's Tools or Musical Instrument chosen for the tool proficiency above"
+		const chosen = b.choices.find(c => c.id === `${o.id}:tool`)?.picked[0];
+		if (chosen) bag.add(b.toolUid(chosen), qty, o.src.label, gid);
+	} else if (e.special) bag.addPlain(e.special, qty, o.src.label, gid);
+	else if (e.equipmentType) {
+		const group = GEAR_GROUP[e.equipmentType];
+		if (!group) return b.byHand(o, `Gear: ${e.equipmentType}`);
+		const noun = group[1];
+		// "(same as above)" means the tool chosen for the proficiency
+		const same = sameAsAbove(o.ent, noun);
+		const chosen = same ? b.choices.find(c => c.id === `${o.id}:tool`)?.picked[0] : undefined;
+		if (chosen) return bag.add(b.toolUid(chosen), 1, o.src.label, gid);
+		if (same) return;
+		const list = (group[0] ? b.toolList(group[0]) : b.weaponsBy(group[2]!)).map(t => ({id: t._uid, label: t.name, kind: "item" as const, uid: t._uid}));
+		// Two martial weapons may be two of the same, so each is its own choice
+		for (let i = 0; i < qty; i++) {
+			const uid = b.pick({id: `${gid}:${i || ""}kind`, kind: "gear", title: `${o.src.label}: ${noun.toLowerCase()}`, ask: `Choose which ${noun.toLowerCase()} you own${qty > 1 ? ` (${i + 1} of ${qty})` : ""}.`, count: 1, options: list, owner: o, step: "gear"})[0];
+			if (uid) bag.add(uid, 1, o.src.label, i ? `${gid}:${i}` : gid);
+		}
+	} else b.byHand(o, `Gear: ${JSON.stringify(e)}`);
 }
 
 export function sameAsAbove (ent: Ent, noun: string): boolean {
@@ -54,11 +104,14 @@ export function sameAsAbove (ent: Ent, noun: string): boolean {
 	return new RegExp(`\\{@item ${noun}\\|[^}]*\\} \\(same as above\\)`).test(s);
 }
 
-export function describe (b: Build, e: any): string {
+export function describe (b: Build, raw: any): string {
+	const e = typeof raw === "string" ? {item: raw} : raw;
+	const many = (e.quantity ?? 1) > 1 ? `${e.quantity} × ` : "";
 	if (e.value) return coins(e.value);
-	if (e.equipmentType) return GEAR_GROUP[e.equipmentType]?.[1] ?? e.equipmentType;
-	const i = b.db.need("item", e.item);
-	return `${(e.quantity ?? 1) > 1 ? `${e.quantity} × ` : ""}${e.displayName ?? i.name}`;
+	if (e.equipmentType) return `${many}${GEAR_GROUP[e.equipmentType]?.[1] ?? e.equipmentType}`;
+	if (e.equipmentTypes) return `${many}The tool you are proficient with`;
+	if (e.special) return `${many}${e.special}`;
+	return `${many}${e.displayName ?? b.db.need("item", e.item).name}${e.containsValue ? ` with ${coins(e.containsValue)}` : ""}`;
 }
 
 /** Copper pieces written the way players say it. */
@@ -87,5 +140,5 @@ export function carrying (b: Build, size: string): ReturnType<typeof num> {
 	// Table: Tiny ×7.5, Small/Medium ×15, Large ×30, Huge ×60, Gargantuan ×120
 	const times = [7.5, 15, 15, 30, 60, 120][at];
 	const why = `Strength ${b.score("str")} × ${times}${b.carrySize ? " (counts as one size larger)" : ""}`;
-	return num(b.score("str") * times, why, {label: "Carrying Capacity", kind: "variantrule", uid: "carrying capacity|xphb"});
+	return num(b.score("str") * times * b.carryTimes, b.carryTimes > 1 ? `${why}, doubled` : why, {label: "Carrying Capacity", kind: "variantrule", uid: "carrying capacity|xphb"});
 }

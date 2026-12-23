@@ -1,22 +1,17 @@
 // 2024 Fighter and its four Player's Handbook subclasses.
 import {num, sum, type Num} from "../../model.ts";
 import type {Build, Owner, Rule} from "../../derive/build.ts";
-import {askFeat, recommendedIn, tableValue} from "../../derive/classes.ts";
+import {tableValue} from "../../derive/classes.ts";
 
 const F = "fighter|xphb";
 const cls = (name: string, level: number, quotes: string[], r: Omit<Rule, "kind" | "uid" | "quotes"> = {}): Rule => ({kind: "classFeature", uid: `${name}|${F}|${level}|xphb`, quotes, ...r});
 const sub = (who: string, name: string, level: number, quotes: string[], r: Omit<Rule, "kind" | "uid" | "quotes"> = {}): Rule => ({kind: "subclassFeature", uid: `${name}|${F}|${who}|xphb|${level}|xphb`, quotes, ...r});
-const lvl = (b: Build): number => b.classLevels.get(F) || 0;
+// The Warrior from the World of Warcraft book is this class in different dress, so the level is asked of whoever owns the feature
+const lvl = (b: Build, o: Owner): number => b.clsLevel(o);
 const byLevel = (b: Build, steps: [number, number][], o: Owner): Num => {
-	const [at, n] = steps.filter(([l]) => l <= lvl(b)).at(-1)!;
-	return num(n, `Fighter level ${at}${at < lvl(b) ? " and up" : ""}`, o.src);
+	const [at, n] = steps.filter(([l]) => l <= lvl(b, o)).at(-1)!;
+	return num(n, `Fighter level ${at}${at < lvl(b, o) ? " and up" : ""}`, o.src);
 };
-
-const ANY_FEAT = "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.";
-const improvement = (level: number): Rule => cls("ability score improvement", level, [ANY_FEAT], {
-	quiet: true,
-	gain: (b, o) => askFeat(b, o, {title: `Level ${b.now}: a feat`, ask: "Take Ability Score Improvement, or any other feat you qualify for.", wanted: () => true}),
-});
 
 const attacks = (name: string, level: number, total: number, quote: string): Rule => cls(name, level, [quote], {
 	gain: (b, o) => { if (total > b.attackCount.value) b.attackCount = num(total, o.src.label, o.src); },
@@ -31,28 +26,22 @@ export const FIGHTER_2024: Rule[] = [
 		},
 	},
 	cls("fighting style", 1, ["You have honed your martial prowess and gain a Fighting Style feat of your choice."], {quiet: true}),
-	cls("fighter subclass", 3, ["You gain a Fighter subclass of your choice."], {quiet: true}),
 	cls("second wind", 1, ["You can use this feature twice.", "As a Bonus Action, you can use it to regain Hit Points equal to 1d10 plus your Fighter level.", "When you reach certain Fighter levels, you gain more uses of this feature, as shown in the Second Wind column of the Fighter Features table.", "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest."], {
 		uses: (b, o) => {
-			const n = Number(tableValue(b.db.need("class", F).classTableGroups, /^Second Wind$/, lvl(b)));
-			return [{max: num(n, `Fighter ${lvl(b)}, Second Wind column`, o.src), back: "Long Rest, one on a Short Rest"}];
+			const n = Number(tableValue(b.db.need("class", F).classTableGroups, /^Second Wind$/, lvl(b, o)));
+			return [{max: num(n, `Fighter ${lvl(b, o)}, Second Wind column`, o.src), back: "Long Rest, one on a Short Rest"}];
 		},
-		finish: (b, o) => { b.show(o, {label: "Heals 1d10", num: num(lvl(b), "Fighter level"), plus: true}); },
+		finish: (b, o) => { b.show(o, {label: "Heals 1d10", num: num(lvl(b, o), "Fighter level"), plus: true}); },
 	}),
 	cls("action surge", 2, ["Once you use this feature, you can't do so again until you finish a Short or Long Rest.", "Starting at level 17, you can use it twice before a rest but only once on a turn."], {
 		uses: (b, o) => [{max: byLevel(b, [[2, 1], [17, 2]], o), back: "Short or Long Rest"}],
 	}),
-	...[4, 6, 8, 12, 14, 16].map(improvement),
 	attacks("extra attack", 5, 2, "You can attack twice instead of once whenever you take the Attack action on your turn."),
 	attacks("two extra attacks", 11, 3, "You can attack three times instead of once whenever you take the Attack action on your turn."),
 	attacks("three extra attacks", 20, 4, "You can attack four times instead of once whenever you take the Attack action on your turn."),
 	cls("indomitable", 9, ["If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level.", "You must use the new roll, and you can't use this feature again until you finish a Long Rest.", "You can use this feature twice before a Long Rest starting at level 13 and three times before a Long Rest starting at level 17."], {
 		uses: (b, o) => [{max: byLevel(b, [[9, 1], [13, 2], [17, 3]], o), back: "Long Rest"}],
-		finish: (b, o) => { b.show(o, {label: "Reroll bonus", num: num(lvl(b), "Fighter level"), plus: true}); },
-	}),
-	cls("epic boon", 19, ["You gain an Epic Boon feat or another feat of your choice for which you qualify."], {
-		quiet: true,
-		gain: (b, o) => askFeat(b, o, {title: "Epic Boon", ask: "Take an Epic Boon, or any other feat you qualify for.", wanted: () => true, recommended: [...recommendedIn(o.ent.entries)]}),
+		finish: (b, o) => { b.show(o, {label: "Reroll bonus", num: num(lvl(b, o), "Fighter level"), plus: true}); },
 	}),
 
 	// Battle Master
@@ -67,7 +56,7 @@ export const FIGHTER_2024: Rule[] = [
 		"You have four Superiority Dice, which are d8s.", "You regain all expended Superiority Dice when you finish a Short or Long Rest.",
 		"You gain an additional Superiority Die when you reach Fighter levels 7 (five dice total) and 15 (six dice total).",
 	], {
-		uses: (b, o) => [{name: "Superiority Dice", max: byLevel(b, [[3, 4], [7, 5], [15, 6]], o), back: "Short or Long Rest", die: lvl(b) >= 18 ? "d12" : lvl(b) >= 10 ? "d10" : "d8"}],
+		uses: (b, o) => [{name: "Superiority Dice", max: byLevel(b, [[3, 4], [7, 5], [15, 6]], o), back: "Short or Long Rest", die: lvl(b, o) >= 18 ? "d12" : lvl(b, o) >= 10 ? "d10" : "d8"}],
 	}),
 	sub("battle master", "improved combat superiority", 10, ["Your Superiority Die becomes a d10."], {by: "Combat Superiority sets the die"}),
 	sub("battle master", "ultimate combat superiority", 18, ["Your Superiority Die becomes a d12."], {by: "Combat Superiority sets the die"}),
@@ -112,8 +101,8 @@ export const FIGHTER_2024: Rule[] = [
 	sub("psi warrior", "psionic power", 3, ["The Psi Warrior Energy Dice table shows the die size and number of these dice you have when you reach certain Fighter levels.", "You regain one of your expended Psionic Energy Dice when you finish a Short Rest, and you regain all of them when you finish a Long Rest."], {
 		uses: (b, o) => {
 			const groups = b.db.need("subclass", `psi warrior|${F}|xphb`).subclassTableGroups;
-			const die = String(tableValue(groups, /^Die Size$/, lvl(b))).replace(/^\{@dice (\w+)\}$/, "$1").toLowerCase();
-			return [{name: "Psionic Energy Dice", max: num(tableValue(groups, /^Number$/, lvl(b)), `Fighter ${lvl(b)}, Psi Warrior Energy Dice table`, o.src), back: "Long Rest, one on a Short Rest", die}];
+			const die = String(tableValue(groups, /^Die Size$/, lvl(b, o))).replace(/^\{@dice (\w+)\}$/, "$1").toLowerCase();
+			return [{name: "Psionic Energy Dice", max: num(tableValue(groups, /^Number$/, lvl(b, o)), `Fighter ${lvl(b, o)}, Psi Warrior Energy Dice table`, o.src), back: "Long Rest, one on a Short Rest", die}];
 		},
 	}),
 	sub("psi warrior", "protective field", 3, ["reduce the damage taken by the number rolled plus your Intelligence modifier (minimum reduction of 1)"], {

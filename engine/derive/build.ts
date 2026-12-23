@@ -3,11 +3,12 @@ import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {
 	ABILITIES, ABILITY_NAME, cap, modOf, num, sum,
-	type Ability, type Caster, type Character, type Choice, type ChoiceKind, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
+	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
 } from "../model.ts";
-import {parseSpellFilter, spellsFor} from "./spellfilter.ts";
+import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain} from "../text.ts";
 import {readDcs, readUses} from "./autonumbers.ts";
+import {readable} from "./readers.ts";
 
 /** Something that grants rules: a species, a feat taken in one place, a class feature and so on. */
 export interface Owner {
@@ -40,6 +41,10 @@ export interface Rule {
 	book?: string;
 	/** For a rule that only quotes: which other part of the engine carries it out. */
 	by?: string;
+	/** The named blocks of this feature are alternatives, although the data doesn't mark them as a list to choose from. */
+	choose?: {count?: number; under?: string};
+	/** A caster whose spells must come from certain schools, apart from a few that may be any. `any` steps up by class level. */
+	schools?: {of: string[]; names: string; any: [number, number][]};
 	/** Not shown on the sheet, because the feat or pick it gives is shown instead. */
 	quiet?: boolean;
 	/** Corrects starting gear where a data field leaves out what the text says. */
@@ -72,6 +77,11 @@ export const SKILLS: Record<string, Ability> = {
 };
 const TOOL_GROUP: Record<string, string> = {anyartisanstool: "AT", anymusicalinstrument: "INS", anygamingset: "GS"};
 const DAMAGE_NAME = (t: string) => cap(t);
+/** Languages named in "You can speak, read, and write Common, Quori, and one other language", apart from Common. */
+function languagesIn (entries: any): string[] {
+	const m = /(?:speak, read, and write|speak|know) ((?:[A-Z][\w'-]*(?: [A-Z][\w'-]*)*(?:, (?:and )?| and )?)+)/.exec(JSON.stringify(entries ?? "").replace(/\{@\w+ ([^|}]+)[^}]*\}/g, "$1"));
+	return (m?.[1] ?? "").split(/, (?:and )?| and /).map(s => s.trim()).filter(s => s && s !== "Common");
+}
 
 export class Build {
 	char: Character;
@@ -86,19 +96,33 @@ export class Build {
 
 	scores = Object.fromEntries(ABILITIES.map(a => [a, [] as Part[]])) as unknown as Record<Ability, Part[]>;
 	skills = new Map<string, {trained: Src; expert?: Src}>();
-	tools = new Map<string, {name: string; uid: string; from: Src}>();
+	tools = new Map<string, {name: string; uid: string; from: Src; expert?: Src}>();
 	languages = new Map<string, {name: string; from: Src}>();
 	armor = new Map<string, Src>();
 	weapons = new Map<string, {name: string; from: Src}>();
+	/** Weapons covered by a group such as "Martial weapons that are Finesse or Light". */
+	weaponsQuiet = new Set<string>();
 	saves = new Map<Ability, Src>();
 	resist: {type: string; from: Src; when?: string}[] = [];
+	/** Immunities, vulnerabilities and conditions that can't affect the hero. */
+	defenses: Defense[] = [];
 	senses = new Map<string, {num: Num}>();
 	notes: Note[] = [];
 	hp: Part[] = [];
 	initiative: Part[] = [];
+	/** Bonuses to saving throws and checks beyond ability and proficiency. Worked out at the end, when all scores are known. */
+	saveBonus: {on: Ability[] | "all"; part: () => Part}[] = [];
+	skillBonus: {on: (skill: string, a: Ability) => boolean; part: () => Part}[] = [];
+	/** Half proficiency where the hero has none, as with Jack of All Trades. */
+	halfSkill: {on: (skill: string, a: Ability) => boolean; up: boolean; src: Src}[] = [];
+	passiveBonus: Part[] = [];
 	speed: Part[] = [];
+	/** Speeds that follow the walking speed, and speeds with a number of their own. */
 	speedAs = new Map<string, {times: number; from: Src}>();
-	acFormulas: {label: string; make: (b: Build) => Num; needs?: "noArmor"}[] = [];
+	speedFixed = new Map<string, Num>();
+	/** Speed that depends on the armor worn. */
+	speedIf: {value: number; src: Src; when: "none" | "notHeavy"}[] = [];
+	acFormulas: {label: string; make: (b: Build) => Num; noShield?: boolean; from?: Src}[] = [];
 	acBonus: {value: number; src: Src; when: (s: {armor: Ent | null; shield: boolean}) => boolean}[] = [];
 	mediumDexCap: {value: number; src: Src} | null = null;
 	attackCount: Num = num(1, "One attack");
@@ -110,10 +134,25 @@ export class Build {
 	spells: GrantedSpell[] = [];
 	casters: Caster[] = [];
 	feats: string[] = [];
+	species: Ent | null = null;
+	background: Ent | null = null;
+	/** Maneuvers, invocations and other options taken. */
+	options = new Set<string>();
+	/** Which sentences of an entry nothing here carries out. Set by the ledger. */
+	openIn: (e: Ent, entries: any) => string[] = () => [];
 	choices: Choice[] = [];
 	warnings: {text: string; from?: Src}[] = [];
+	/** Spells a feature takes out of the number a caster may choose freely, by caster. */
+	fewer = new Map<string, number>();
 	priceCut: {percent: number; src: Src} | null = null;
+	/** Spells added to what a class can choose from, by a patron, a dragonmark or a guild. */
+	expanded: {uid?: string; filter?: SpellFilter; slot: number; cls?: string; from: Src}[] = [];
+	/** Rules this app can't carry out yet. Always shown, never skipped. */
+	unfinished: {text: string; from: Src}[] = [];
 	carrySize = 0;
+	carryTimes = 1;
+	/** Bonuses to Armor Class that only sometimes apply, shown as a second number. */
+	acSometimes: {label: string; part: () => Part}[] = [];
 	private finishers: (() => void)[] = [];
 	private waiting: {order: number; run: () => void}[] = [];
 
@@ -147,9 +186,11 @@ export class Build {
 
 	/** Runs after everything gained at this level is known, so duplicates can be seen. Lower order runs first. */
 	defer (order: number, run: () => void): void { this.waiting.push({order, run}); }
-	settle (): void {
-		while (this.waiting.length) {
+	/** While levels are still being added, picks that depend on the finished list of spells (39 and up) keep waiting. */
+	settle (all = false): void {
+		for (;;) {
 			this.waiting.sort((a, b) => a.order - b.order);
+			if (!this.waiting.length || (!all && this.waiting[0].order >= 39)) return;
 			this.waiting.shift()!.run();
 		}
 	}
@@ -208,6 +249,21 @@ export class Build {
 	addResist (type: string, src: Src, when?: string): void {
 		if (!this.resist.some(r => r.type === type && r.when === when)) this.resist.push({type, from: src, when});
 	}
+	addDefense (kind: Defense["kind"], type: string, from: Src, when?: string): void {
+		if (!this.defenses.some(d => d.kind === kind && d.type === type && d.when === when)) this.defenses.push({kind, type, from, when});
+	}
+	widenSense (name: string, by: number, src: Src): void {
+		// Waits, because another source at this level may still grant the sense itself
+		this.onFinish(() => { const had = this.senses.get(name); if (had && had.num.parts[0].src !== src) had.num = sum([...had.num.parts, {label: src.label, value: by, src}]); });
+	}
+	moveAs (name: string, times: number, from: Src): void { const had = this.speedAs.get(name); if (!had || had.times < times) this.speedAs.set(name, {times, from}); }
+	moveFixed (name: string, value: number, src: Src): void { const had = this.speedFixed.get(name); if (!had || had.value < value) this.speedFixed.set(name, num(value, src.label, src)); }
+	moreSpeed (value: number, src: Src, when?: "none" | "notHeavy"): void { when ? this.speedIf.push({value, src, when}) : this.speed.push({label: src.label, value, src}); }
+	/** Another way to work out Armor Class. Only one applies at a time, and the best is used. */
+	addArmorFormula (o: Owner, base: number, abilities: Ability[], noShield = false): void {
+		this.acFormulas.push({label: o.src.label, noShield, from: o.src, make: b => sum([{label: "Base", value: base, src: o.src}, ...abilities.map(a => b.modPart(a))])});
+	}
+	byHand (o: Owner, text: string): void { this.unfinished.push({text, from: o.src}); }
 	note (on: string, text: string, from: Src): void { this.notes.push({on, text, from}); }
 	flag (name: string, src: Src): void { if (!this.flags.has(name)) this.flags.set(name, src); }
 
@@ -239,6 +295,8 @@ export class Build {
 
 	toolList (type?: string): Ent[] {
 		const src = this.coreSource.toUpperCase();
+		// Holy symbols, druidic and arcane focuses
+		if (type?.startsWith("SCF:")) return this.db.all("item").filter(i => i.source === src && !i._isGroup && i.scfType === type.slice(4)).sort((a, b) => a.name.localeCompare(b.name));
 		return this.db.all("item").filter(i => i.source === src && !i._isGroup && (type ? i.type?.startsWith(`${type}|`) || i.type === type : /^(AT|INS|GS|T)(\||$)/.test(i.type || ""))).sort((a, b) => a.name.localeCompare(b.name));
 	}
 	toolOptions (list: Ent[]): Option[] {
@@ -269,57 +327,89 @@ export class Build {
 		if (has("armorProficiencies")) for (const g of e.armorProficiencies) for (const k of Object.keys(g)) this.trainArmor(k, o.src);
 		if (has("weaponProficiencies")) this.weaponField(e.weaponProficiencies, o);
 		if (has("resist")) this.resistField(e.resist, o);
+		if (has("immune")) for (const t of e.immune) this.addDefense("immune", cap(t), o.src);
+		if (has("vulnerable")) for (const t of e.vulnerable) this.addDefense("vulnerable", cap(t), o.src);
+		if (has("conditionImmune")) for (const t of e.conditionImmune) this.addDefense("condition", cap(t), o.src);
 		if (has("darkvision")) this.addSense("Darkvision", e.darkvision, o.src);
+		if (has("blindsight")) this.addSense("Blindsight", e.blindsight, o.src);
 		if (has("senses")) for (const g of e.senses) for (const [k, v] of Object.entries<number>(g)) this.addSense(cap(k), v, o.src);
+		if (has("bonusSenses")) for (const g of e.bonusSenses) for (const [k, v] of Object.entries<number>(g)) this.widenSense(cap(k), v, o.src);
 		if (has("additionalSpells")) this.spellField(e.additionalSpells, o);
 	}
 
-	private oneOf (list: any[], field: string): any {
-		if (list.length !== 1) throw new Error(`${field} offers alternatives, which need a hand-written rule`);
-		return list[0];
+	/** Some fields offer alternatives, such as artisan's tools or an instrument. The first pick decides which one applies. */
+	private oneOf (list: any[], o: Owner, field: string, title: string, label: (x: any, i: number) => string): any {
+		if (list.length === 1) return list[0];
+		const options = list.map((x, i) => ({id: String(x.name ?? i).toLowerCase(), label: label(x, i)}));
+		const got = this.pick({id: `${o.id}:${field}`, kind: "list", title: `${o.src.label}: ${title}`, ask: "Choose one.", count: 1, options, owner: o, swap: this.swap(o.ent, field)})[0];
+		return got == null ? null : list[options.findIndex(x => x.id === got)];
 	}
 
 	abilityField (list: any[], o: Owner): void {
-		const spread = (from: Ability[], points: number, each: number, max: number, ask: string) => {
+		const spread = (from: Ability[], points: number, each: number, max: number, ask: string, by = 1, id = `${o.id}:ability`): string[] => {
 			const options: Option[] = from.map(a => ({id: a, label: ABILITY_NAME[a], note: `${this.score(a) || "–"}`, blocked: this.score(a) >= max ? `Already ${max}, the most this can give` : undefined}));
 			// A second point in the same score must still fit under the limit
-			const got = this.pick({id: `${o.id}:ability`, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: points, each, options, owner: o});
-			for (const a of got) this.raise(a as Ability, 1, max, o.src);
-			o.ability = got[0] as Ability | undefined;
+			const got = this.pick({id, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: points, each, options, owner: o});
+			for (const a of got) this.raise(a as Ability, by, max, o.src);
+			o.ability ??= got[0] as Ability | undefined;
+			return got;
 		};
 		const max = list[0].max ?? 20;
 		const weights = list.map(a => a.choose?.weighted?.weights?.join());
 		if (list.length === 2 && weights.includes("2,1") && weights.includes("1,1,1")) {
-			return spread(list[0].choose.weighted.from, 3, 2, max, "Raise one by 2 and another by 1, or raise all three by 1.");
+			return void spread(list[0].choose.weighted.from, 3, 2, max, "Raise one by 2 and another by 1, or raise all three by 1.");
 		}
 		if (list.length === 2 && list[0].choose?.amount === 2 && list[1].choose?.count === 2) {
-			return spread(list[0].choose.from, 2, 2, max, "Raise one score by 2, or two scores by 1.");
+			return void spread(list[0].choose.from, 2, 2, max, "Raise one score by 2, or two scores by 1.");
 		}
-		const a = this.oneOf(list, "ability");
-		for (const k of ABILITIES) if (a[k]) { this.raise(k, a[k], max, o.src); o.ability = k; }
-		if (a.choose) {
-			if (a.choose.weighted || (a.choose.count ?? 1) > 1 || (a.choose.amount ?? 1) > 1) throw new Error(`${o.src.label}: this ability choice needs a hand-written rule`);
-			spread(a.choose.from, 1, 1, max, `Raise one of these by 1, to at most ${max}.`);
+		const words = (a: any): string => [
+			...ABILITIES.filter(k => a[k]).map(k => `${ABILITY_NAME[k]} ${signed(a[k])}`),
+			...(a.choose ? [a.choose.weighted ? a.choose.weighted.weights.map((w: number) => signed(w)).join(" and ") + " to different scores" : `${signed(a.choose.amount ?? 1)} to ${a.choose.count ?? 1} of your choice`] : []),
+		].join(", ");
+		const a = this.oneOf(list, o, "abilityKind", "ability scores", words);
+		if (!a) return;
+		for (const k of ABILITIES) if (a[k]) { this.raise(k, a[k], max, o.src); o.ability ??= k; }
+		if (!a.choose) return;
+		if (a.choose.weighted) {
+			const {from, weights: w} = a.choose.weighted as {from: Ability[]; weights: number[]};
+			if (w.every(x => x === w[0])) return void spread(from, w.length, 1, max, `Raise ${w.length} different scores by ${w[0]}.`, w[0]);
+			let left = from;
+			for (const [i, by] of w.entries()) {
+				const got = spread(left, 1, 1, max, `Raise one of these by ${by}.`, by, `${o.id}:ability${i || ""}`);
+				if (!got.length) return;
+				left = left.filter(x => !got.includes(x));
+			}
+			return;
 		}
+		const n = a.choose.count ?? 1, by = a.choose.amount ?? 1;
+		spread(a.choose.from, n, 1, max, n > 1 ? `Raise ${n} different scores by ${by}.` : `Raise one of these by ${by}, to at most ${max}.`, by);
 	}
 
 	profField (list: any[], o: Owner, kind: "skill" | "tool"): void {
-		const p = this.oneOf(list, `${kind}Proficiencies`);
-		const label = kind === "skill" ? "skill" : "tool";
+		const words = (p: any): string => Object.entries<any>(p).map(([k, v]) => {
+			const g = {anyartisanstool: "artisan's tools", anymusicalinstrument: "a musical instrument", anygamingset: "a gaming set", any: `any ${kind}`, anytool: "any tool"}[k.toLowerCase()];
+			if (g) return v > 1 ? `${v} of: ${g}` : cap(g.charAt(0)) + g.slice(1);
+			return k === "choose" ? `${v.count ?? 1} of ${v.from.map(cap).join(", ")}` : cap(k.split("|")[0]);
+		}).join(" and ");
+		const p = this.oneOf(list, o, `${kind}Kind`, kind === "skill" ? "skills" : "tools", words);
+		if (!p) return;
+		let asked = 0;
+		const ask = (from: string[], n: number) => this.askProf(`${o.id}:${kind}${asked++ ? asked : ""}`, kind, from, n, o);
+		const toolGroup = (k: string): string[] => this.toolList(TOOL_GROUP[k.toLowerCase()]).map(i => i.name.toLowerCase());
 		for (const [k, v] of Object.entries<any>(p)) {
 			if (v === true) kind === "skill" ? this.trainSkill(k, o.src) : this.trainTool(this.toolUid(k), o.src);
-			else if (k === "choose") this.askProf(`${o.id}:${kind}`, kind, v.from, v.count ?? 1, o);
-			else if (k === "any" && kind === "skill") this.askProf(`${o.id}:skill`, "skill", Object.keys(SKILLS), v, o);
-			else if (k === "any" || k === "anyTool") this.askProf(`${o.id}:tool`, "tool", this.toolList().map(i => i.name.toLowerCase()), v, o);
-			else if (TOOL_GROUP[k.toLowerCase()]) this.askProf(`${o.id}:tool`, "tool", this.toolList(TOOL_GROUP[k.toLowerCase()]).map(i => i.name.toLowerCase()), v, o);
-			else throw new Error(`${o.src.label}: unknown ${label} proficiency "${k}"`);
+			else if (k === "choose") ask(kind === "skill" ? v.from : v.from.flatMap((n: string) => (TOOL_GROUP[n.toLowerCase()] ? toolGroup(n) : [n.toLowerCase().split("|")[0]])), v.count ?? 1);
+			else if (k === "any" && kind === "skill") ask(Object.keys(SKILLS), v);
+			else if (k === "any" || k === "anyTool") ask(this.toolList().map(i => i.name.toLowerCase()), v);
+			else if (TOOL_GROUP[k.toLowerCase()]) ask(toolGroup(k), v);
+			else this.byHand(o, `${cap(kind)} proficiency: ${k}`);
 		}
 	}
 
 	/** Asks for skills or tools after everything fixed at this level is known, so nothing the hero already has is offered. */
 	askProf (id: string, kind: "skill" | "tool", from: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}): void {
 		this.defer(kind === "skill" ? 20 : 21, () => {
-			const options = kind === "skill" ? this.skillOptions(from) : this.toolOptions(from.map(n => this.db.need("item", this.toolUid(n))));
+			const options = kind === "skill" ? this.skillOptions(from) : this.toolOptions(from.flatMap(n => this.db.get("item", this.toolUid(n)) ?? this.db.get("item", `${n}|phb`) ?? []));
 			const noun = kind === "skill" ? (count === 1 ? "skill" : "skills") : (count === 1 ? "tool" : "tools");
 			for (const s of this.pick({id, kind, title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun} to be proficient in.`, count, options: this.free(options, count), owner: o, ...extra})) {
 				kind === "skill" ? this.trainSkill(s, o.src) : this.trainTool(this.toolUid(s), o.src);
@@ -328,19 +418,35 @@ export class Build {
 	}
 
 	languageField (list: any[], o: Owner): void {
-		const p = this.oneOf(list, "languageProficiencies");
+		const words = (p: any): string => Object.entries<any>(p).map(([k, v]) => (v === true ? cap(k) : `${v.count ?? v} of your choice`)).join(", ");
+		const p = this.oneOf(list, o, "languageKind", "languages", words);
+		if (!p) return;
+		let asked = 0;
+		const ask = (types: string[], n: number, only?: string[]) => this.askLanguage(`${o.id}:language${asked++ ? asked : ""}`, types, n, o, {}, only);
 		for (const [k, v] of Object.entries<any>(p)) {
-			if (v === true) this.addLanguage(cap(k), o.src);
-			else if (k === "anyStandard") this.askLanguage(`${o.id}:language`, ["standard"], v, o);
-			else if (k === "any") this.askLanguage(`${o.id}:language`, ["standard", "rare"], v, o);
-			else throw new Error(`${o.src.label}: unknown language proficiency "${k}"`);
+			if (k === "other") for (const l of languagesIn(o.ent.entries)) this.addLanguage(l, o.src);
+			else if (v === true) this.addLanguage(cap(k), o.src);
+			else if (k === "anyStandard") ask(["standard"], v);
+			else if (k === "any" || k === "anyLanguage") ask(["standard", "rare", "exotic"], v);
+			else if (k === "anyExotic" || k === "anyRare") ask(["exotic", "rare"], v);
+			else if (k === "choose") ask(["standard", "rare", "exotic", "secret"], v.count ?? 1, v.from);
+			else this.byHand(o, `Language: ${k}`);
 		}
 	}
 
-	askLanguage (id: string, types: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}): void {
+	/** "If you already have this proficiency, you gain another of your choice": looks at what this same feature tried to give. */
+	replaceKnown (o: Owner, kind: "tool" | "skill", from?: string[]): void {
+		const named = readable(o.ent, o.ent.entries, this).flatMap(r => (/proficiency (?:with|in)/.test(r.s.text) ? [r.s.text.toLowerCase()] : []));
+		const had = kind === "tool" ? [...this.tools].filter(([k, t]) => t.from.uid !== o.src.uid && named.some(n => n.includes(k))) : [...this.skills].filter(([k, t]) => t.trained.uid !== o.src.uid && named.some(n => n.includes(k)));
+		if (!had.length) return;
+		if (kind === "tool") this.askProf(`${o.id}:instead`, "tool", from ?? this.toolList("AT").map(i => i.name.toLowerCase()), had.length, o);
+		else this.askProf(`${o.id}:instead`, "skill", from ?? Object.keys(SKILLS), had.length, o);
+	}
+
+	askLanguage (id: string, types: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}, only?: string[]): void {
 		this.defer(22, () => {
 			const src = this.coreSource.toUpperCase();
-			const options = this.db.all("language").filter(l => l.source === src && types.includes(l.type)).map(l => {
+			const options = this.db.all("language").filter(l => l.source === src && types.includes(l.type) && (!only || only.includes(l.name.toLowerCase()))).map(l => {
 				const have = this.languages.get(l.name.toLowerCase());
 				return {id: l.name, label: l.name, note: l.typicalSpeakers?.map(plain).join(", "), kind: "language" as Kind, uid: l._uid, blocked: have ? `You already know this from ${have.from.label}` : undefined};
 			});
@@ -349,42 +455,93 @@ export class Build {
 	}
 
 	mixedField (list: any[], o: Owner): void {
-		const c = this.oneOf(this.oneOf(list, "skillToolLanguageProficiencies").choose, "skillToolLanguageProficiencies");
-		if (c.from.some((f: string) => f !== "anySkill" && f !== "anyTool")) throw new Error(`${o.src.label}: unknown mixed proficiency`);
-		this.defer(23, () => {
-			const options = [...this.skillOptions(Object.keys(SKILLS)).map(x => ({...x, id: `skill:${x.id}`})), ...this.toolOptions(this.toolList()).map(x => ({...x, id: `tool:${x.id}`, note: "Tool"}))];
-			for (const id of this.pick({id: `${o.id}:mixed`, kind: "skillOrTool", title: `${o.src.label}: skills or tools`, ask: `Choose any mix of ${c.count} skills or tools.`, count: c.count, options, owner: o})) {
-				const [kind, name] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
-				kind === "skill" ? this.trainSkill(name, o.src) : this.trainTool(this.toolUid(name), o.src);
+		const words = (p: any): string => Object.entries<any>(p).map(([k, v]) => `${v} ${k === "anyLanguage" ? "language" : "tool"}${v > 1 ? "s" : ""}`).join(" and ");
+		const p = this.oneOf(list, o, "mixedKind", "training", words);
+		if (!p) return;
+		if (p.anyLanguage) this.askLanguage(`${o.id}:language3`, ["standard", "rare", "exotic"], p.anyLanguage, o);
+		if (p.anyTool) this.askProf(`${o.id}:tool`, "tool", this.toolList().map(i => i.name.toLowerCase()), p.anyTool, o);
+		for (const [i, c] of (p.choose ?? []).entries()) {
+			const n = c.count ?? 1;
+			this.defer(23, () => {
+				const from: string[] = c.from;
+				const options = [
+					...this.skillOptions(from.includes("anySkill") ? Object.keys(SKILLS) : from.filter(f => f in SKILLS)).map(x => ({...x, id: `skill:${x.id}`})),
+					...(from.includes("anyTool") ? this.toolOptions(this.toolList()).map(x => ({...x, id: `tool:${x.id}`, note: "Tool"})) : []),
+				];
+				for (const id of this.pick({id: `${o.id}:mixed${i || ""}`, kind: "skillOrTool", title: `${o.src.label}: skills or tools`, ask: `Choose any mix of ${n} skills or tools.`, count: n, options, owner: o})) {
+					const [kind, name] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
+					kind === "skill" ? this.trainSkill(name, o.src) : this.trainTool(this.toolUid(name), o.src);
+				}
+			});
+		}
+	}
+
+	expertiseField (list: any[], o: Owner): void {
+		for (const e of list) for (const [k, v] of Object.entries<any>(e)) {
+			if (k === "anyProficientSkill") this.askExpertise(`${o.id}:expertise`, Object.keys(SKILLS), v, o);
+			else if (k in SKILLS) this.defer(29, () => this.expertSkill(k, o.src));
+			else this.byHand(o, `Expertise: ${k}`);
+		}
+	}
+	askExpertise (id: string, from: string[], count: number, o: Owner, tools: string[] = []): void {
+		this.defer(30, () => {
+			const ask = `Choose ${count} ${count === 1 ? "skill" : "skills"} you are proficient in. Your Proficiency Bonus is doubled for ${count === 1 ? "it" : "them"}.`;
+			const extra: Option[] = tools.map(t => {
+				const have = this.tools.get(t);
+				return {id: t, label: have?.name ?? cap(t), note: "Tool", kind: "item" as Kind, uid: this.toolUid(t), blocked: !have ? "You need proficiency with it first" : have.expert ? "You already have Expertise with it" : undefined};
+			});
+			for (const s of this.pick({id, kind: "expertise", title: `${o.src.label}: Expertise`, ask, count, options: [...this.skillOptions(from, "expert"), ...extra], owner: o})) {
+				if (tools.includes(s)) { const t = this.tools.get(s); if (t) t.expert = o.src; } else this.expertSkill(s, o.src);
 			}
 		});
 	}
 
-	expertiseField (list: any[], o: Owner): void {
-		const e = this.oneOf(list, "expertise");
-		if (Object.keys(e).join() !== "anyProficientSkill") throw new Error(`${o.src.label}: unknown expertise "${Object.keys(e)}"`);
-		this.askExpertise(`${o.id}:expertise`, Object.keys(SKILLS), e.anyProficientSkill, o);
+	saveField (list: any[], o: Owner): void {
+		const s = this.oneOf(list, o, "saveKind", "saving throws", p => ABILITIES.filter(a => p[a]).map(a => ABILITY_NAME[a]).join(", "));
+		if (!s) return;
+		for (const a of ABILITIES) if (s[a]) this.saves.set(a, this.saves.get(a) ?? o.src);
+		if (!s.choose) return;
+		// Resilient: "You gain proficiency in saving throws using the chosen ability."
+		if (o.ent.ability?.[0]?.choose && /using the chosen ability|saving throws? (?:using|with) (?:that|the chosen)/i.test(JSON.stringify(o.ent.entries))) {
+			if (o.ability) this.saves.set(o.ability, this.saves.get(o.ability) ?? o.src);
+		} else this.askSave(`${o.id}:save`, s.choose.from, o);
 	}
-	askExpertise (id: string, from: string[], count: number, o: Owner): void {
-		this.defer(30, () => {
-			const ask = `Choose ${count} ${count === 1 ? "skill" : "skills"} you are proficient in. Your Proficiency Bonus is doubled for ${count === 1 ? "it" : "them"}.`;
-			for (const s of this.pick({id, kind: "expertise", title: `${o.src.label}: Expertise`, ask, count, options: this.skillOptions(from, "expert"), owner: o})) this.expertSkill(s, o.src);
+	askSave (id: string, from: Ability[], o: Owner): void {
+		this.defer(24, () => {
+			const options = from.map(a => ({id: a, label: ABILITY_NAME[a], blocked: this.saves.has(a) ? `You already have this from ${this.saves.get(a)!.label}` : undefined}));
+			for (const a of this.pick({id, kind: "save", title: `${o.src.label}: saving throw`, ask: "Choose a saving throw to be proficient in.", count: 1, options: this.free(options, 1), owner: o})) this.saves.set(a as Ability, this.saves.get(a as Ability) ?? o.src);
 		});
 	}
 
-	saveField (list: any[], o: Owner): void {
-		const s = this.oneOf(list, "savingThrowProficiencies");
-		for (const a of ABILITIES) if (s[a]) this.saves.set(a, this.saves.get(a) ?? o.src);
-		if (s.choose) throw new Error(`${o.src.label}: this saving throw choice needs a hand-written rule`);
-	}
-
 	weaponField (list: any[], o: Owner): void {
-		for (const g of list) for (const [k, v] of Object.entries(g)) {
-			if (v !== true) throw new Error(`${o.src.label}: this weapon choice needs a hand-written rule`);
-			if (k === "simple" || k === "martial") this.trainWeapon(k, `${cap(k)} weapons`, o.src);
+		for (const g of list) for (const [k, v] of Object.entries<any>(g)) {
+			if (k === "choose") {
+				const from: Ent[] = v.fromFilter ? this.weaponsBy(v.fromFilter) : v.from.flatMap((u: string) => this.db.get("item", u) ?? []);
+				const n = v.count ?? 1;
+				this.defer(21, () => {
+					const options = from.map(i => ({id: i._uid, label: i.name, kind: "item" as Kind, uid: i._uid, blocked: this.knowsWeapon(i) ? "You are already proficient with it" : undefined}));
+					for (const u of this.pick({id: `${o.id}:weapon`, kind: "tool", title: `${o.src.label}: weapons`, ask: `Choose ${n} ${n === 1 ? "weapon" : "weapons"} to be proficient with.`, count: n, options: this.free(options, n), owner: o})) this.trainWeapon(u, this.db.need("item", u).name, o.src);
+				});
+			} else if (k === "all") {
+				const what = v.fromFilter as string;
+				const label = /property=([\w;]+)/.exec(what)?.[1].split(";").map(cap).join(" or ");
+				for (const i of this.weaponsBy(what)) this.weaponsQuiet.add(i._uid);
+				this.trainWeapon(what, label ? `Martial weapons that are ${label}` : cap(what), o.src);
+			} else if (k === "simple" || k === "martial") this.trainWeapon(k, `${cap(k)} weapons`, o.src);
 			else if (k === "improvised") this.trainWeapon(k, "Improvised weapons", o.src);
+			else if (k === "firearms") this.trainWeapon(k, "Firearms", o.src);
 			else this.trainWeapon(k.toLowerCase(), this.db.get("item", k)?.name ?? cap(k.split("|")[0]), o.src);
 		}
+	}
+	/** Plain weapons matching a 5etools filter such as "type=martial weapon|property=finesse;light". */
+	weaponsBy (filter: string): Ent[] {
+		const f = Object.fromEntries(filter.split("|").map(p => { const [k, v] = p.split("="); return [k.trim().toLowerCase(), v.toLowerCase().split(";").map(x => x.trim())]; })) as Record<string, string[]>;
+		const src = this.coreSource.toUpperCase();
+		const props = (f.property ?? []).map(p => p[0].toUpperCase());
+		return this.db.all("item").filter(i => i._isBase && i.weapon && i.source === src
+			&& (!f.type || f.type.filter(t => /simple|martial/.test(t)).every(t => t.startsWith(i.weaponCategory)))
+			&& (!f.type?.some(t => t.startsWith("melee")) || String(i.type).startsWith("M")) && (!f.type?.some(t => t.startsWith("ranged")) || String(i.type).startsWith("R"))
+			&& (!props.length || props.some(p => (i.property || []).some((x: any) => String(x.uid ?? x).split("|")[0] === p))));
 	}
 
 	resistField (list: any[], o: Owner): void {
@@ -394,18 +551,54 @@ export class Build {
 				const count = r.choose.count ?? 1;
 				const options = r.choose.from.map((t: string) => ({id: t, label: DAMAGE_NAME(t)}));
 				for (const t of this.pick({id: `${o.id}:resist`, kind: "damage", title: `${o.src.label}: resistance`, ask: `Choose ${count} damage ${count === 1 ? "type" : "types"} to resist.`, count, options, owner: o, swap: this.swap(o.ent, "resist")})) this.addResist(DAMAGE_NAME(t), o.src);
-			} else throw new Error(`${o.src.label}: unknown resistance`);
+			} else if (r.resist) for (const t of r.resist) this.addResist(DAMAGE_NAME(t), o.src, plain(r.note ?? r.cond ?? ""));
+			else this.byHand(o, `Resistance: ${JSON.stringify(r)}`);
 		}
 	}
 
 	// ------------------------------------------------------------ granted spells
 
+	/** A spell as this hero knows it. Older books name the 2014 printing, and a 2024 hero uses the newer one. */
+	spellUid (raw: string): string {
+		const [name, src] = raw.replace(/#\w$/i, "").toLowerCase().split("|");
+		return this.newest("spell", `${name}|${src || "phb"}`);
+	}
+
+	/** The printing of an entry this hero uses: for 2024 heroes the newest one, when an older book names the 2014 version. */
+	newest (kind: Kind, uid: string): string {
+		let at = uid.toLowerCase();
+		for (let i = 0; i < 3 && this.edition === "2024"; i++) {
+			const next = this.db.get(kind, at)?.reprintedAs?.[0];
+			if (!next) break;
+			at = String(next.uid ?? next).toLowerCase();
+		}
+		return this.db.get(kind, at) ? at : uid.toLowerCase();
+	}
+
+	/** The ability spells from this source are cast with, when the source itself doesn't say. */
+	castingAbility (o: Owner): Ability | null {
+		if (!o.cls) return null;
+		const cls = this.db.need("class", o.cls);
+		if (cls.spellcastingAbility) return cls.spellcastingAbility;
+		const sub = [...this.char.picks[`${o.cls}:subclass`] ?? []].map(u => this.db.get("subclass", u))[0];
+		return sub?.spellcastingAbility ?? null;
+	}
+
 	/** Adds the spells a species, feat or subclass grants. Returns the ability they are cast with. */
 	spellField (list: any[], o: Owner): Ability | null {
-		const g = this.oneOf(list, "additionalSpells");
+		const names = (x: any): string => {
+			const out: string[] = [];
+			JSON.stringify(x, (k, v) => { if (typeof v === "string" && k !== "ability" && k !== "name" && k !== "resourceName" && !v.includes("=")) out.push(cap(v.replace(/#c$/i, "").split("|")[0])); return v; });
+			return out.join(", ");
+		};
 		const at = o.cls ? this.clsLevel(o) : this.level;
+		// A choice that only starts to matter at a later level is asked then
+		const starts = (g: any): number => Math.min(...["known", "innate", "prepared", "expanded"].flatMap(m => Object.keys(g[m] || {}).map(k => (k === "_" || k[0] === "s" ? 1 : Number(k)))));
+		if (list.length > 1 && Math.min(...list.map(starts)) > at) return null;
+		const g = this.oneOf(list, o, "spells", "spells", x => x.name ?? names(x));
+		if (!g) return null;
 		const abilityOf = (): Ability | null => {
-			if (!g.ability) return null;
+			if (!g.ability) return this.castingAbility(o);
 			if (g.ability === "inherit") return o.ability ?? null;
 			if (typeof g.ability === "string") return g.ability;
 			const from: Ability[] = g.ability.choose;
@@ -413,50 +606,83 @@ export class Build {
 			return (got[0] as Ability) ?? null;
 		};
 		const ability = abilityOf();
-		const add = (uid: string, how: GrantedSpell["how"], free?: GrantedSpell["free"]) => this.addSpell({uid: uid.replace(/#c$/i, ""), how: /#c$/i.test(uid) ? "cantrip" : how, ability, free, from: o.src});
+		type Use = Pick<GrantedSpell, "free" | "use">;
+		const atWill = /\bat will\b/i.test(JSON.stringify(o.ent.entries ?? ""));
+		const add = (uid: string, how: GrantedSpell["how"], use: Use = {}) => {
+			const id = this.spellUid(uid);
+			if (!this.db.get("spell", id)) return this.byHand(o, `Spell: ${cap(id.split("|")[0])}`);
+			this.addSpell({uid: id, how: this.db.need("spell", id).level === 0 && !use.free ? "cantrip" : how, ability, from: o.src, ...use});
+		};
 		let asked = 0;
-		const each = (entries: any, how: GrantedSpell["how"], level: number, free?: GrantedSpell["free"]) => {
+		const times = (key: string, back: string): Use => {
+			const n = key.replace(/e$/, "");
+			if (ABILITIES.includes(n as Ability)) {
+				const free = {max: num(1, "At least one", o.src), back};
+				this.onFinish(() => { free.max = this.mod(n as Ability) < 1 ? num(1, "At least one", o.src) : sum([this.modPart(n as Ability)]); });
+				return {free};
+			}
+			return {free: {max: n === "pb" ? this.pbNum() : num(Number(n), "Uses", o.src), back}};
+		};
+		const each = (entries: any, how: GrantedSpell["how"], use: Use = {}): void => {
 			for (const s of Array.isArray(entries) ? entries : [entries]) {
-				if (typeof s === "string") add(s, how, free);
-				else if (s?.choose) {
-					const f = parseSpellFilter(s.choose);
-					const n = s.count ?? 1;
-					const cantrip = f.levels?.length === 1 && f.levels[0] === 0;
+				if (typeof s === "string") add(s, how, use);
+				else if (s && typeof s === "object" && "choose" in s) {
+					const n = s.count ?? s.choose.count ?? 1;
 					const id = `${o.id}:spell${asked++ ? asked : ""}`;
-					this.askSpells(id, [f], n, cantrip, o, uid => add(uid, cantrip ? "cantrip" : how, free), {swap: this.swap(o.ent, "spells")});
-				} else throw new Error(`${o.src.label}: unknown spell entry at level ${level}`);
+					const more = {swap: this.swap(o.ent, "spells")};
+					if (typeof s.choose === "string") {
+						const f = parseSpellFilter(s.choose);
+						const cantrip = f.levels?.length === 1 && f.levels[0] === 0;
+						this.askSpells(id, [f], n, cantrip, o, uid => add(uid, cantrip ? "cantrip" : how, use), more);
+					} else {
+						const from = (s.choose.from as string[]).flatMap(u => this.db.get("spell", this.spellUid(u)) ?? []);
+						this.askSpells(id, from, n, from.every(x => x.level === 0), o, uid => add(uid, how, use), more);
+					}
+				} else if (s && typeof s === "object") sorts(s, how);
+				else this.byHand(o, "A spell of its own");
 			}
 		};
-		const daily = (key: string): {max: Num; back: string} => {
-			const n = key.replace(/e$/, "");
-			return {max: n === "pb" ? this.pbNum() : num(Number(n), "Uses", o.src), back: "Long Rest"};
+		const sorts = (body: any, how: GrantedSpell["how"]): void => {
+			if (Array.isArray(body) || "choose" in body) return each(body, how, how === "innate" && atWill ? {use: "At will"} : {});
+			for (const [sort, inner] of Object.entries<any>(body)) {
+				if (sort === "_") each(inner, how);
+				else if (sort === "daily") for (const [key, l] of Object.entries<any>(inner)) each(l, how === "innate" ? "always" : how, times(key, "Long Rest"));
+				else if (sort === "rest") for (const [key, l] of Object.entries<any>(inner)) each(l, how === "innate" ? "always" : how, times(key, "Short or Long Rest"));
+				else if (sort === "limited") for (const [key, l] of Object.entries<any>(inner)) each(l, "innate", {use: `${key.replace("e", "")} ${key === "1" || key === "1e" ? "use" : "uses"}, then the gift is spent`});
+				else if (sort === "resource") for (const [key, l] of Object.entries<any>(inner)) each(l, "innate", {use: `Costs ${key} ${g.resourceName}${Number(key) === 1 || /s$/.test(g.resourceName) ? "" : "s"}`});
+				else if (sort === "will") each(inner, "innate", {use: "At will"});
+				else if (sort === "ritual") each(inner, "ritual");
+				else this.byHand(o, `Spells: ${sort}`);
+			}
 		};
 		for (const mode of ["known", "innate", "prepared"] as const) {
 			for (const [lvl, body] of Object.entries<any>(g[mode] || {})) {
-				const need = lvl === "_" ? 1 : Number(lvl);
-				if (Number.isNaN(need)) throw new Error(`${o.src.label}: unknown spell level "${lvl}"`);
-				if (need > at) continue;
-				const how = "always" as const;
-				if (Array.isArray(body)) { each(body, how, need); continue; }
-				for (const [sort, inner] of Object.entries<any>(body)) {
-					if (sort === "_") each(inner, how, need);
-					else if (sort === "daily") for (const [key, l] of Object.entries<any>(inner)) each(l, how, need, daily(key));
-					else if (sort === "ritual") each(inner, "ritual", need);
-					else throw new Error(`${o.src.label}: unknown spell use "${sort}"`);
-				}
+				const how = mode === "innate" ? "innate" as const : "always" as const;
+				const slot = /^s(\d)$/.exec(lvl);
+				// "s3" waits until the hero has a spell slot of level 3
+				if (slot) this.defer(39, () => { if (this.casters.some(c => c.maxSpellLevel >= Number(slot[1]) && (!o.cls || c.id.startsWith(o.cls)))) sorts(body, how); });
+				else if (lvl === "_" || Number(lvl) <= at) sorts(body, how);
+			}
+		}
+		for (const [lvl, body] of Object.entries<any>(g.expanded || {})) {
+			const slot = Number(/^s(\d)$/.exec(lvl)?.[1] ?? 0);
+			if (!slot && lvl !== "_" && Number(lvl) > at) continue;
+			for (const s of [body].flat()) {
+				if (typeof s === "string") this.expanded.push({uid: this.spellUid(s), slot, cls: o.cls, from: o.src});
+				else if (s.all) this.expanded.push({filter: parseSpellFilter(s.all), slot, cls: o.cls, from: o.src});
 			}
 		}
 		return ability;
 	}
 
 	/** Asks for spells once this level is settled. Spells the hero already has elsewhere are marked, and lists stay in book order. */
-	askSpells (id: string, filters: ReturnType<typeof parseSpellFilter>[], count: number, cantrip: boolean, o: Owner, use: (uid: string) => void, extra: Partial<PickRequest> = {}): void {
+	askSpells (id: string, from: SpellFilter[] | Ent[], count: number, cantrip: boolean, o: Owner, use: (uid: string) => void, extra: Partial<PickRequest> = {}): void {
 		this.defer(40, () => {
-			const list = spellsFor(this.db, filters, this.edition, this.allowed);
+			const list = from.length && "_uid" in from[0] ? from as Ent[] : spellsFor(this.db, from as SpellFilter[], this.edition, this.allowed);
 			const have = new Map(this.spells.map(s => [s.uid, s.from.label]));
 			const noun = cantrip ? (count === 1 ? "cantrip" : "cantrips") : (count === 1 ? "spell" : "spells");
 			const options = this.spellOptions(list, uid => (have.has(uid) ? `You already have this from ${have.get(uid)}` : undefined));
-			for (const uid of this.pick({id, kind: cantrip ? "cantrip" : "spell", title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun}.`, count, options, owner: o, step: "spells", ...extra})) use(uid);
+			for (const uid of this.pick({id, kind: cantrip ? "cantrip" : "spell", title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun}.`, count, options: this.free(options, count), owner: o, step: "spells", ...extra})) use(uid);
 		});
 	}
 
@@ -471,7 +697,9 @@ export class Build {
 	askMastery (id: string, count: number, o: Owner, swap?: Choice["swap"]): void {
 		this.defer(35, () => {
 			const src = this.coreSource.toUpperCase();
-			const options: Option[] = this.db.all("item").filter(i => i._isBase && i.source === src && i.weapon && i.mastery?.length).map(i => ({
+			// A Barbarian's mastery covers melee weapons only
+			const melee = /Melee weapons of your choice/.test(JSON.stringify(o.ent.classFeatures ? this.features.filter(f => f.name === "Weapon Mastery" && f.ent.className === o.ent.name).map(f => f.entries) : ""));
+			const options: Option[] = this.db.all("item").filter(i => i._isBase && i.source === src && i.weapon && i.mastery?.length && (!melee || String(i.type).startsWith("M"))).map(i => ({
 				id: i._uid, label: i.name, kind: "item" as Kind, uid: i._uid, note: i.mastery.map((m: string) => m.split("|")[0]).join(", "),
 				blocked: this.masteries.includes(i._uid) ? "You already chose this weapon" : this.knowsWeapon(i) ? undefined : "You need proficiency with it first",
 			}));
@@ -479,13 +707,45 @@ export class Build {
 			this.masteries.push(...this.pick({id, kind: "mastery", title: "Weapon Mastery", ask, count, options, owner: o, swap}));
 		});
 	}
-	knowsWeapon (i: Ent): boolean { return this.weapons.has(i.weaponCategory) || this.weapons.has(i._uid) || this.weapons.has(i.name.toLowerCase()); }
+	knowsWeapon (i: Ent): boolean {
+		const base = i._isBase ? i.name : i._baseName ?? String(i.baseItem ?? i.name).split("|")[0];
+		return this.weapons.has(i.weaponCategory) || this.weapons.has(i._uid) || this.weapons.has(i.name.toLowerCase()) || this.weapons.has(base.toLowerCase()) || this.weapons.has(`${base}|${this.coreSource}`.toLowerCase())
+			|| this.weaponsQuiet.has(`${base}|${this.coreSource}`.toLowerCase()) || (!!i.firearm && this.weapons.has("firearms"));
+	}
+
+	/** Every spell the hero has or has picked, also those chosen on a later screen. */
+	knownSpells (): Ent[] {
+		const picked = Object.entries(this.char.picks).filter(([k]) => /:(?:cantrips|spells|book|spell\d*|arcanum\d)$/.test(k)).flatMap(([, v]) => v);
+		return [...this.spells.map(s => s.ent), ...picked.flatMap(u => this.db.get("spell", u) ?? [])];
+	}
+
+	/** The skills a class may choose from at level 1, for features that offer them again. */
+	classSkills (name: string, o: Owner): string[] | null {
+		const cls = o.cls ? this.db.need("class", o.cls) : undefined;
+		const c = cls?.name.toLowerCase() === name.toLowerCase() ? cls : this.db.all("class").find(x => x.name.toLowerCase() === name.toLowerCase() && x.source === this.coreSource.toUpperCase());
+		const p = c?.startingProficiencies?.skills?.[0];
+		return p ? p.choose?.from ?? Object.keys(SKILLS) : null;
+	}
+
+	/** Class levels this hero ends up with, for rules that name a later level. */
+	finalLevel (cls: string): number { return this.char.levels.filter(l => l.cls === cls).length; }
+
+	/** Applies the sentences of an entry that this app understands, except where a data field or a hand-written rule already does. */
+	read (o: Owner, e: Ent, entries: any, rule?: Rule): {gain: () => void} {
+		const at = o.cls ? this.finalLevel(o.cls) : this.level;
+		const mine = readable(e, entries, this).filter(r => r.s.from <= at && !r.fields.some(f => e[f] != null)
+			&& !rule?.quotes.some(q => r.s.full.includes(q) || q.includes(r.s.full)));
+		for (const r of mine) if (r.when === "finish") this.onFinish(() => r.apply!(this, o));
+		return {gain: () => { for (const r of mine) if (r.when === "gain") r.apply!(this, o); }};
+	}
 
 	/** Works out a feature's numbers: hand-written ones first, then save DCs and uses read from its text. */
 	finishOwner (o: Owner, rule?: Rule): void {
 		const f = this.features.find(x => x.uid === o.ent._uid && x.kind === o.ent._kind) ?? this.features.find(x => x.uid === o.ent._uid);
 		rule?.finish?.(this, o);
 		if (!f) return;
+		const open = this.openIn(o.ent, f.entries);
+		if (open.length) f.open = open;
 		for (const n of readDcs(this, o, f.entries)) if (!f.numbers.some(x => x.label === n.label)) f.numbers.push(n);
 		const uses = rule?.uses ? rule.uses(this, o).map(u => ({name: o.src.label, ...u})) : readUses(this, o, f.entries, o.src);
 		for (const u of uses) {
@@ -496,5 +756,11 @@ export class Build {
 	/** Adds a number to a feature's card. */
 	show (o: Owner, n: FeatureNumber): void { this.features.find(x => x.uid === o.ent._uid)?.numbers.push(n); }
 
-	addSpell (s: Omit<GrantedSpell, "ent">): void { this.spells.push({...s, uid: s.uid.toLowerCase(), ent: this.db.need("spell", s.uid)}); }
+	/** Marks a spell the hero has as castable without a slot. */
+	freeCast (uid: string, max: Num, back: string): void { for (const s of this.spells) if (s.uid === uid && s.how !== "book") s.free = {max, back}; }
+	addSpell (s: Omit<GrantedSpell, "ent">): void {
+		// The same spell from the same feature is one spell, whether a field or a sentence names it
+		if (this.spells.some(x => x.uid === s.uid.toLowerCase() && x.from.uid === s.from.uid && x.from.label === s.from.label)) return;
+		this.spells.push({...s, uid: s.uid.toLowerCase(), ent: this.db.need("spell", s.uid)});
+	}
 }

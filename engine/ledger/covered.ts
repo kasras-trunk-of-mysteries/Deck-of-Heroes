@@ -1,12 +1,13 @@
 // Recognises sentences that a structured field already implements, and checks that the field says the same thing.
 // A sentence only counts as covered if its own numbers and names agree with the field.
 import type {Ent} from "../loader/copy.ts";
+import type {Db} from "../loader/load.ts";
 import {ABILITIES, ABILITY_NAME} from "../model.ts";
 
 const lower = (x: any): string => JSON.stringify(x ?? "").toLowerCase();
 const NUMBER: Record<string, number> = {one: 1, two: 2, three: 3, a: 1, an: 1};
 
-const spellNames = (e: Ent): string[] => [...lower(e.additionalSpells).matchAll(/"([^"|]+)\|xphb/g)].map(m => m[1]);
+const spellNames = (e: Ent): string[] => [...lower(e.additionalSpells).matchAll(/"([^"|#=]+)(?:\|\w+)?(?:#c)?"/g)].map(m => m[1]);
 
 /** Spells named in the sentence are all in the entry's spell field. */
 function spellsAgree (e: Ent, named: string[]): boolean {
@@ -69,4 +70,38 @@ const TESTS: ((e: Ent, s: string) => boolean)[] = [
 	(_e, s) => /^Once you [^.]*?, you can't (?!cast|do so in this way)[^.]*? again until you (?:roll Initiative or )?finish a (?:Short or Long|Short|Long) Rest/.test(s),
 ];
 
-export const fieldSentence = (e: Ent, s: string): boolean => TESTS.some(t => { try { return t(e, s); } catch { return false; } });
+
+const WORDS: Record<string, number> = {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, another: 1, additional: 1};
+const first = (p: any): number => (Array.isArray(p) ? p.find((n: number) => n > 0) : p ? Object.values<number>(p)[0] : 0) ?? 0;
+/** Sentences about spells, masteries and named options that restate what the class's own progression says. Stated numbers must agree with it. */
+const CLASS_TESTS: ((c: Ent, s: string) => boolean)[] = [
+	(c, s) => { const m = /\b(?:know|learn) (two|three|four) (?:\w+ )?cantrips? of your choice/i.exec(s); return !!m && first(c.cantripProgression) === WORDS[m[1].toLowerCase()]; },
+	(c, s) => { const m = /\bknow three cantrips: Mage Hand and two other/i.exec(s) ?? /You learn three cantrips: mage hand and two other/i.exec(s); return !!m && first(c.cantripProgression) + 1 >= 3; },
+	(c, s) => /cantrip/i.test(s) && !!c.cantripProgression && /\b(?:learn|replace)\b/i.test(s) && /\b(?:additional|another|column|levels? \d|\d+\w\w level|one of (?:your|these|the))\b/i.test(s),
+	(c, s) => { const m = /^To start, choose (two|three|four) level 1/.exec(s); return !!m && first(c.preparedSpellsProgression) === WORDS[m[1]]; },
+	(c, s) => { const m = /\byou know (two|three|four) 1st-level (?:\w+ )?spells of your choice/i.exec(s); return !!m && first(c.spellsKnownProgression) === WORDS[m[1]]; },
+	(c, s) => /\b(?:spell|spells)\b/.test(s) && !!(c.spellsKnownProgression || c.preparedSpellsProgression) && /^(?:You learn an additional|The Spells Known column|When you reach (?:\d+\w\w )?level(?: \d+)?, for example|The chosen spells must|Whenever that number increases|(?:Additionally, )?[Ww]hen(?:ever)? you gain an? (?:level|[\w ]+ level)[^,]*, you can (?:replace|choose) one)/.test(s),
+	(c, s) => /choose a number of \w+ spells (?:from your spellbook )?equal to your/.test(s) && !!c.preparedSpells && /half your/.test(s) === /\/ 2/.test(c.preparedSpells),
+	(c, s) => /(?:contain(?:ing|s)|starts with) six (?:1st-level|level 1) wizard spells/i.test(s) && c.spellsKnownProgressionFixed?.[0] === 6,
+	(c, s) => /add two wizard spells of your choice to your spellbook/i.test(s) && c.spellsKnownProgressionFixed?.[1] === 2,
+	(c, s) => /spellbook/i.test(s) && !!c.spellsKnownProgressionFixed && /^(?:Your spellbook is the repository|The book contains|The spells that you add|The spells you add|When you find|If you lose|On your adventures)/.test(s),
+	(c, s) => /arcanum/i.test(s) && !!c.spellsKnownProgressionFixedByLevel,
+	(c, s) => /mastery propert/i.test(s) && !!c.itemMasteriesProgression && (!/ two kinds/.test(s) || first(c.itemMasteriesProgression) === 2),
+	(c, s) => (c.optionalfeatureProgression || []).some((p: any) => {
+		const noun = p.name.toLowerCase().replace(/^eldritch |^elemental |^arcane /, "").replace(/s$/, "");
+		if (!s.toLowerCase().includes(noun) || !/\b(?:gain|learn|know|choose|replace|pick|take|access)\b/i.test(s)) return false;
+		const m = /\b(?:gain|learn|know|pick) (two|three|four|one) (?!of |additional|more)/i.exec(s);
+		return !m || first(p.progression) === WORDS[m[1].toLowerCase()] || /another|other/.test(s) || !!p.required;
+	}),
+	(c, s) => /Fighting Style/i.test(s) && [...(c.featProgression || []), ...(c.optionalfeatureProgression || [])].some((p: any) => p.name === "Fighting Style") && /\b(?:gain|adopt|choose|take|replace)\b/i.test(s),
+];
+
+export const fieldSentence = (e: Ent, s: string, db?: Db): boolean => {
+	if (TESTS.some(t => { try { return t(e, s); } catch { return false; } })) return true;
+	if (!db || !/Feature$/.test(e._kind)) return false;
+	const cls = db.get("class", `${e.className}|${e.classSource}`);
+	const sub = e._kind === "subclassFeature" ? db.all("subclass").find(x => x.shortName === e.subclassShortName && x.source === e.subclassSource && x.className === e.className) : undefined;
+	return [sub, e._kind === "classFeature" ? cls : undefined].some(c => c && CLASS_TESTS.some(t => t(c, s)))
+		// A subclass's spells stand in the subclass's own field
+		|| (!!sub?.additionalSpells && TESTS.some(t => { try { return t({...e, additionalSpells: sub.additionalSpells}, s); } catch { return false; } }));
+};

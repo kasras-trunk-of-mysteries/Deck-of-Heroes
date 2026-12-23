@@ -1,14 +1,16 @@
 // What the app needs from the rules engine.
 import type {Ent} from "./loader/copy.ts";
 import type {Db} from "./loader/load.ts";
-import {shelfOf} from "./loader/load.ts";
 import type {Character, Sheet} from "./model.ts";
 import type {Rule} from "./derive/build.ts";
 import {derive as deriveWith, type Book} from "./derive/derive.ts";
 import {FEATS_2024} from "./rules/2024/feats.ts";
 import {ORIGINS_2024} from "./rules/2024/origins.ts";
 import {FIGHTER_2024} from "./rules/2024/fighter.ts";
-import {READY} from "./ledger/ready.ts";
+import {OLDER_BOOKS} from "./rules/2024/older.ts";
+import {CLASSES} from "./rules/classes.ts";
+import {SUBCLASSES} from "./rules/subclasses.ts";
+import {Ledger} from "./ledger/open.ts";
 
 export * from "./model.ts";
 export {missing, SIZE, lineageName, speciesName, traitLevel} from "./derive/derive.ts";
@@ -20,7 +22,7 @@ export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...FIGHTER_2024];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FIGHTER_2024];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;
@@ -35,18 +37,37 @@ export function editionOf (db: Db, source: string): "2014" | "2024" {
 	return published >= "2024-09-17" ? "2024" : "2014";
 }
 
-/** Why an entry can't be used yet, or nothing if it can. Nothing unreviewed is ever offered as if it were checked. */
-export function closed (db: Db, e: Ent, char: Pick<Character, "edition">): string | undefined {
-	const shelf = shelfOf(e.source);
-	if (shelf !== "core") return "Not part of the standard rules";
-	if (editionOf(db, e.source) !== char.edition) return `Belongs to the ${editionOf(db, e.source)} rules`;
-	if (!READY.sources.includes(e.source)) return "Not reviewed yet";
-	if (e._kind === "class" && !READY.classes.includes(e._uid)) return "Not reviewed yet";
-	if (e._kind === "subclass" && !READY.subclasses.includes(e._uid)) return "Not reviewed yet";
-	return undefined;
+const reprint = (e: Ent): string[] => (e.reprintedAs ?? []).map((r: any) => String(r.uid ?? r).toLowerCase());
+const newer = new WeakMap<Ent, boolean>();
+/** Whether a 2024 book prints this entry anew, directly or by way of another reprint. */
+export function superseded (db: Db, e: Ent): boolean {
+	const had = newer.get(e);
+	if (had != null) return had;
+	newer.set(e, false);
+	// A 2014 subclass made ready for the 2024 class carries no reprint note of its own, so its original is asked
+	const first = e._kind === "subclass" && e.classSource === "XPHB" ? db.get("subclass", e._uid.replace("|xphb|", "|phb|")) ?? e : e;
+	const base = e._versionBase ? db.get(e._kind, `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase()) ?? e : first;
+	const out = reprint(base).some(u => {
+		const n = db.get(e._kind, u) ?? (e._kind === "species" ? db.get("species", u) : undefined);
+		return editionOf(db, u.split("|").at(-1)!.toUpperCase()) === "2024" || (n ? editionOf(db, n.source) === "2024" || superseded(db, n) : false);
+	});
+	newer.set(e, out);
+	return out;
 }
 
+/** Why an entry isn't on the table for this hero, or nothing if it is. Mixing editions puts everything on the table. */
+export function closed (db: Db, e: Ent, char: Pick<Character, "edition" | "table">): string | undefined {
+	if (char.table?.mixed) return undefined;
+	const own = editionOf(db, e.source);
+	if (char.edition === "2014") return own === "2024" ? "Belongs to the 2024 rules" : undefined;
+	if (own === "2024") return undefined;
+	return superseded(db, e) ? "The 2024 books have a newer version" : undefined;
+}
+
+const ledger = new Ledger(RULES);
+export const openSentences = (e: Ent, entries: any, b: {db: Db; coreSource: string}): string[] => ledger.open(e, entries, b);
+
 export const derive = (char: Character, db: Db): Sheet => {
-	const book: Book = {rules: ruleMap, allowed: e => !closed(db, e, char)};
+	const book: Book = {rules: ruleMap, allowed: e => !closed(db, e, char), open: openSentences, edition: e => editionOf(db, e.source)};
 	return deriveWith(char, db, book);
 };

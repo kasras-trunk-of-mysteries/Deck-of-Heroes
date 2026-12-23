@@ -57,10 +57,14 @@ export interface Option {
 	id: string;
 	label: string;
 	note?: string;
+	/** Named when it isn't the edition's own Player's Handbook. */
+	book?: string;
 	/** What a gear package holds, item by item. */
 	lines?: string[];
 	kind?: Kind;
 	uid?: string;
+	/** The named block inside the entry that this option stands for. */
+	part?: string;
 	/** Why it can't be taken. Shown on a face-down card. */
 	blocked?: string;
 	/** The rules text itself recommends it. */
@@ -106,6 +110,8 @@ export interface Feature {
 	/** The entry this feature was read from, for one trait of a species. */
 	entries: any[];
 	quiet?: boolean;
+	/** Sentences the numbers on the sheet don't include yet. */
+	open?: string[];
 }
 
 export interface Resource { id: string; name: string; max: Num; die?: string; back: string; from: Src }
@@ -129,15 +135,19 @@ export interface Attack {
 	trained: boolean;
 }
 
+export interface Defense { kind: "immune" | "vulnerable" | "condition"; type: string; from: Src; when?: string }
+
 export interface GrantedSpell {
 	uid: string;
 	ent: Ent;
 	from: Src;
 	ability: Ability | null;
 	/** Always prepared, a cantrip known, or one picked for a class list. */
-	how: "cantrip" | "always" | "prepared" | "ritual";
+	how: "cantrip" | "always" | "prepared" | "ritual" | "innate" | "book";
 	/** Free castings without a slot. */
 	free?: {max: Num; back: string};
+	/** Any other way it may be cast: "At will", "Costs 2 Ki Points". */
+	use?: string;
 	caster?: string;
 }
 
@@ -151,6 +161,12 @@ export interface Caster {
 	prepared: number;
 	slots: number[];
 	maxSpellLevel: number;
+	/** How its spells work: a list prepared anew, spells known for good, or a spellbook. */
+	mode: "prepared" | "known" | "book";
+	/** Pact Magic slots are counted apart from all others. */
+	pact?: boolean;
+	/** How much each class level counts when spell slots are combined. */
+	weight: "full" | "half up" | "half down" | "third" | "pact" | "none";
 	from: Src;
 }
 
@@ -167,7 +183,7 @@ export interface Sheet {
 	abilities: Record<Ability, {score: Num; mod: number; set: boolean}>;
 	saves: Save[];
 	skills: Skill[];
-	tools: {name: string; uid: string; from: Src}[];
+	tools: {name: string; uid: string; from: Src; expert?: Src}[];
 	languages: {name: string; from: Src}[];
 	armor: {name: string; from: Src}[];
 	weapons: {name: string; from: Src}[];
@@ -181,6 +197,11 @@ export interface Sheet {
 	senses: {name: string; num: Num}[];
 	passivePerception: Num;
 	resist: {type: string; from: Src; when?: string}[];
+	defenses: Defense[];
+	/** Rules this app can't carry out yet, in the book's words. */
+	unfinished: {text: string; from: Src}[];
+	/** The class table's own columns, such as Rages or Sneak Attack. */
+	classNumbers: {label: string; value: string; from: Src}[];
 	notes: Note[];
 	attacks: Attack[];
 	attacksPerAction: Num;
@@ -189,6 +210,8 @@ export interface Sheet {
 	casters: Caster[];
 	spells: GrantedSpell[];
 	slots: number[];
+	/** Pact Magic slots, when the hero has other spell slots as well. */
+	pactSlots?: number[];
 	features: Feature[];
 	resources: Resource[];
 	gear: GearItem[];

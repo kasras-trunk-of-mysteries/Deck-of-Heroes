@@ -83,3 +83,58 @@ export function fingerprint (ent: Ent): string {
 	}
 	return (a >>> 0).toString(36).padStart(7, "0") + (b >>> 0).toString(36).padStart(7, "0");
 }
+
+/** One sentence of rules text, with the heading it stands under and the line that introduces its list. */
+export interface Said {
+	/** The sentence as printed. */
+	full: string;
+	/** Without a lead-in such as "Starting at 7th level," so that both editions read alike. */
+	text: string;
+	head: string;
+	intro: string;
+	/** The class or character level its own lead-in names, or 0. */
+	from: number;
+	/** Something under the same heading only lasts for a while, so this sentence may too. */
+	passing: boolean;
+}
+
+const LEAD = /^(?:(?:Starting|Beginning) (?:at|when|from|with)|At|By the time|By|When you (?:choose|take|adopt|select|join|enter|swear|make|begin|reach|become|gain this|gain a level)|Upon reaching|Also(?: (?:starting )?at)?|Thanks to|Because of|Adapted to|Channeling|Trained for|As an? (?=embodiment|result)|Due to|Additionally|In addition|Moreover|Furthermore|Finally|As a result|Thereafter|Eventually)\b[^,.:;]*,\s*(?=\S)/;
+const LASTS = /\bfor (?:1|10|one|ten|up to|the next|the duration)\b|\buntil (?:the (?:start|end)|your next|it ends|you (?:end|dismiss|are|die|use|drop))|\blasts? (?:for|until)|\bduration\b|\bends? early\b/i;
+const levelIn = (s: string): number => Number(/(?:(\d+)(?:st|nd|rd|th)[ -]level|[Ll]evel (\d+))/.exec(s)?.slice(1).find(Boolean) ?? 0);
+
+/** Every sentence of an entry, outside tables and references to other entries. */
+export function said (entries: any): Said[] {
+	const out: Said[] = [];
+	const go = (x: any, head: string, intro: string): void => {
+		if (x == null) return;
+		if (typeof x === "string") {
+			for (const full of sentences(plain(x))) {
+				let text = full, from = 0;
+				for (let m = LEAD.exec(text); m; m = LEAD.exec(text)) {
+					from = Math.max(from, levelIn(m[0]));
+					text = text.slice(m[0].length);
+					text = text[0].toUpperCase() + text.slice(1);
+				}
+				out.push({full, text, head, intro, from, passing: false});
+			}
+			return;
+		}
+		if (Array.isArray(x)) {
+			let last = intro;
+			for (const e of x) {
+				go(e, head, typeof e === "string" ? intro : last);
+				if (typeof e === "string") { const s = sentences(plain(e)).at(-1) ?? ""; last = /:$|\bfollowing\b/.test(s) ? s : intro; }
+			}
+			return;
+		}
+		if (x.type === "table" || x.rows || String(x.type).startsWith("ref")) return;
+		const h = x.name ? (head ? `${head} > ${plain(x.name)}` : plain(x.name)) : head;
+		for (const k of ["entry", "entries", "items", "entriesHigherLevel"]) if (x[k]) go(x[k], h, intro);
+	};
+	go(entries, "", "");
+	const lasting = new Set(out.filter(s => LASTS.test(s.full)).map(s => s.head));
+	// "While in a Wild Shape form, you gain the following benefits."
+	const during = (i: string) => /^(?:While|When|Whenever|During|As long as|If)\b/.test(i) && !/wearing|wielding|choose this|gain this feature|are unarmed/i.test(i);
+	for (const s of out) s.passing = LASTS.test(s.intro) || during(s.intro) || lasting.has(s.head) || [...lasting].some(h => h && s.head.startsWith(`${h} >`));
+	return out;
+}

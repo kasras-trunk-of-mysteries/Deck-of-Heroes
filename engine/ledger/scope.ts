@@ -49,12 +49,11 @@ export const NO_RULE = new Set([
 	"preparedSpellsChange", "consumes",
 ]);
 
-/** Wordings that change the sheet itself rather than what happens in play. */
+/** Words that hint at something lasting. Kept wide on purpose: a sentence too many costs a second look, one too few would hide a rule. */
 const PERMANENT = [
-	/\byou (?:also )?gain (?:a |an |the )?(?:[+]\d|proficiency|training|expertise|resistance|immunity|darkvision|blindsight|climb|swim|fly|another|additional)/i,
-	/\bincreases? (?:by|to)\b/i, /\bincrease (?:one|your|the|two)\b/i, /\bmaximum\b/i, /\byou learn\b/i, /\byou know\b/i, /\balways have\b/i, /\bhave (?:proficiency|training|expertise|resistance|immunity|advantage|darkvision|blindsight|truesight|a (?:climb|swim|fly))/i,
-	/\bchoose\b/i, /\bof your choice\b/i, /\byour choice\b/i, /[+]\d+ bonus/i, /\bArmor Class\b/, /\bbecomes? a\b/i, /\bcan score a Critical Hit\b/i, /\binstead of once\b/i, /\breplace\b/i, /\bcounts? as\b/i,
-	/\bnumber of times\b/i, /\bequal to\b/i, /\buse this feature\b/i, /\buntil you finish a\b/i, /\bregain all\b/i, /\bdiscount\b/i, /\bis your spellcasting ability\b/i, /\bfor which you qualify\b/i, /\btwice\b/i,
+	/\byou (?:also )?(?:gain|have|learn|know|are|count|choose|add|ignore|can add|can't be|don't)\b/i,
+	/\b(?:proficien\w*|expertise|training|bonus|doubled?|twice|half|reduced?|ignores?|immun\w+|resist\w*|advantage|disadvantage|maximum|minimum|increases?|additional|extra|replace|instead|equal to|counts? as|becomes?|regain all|discount|of your choice|your choice|always have|for which you qualify)\b/i,
+	/\b(?:Armor Class|AC|hit points?|speed|reach|darkvision|carrying capacity|saving throws?|ability scores?|spell list|spells? prepared|critical hit|number of times|use this feature)\b/i,
 ];
 export const soundsPermanent = (s: string): boolean => PERMANENT.some(r => r.test(s));
 
