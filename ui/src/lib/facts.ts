@@ -39,7 +39,9 @@ export function spellDuration (s: Ent): string {
 const FEAT_KIND: Record<string, string> = {O: "Origin Feat", G: "General Feat", FS: "Fighting Style Feat", "FS:P": "Fighting Style Feat", "FS:R": "Fighting Style Feat", EB: "Epic Boon Feat"};
 export function prerequisite (e: Ent): string {
 	return (e.prerequisite || []).map((p: any) => Object.entries<any>(p).map(([k, v]) => {
-		if (k === "level") return `Level ${typeof v === "number" ? v : v.level}+`;
+		if (k === "level") return `Level ${typeof v === "number" ? v : v.level}+${v.class?.visibleStats ? ` ${v.class.name}` : ""}`;
+		if (k === "spell") return v.map((s: any) => cap(plain(typeof s === "string" ? s.split(/[|#]/)[0] : s.entrySummary ?? s.entry))).join(", ");
+		if (k === "optionalfeature") return v.map((f: string) => plain(`{@optfeature ${f}}`).replace(/(^|[\s-])[a-z]/g, m => m.toUpperCase()).replace(/ (Of|The|And) /g, m => m.toLowerCase())).join(", ");
 		if (k === "ability") return list(v.map((alt: any) => Object.entries(alt).map(([a, n]) => `${ABILITY_NAME[a as Ability]} ${n}+`).join(" and ")));
 		if (k === "spellcasting2020") return "Spellcasting or Pact Magic Feature";
 		if (k === "feature") return v.map((f: string) => `${f} Feature`).join(", ");
@@ -63,6 +65,11 @@ export function itemLine (db: Db, i: Ent): string {
 	if (i.weapon) return `${cap(i.weaponCategory)} ${/^R/.test(i.type) ? "Ranged" : "Melee"} Weapon`;
 	return t || (i.wondrous ? "Wondrous Item" : "Adventuring Gear");
 }
+/** One cell of a class's level table. */
+export const tableCell = (v: any): string => (v && typeof v === "object" ? (v.type === "bonus" ? `+${v.value}` : v.type === "dice" ? v.toRoll.map((d: any) => `${d.number}d${d.faces}`).join(" + ") : String(v.value ?? "")) : String(v || "–"));
+/** A mastery is written as "Vex|XPHB", or with a note beside it. */
+export const masteryUid = (m: any): string => String(m.uid ?? m);
+
 export function properties (db: Db, i: Ent): string {
 	return (i.property || []).map((p: any) => {
 		const uid = String(p.uid ?? p);
@@ -81,6 +88,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 		case "spell":
 			add("", spellLine(e));
 			add("Casting time", spellTime(e)); add("Range", spellRange(e)); add("Components", spellParts(e)); add("Duration", spellDuration(e));
+			add("Classes", Object.keys(e._lists?.class?.[e.source] ?? {}).sort().join(", "));
 			break;
 		case "feat": add("", FEAT_KIND[e.category] ?? "Feat"); add("Prerequisite", prerequisite(e)); add("Raises", increase(e)); break;
 		case "item": {
@@ -90,8 +98,14 @@ export function facts (db: Db, e: Ent): Fact[] {
 			add("Strength", e.strength && `${e.strength} or your Speed drops by 10 feet`);
 			add("Stealth", e.stealth && "Disadvantage");
 			add("Properties", properties(db, e));
-			add("Mastery", (e.mastery || []).map((m: string) => m.split("|")[0]).join(", "));
-			add("Price", e.value != null && coins(e.value)); add("Weight", e.weight && `${e.weight} lb.`);
+			add("Mastery", (e.mastery || []).map((m: any) => `${masteryUid(m).split("|")[0]}${m.note ? ` (${plain(m.note)})` : ""}`).join(", "));
+			add("Armor Class", e.vehAc); add("Hit Points", e.vehHp); add("Damage Threshold", e.vehDmgThresh);
+			add("Speed", e.vehSpeed ? `${e.vehSpeed} mph` : e.speed && `${e.speed} feet`);
+			add("Carries", e.carryingCapacity && `${e.carryingCapacity} lb.`);
+			add("Crew", e.crew); add("Passengers", e.capPassenger); add("Cargo", e.capCargo && plural(e.capCargo, "ton"));
+			add("Kinds", e.items?.map((i: string) => db.get("item", i)?.name ?? i.split("|")[0]).join(", "));
+			add("Used by", e.focus && list(e.focus, "and"));
+			add("Price", e.value != null && coins(e.value)); add("Weight", e.weight && `${e.weight} lb.${e.weightNote ? ` ${e.weightNote}` : ""}`);
 			break;
 		}
 		case "species":
@@ -99,7 +113,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 			add("Size", e.sizeEntry ? plain(e.sizeEntry.entries.join(" ")) : list(e.size.map((s: string) => SIZE[s])));
 			add("Speed", `${typeof e.speed === "number" ? e.speed : e.speed.walk} feet`);
 			break;
-		case "language": add("", e.type === "rare" ? "Rare language" : "Standard language"); add("Origin", e.origin && plain(e.origin)); add("Speakers", e.typicalSpeakers?.map(plain).join(", ")); break;
+		case "language": add("", e.type === "rare" ? "Rare language" : "Standard language"); add("Origin", e.origin && plain(e.origin)); add("Speakers", e.typicalSpeakers?.map(plain).join(", ")); add("Dialects", e.dialects?.join(", ")); add("Script", e.script); break;
 		case "skill": add("Ability", ABILITY_NAME[e.ability as Ability]); break;
 		case "optionalfeature": add("Prerequisite", prerequisite(e)); break;
 	}

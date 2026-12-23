@@ -1,5 +1,5 @@
 // Sentences that sound permanent but only matter while playing. Each was read and given a reason.
-// The rule text is still shown in full on the character's cards, with her own numbers filled in.
+// The rule text is still shown in full on the character's cards, with the hero's own numbers filled in.
 const ATTACK = "Decided attack by attack";
 const HEAL = "Healing or damage rolled in play. The number it adds is filled into the card's text";
 const TARGET = "Picking a target in play";

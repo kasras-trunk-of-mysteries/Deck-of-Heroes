@@ -1,73 +1,37 @@
-# Character Builder
+# Deck of Heroes
 
-A local D&D 5e character builder that runs in your browser and reads its game data straight from the
-[5etools source repository](https://github.com/5etools-mirror-3/5etools-src). It covers every official
-book in that data: 2014 and 2024 rules, mixed freely on one character.
+A D&D 5e character builder for Windows. One file to double-click, no installation. You build a hero by choosing cards at a candle-lit table.
 
-For personal use at your own table. Nothing is hosted online; the app and data run on your computer.
+## Using it
 
-## Start
+1. Put `Deck of Heroes.exe` in a folder of its own and double-click it.
+2. The first start downloads the rulebooks (48 MB), once. Afterwards it works without the internet.
+3. Choose "New hero".
 
-You need `git`, `python3` and a web browser.
+Beside the exe a folder called `Deck of Heroes Data` appears:
 
-```bash
-./run.sh
+- `characters` holds one file per hero, saved after every change. Copy these files to back up or share heroes. Heroes you remove are moved to `characters\removed`.
+- `rules` holds the downloaded rulebooks. If you delete it, it is fetched again.
+
+If Windows shows "Windows protected your PC", click *More info*, then *Run anyway*. That appears because the program isn't signed with a paid certificate.
+
+No internet on the PC? Put `5etools-v2.42.0.zip` from the [5etools release page](https://github.com/5etools-mirror-3/5etools-src/releases/tag/v2.42.0) beside the exe before the first start.
+
+## What it can build so far
+
+2024 Player's Handbook: the Fighter from level 1 to 20 with all four subclasses, every species, background and feat, and the book's spells and equipment. All other classes and the 2014 rules are in the download, but lie face down until each of their rules has been read and tested. See [TODO.md](TODO.md).
+
+## Building it
+
+Needs Node.js 26 and the .NET SDK 10.
+
+```
+npm install
+npm run build
 ```
 
-The first run downloads the 5etools data (about 190 MB; images and audio are skipped) into
-`5etools-src/` next to this file, then opens `http://127.0.0.1:5050/charbuilder.html`.
-Press Ctrl+C in the terminal to stop.
+The result is `dist\Deck of Heroes.exe`. Development, tests and how the code is laid out: [AGENTS.md](AGENTS.md).
 
-| Command | What it does |
-|---|---|
-| `./run.sh` | Start the app |
-| `./run.sh --update` | Pull the newest 5etools data, then start |
-| `./run.sh --port 5051` | Use another port |
-| `./run.sh --no-browser` | Don't open a browser window |
-| `./run.sh --dev` | Also serve the test pages |
+## Private use
 
-On Windows use `run.bat` (needs Git for Windows and Python 3).
-
-The full 5etools site is also served at `http://127.0.0.1:5050/index.html`. Links inside feature
-text (spells, conditions, rules) open there.
-
-## Where characters are saved
-
-Characters are saved automatically in the browser's storage for `127.0.0.1:5050`.
-
-- They stay there between sessions, but they belong to that browser and that port. If you change the
-  port or the browser, you will not see them.
-- Use **Export** (top bar) or **Characters → Export all** for backups, and **Import JSON** to load them
-  back or move them to another computer.
-
-## What it does
-
-| Area | Automated |
-|---|---|
-| Ability scores | Point buy, standard array, 4d6 rolls, manual. Bonuses from species, background, feats, ASIs, capstones and magic items, each with its source |
-| Species | All official species, subraces and lineages (e.g. Elf — Drow Lineage), size choice, traits, spells, resistances, senses. Optional Tasha's "Customizing Your Origin" |
-| Background | 2014 and 2024 backgrounds, 2024 ability score choices (+2/+1 or +1/+1/+1), origin feats with their own choices |
-| Classes | All official classes and subclasses, levels 1 to 20, multiclassing with requirement checks, the right saves and proficiencies for first class vs. multiclass, optional (Tasha's) class features |
-| Choices | Skills, expertise, tools, languages, fighting styles, invocations, metamagic, maneuvers, infusions, pact boons, divine/primal orders, subclass options, weapon mastery, ASI or feat, epic boons |
-| Feats | Prerequisites checked (can be overridden), versions such as Magic Initiate per class, nested choices, extra DM-granted feat slots |
-| Spells | Cantrips, known, prepared and spellbook counts per class; multiclass and pact slots; subclass always-prepared and expanded lists; Mystic Arcanum; spells from species and feats with uses per day |
-| Combat numbers | AC (armor, shields, Unarmored Defense, natural armor, magic items, Defense style), HP (fixed or rolled, Tough, Dwarven Toughness, Draconic Resilience), initiative, speed, saves, skills, passives, weapon attacks with mastery, spell DC and attack |
-| Equipment | Search all items, starting equipment packages, equip and attune (max 3 warned), weight and carry capacity, currency |
-| Level up | "Level up" adds a level; new choices are flagged on the page and counted in the left menu |
-| Sheet | One-page printable sheet plus full feature text. Print or Save as PDF from the browser |
-
-Anything whose rules exist only as prose in the data, and is not in the hand-coded list, is shown as
-text. Use **Manual & notes** for those (extra proficiencies, AC/HP/speed/save bonuses, resistances).
-
-## Content filter
-
-Only official content is loaded. Unearthed Arcana playtest material and partnered third-party books are
-excluded. Under **Sources & rules** you can switch off individual books, Universes Beyond crossovers and
-free web supplements, hide 2014 versions that were reprinted in 2024, and allow options whose
-prerequisites are not met.
-
-## Licence and content
-
-The app code here is yours. It runs the 5etools site code, which is MIT licensed. The game text in the
-5etools data comes from the published D&D books (Wizards of the Coast), so keep this for private use
-and don't publish the data or a hosted copy.
+The exe carries no book text; that arrives with the download. The text belongs to Wizards of the Coast, so keep the program within your own table. Pictures are in the public domain, listed in [art/CREDITS.md](art/CREDITS.md).

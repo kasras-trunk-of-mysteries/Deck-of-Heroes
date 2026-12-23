@@ -2,6 +2,7 @@
 	// The class's core traits and its level table, as printed.
 	import {ABILITY_NAME, cap, type Ability, type Ent} from "../../../engine/index.ts";
 	import {classUid} from "../lib/refs.ts";
+	import {tableCell} from "../lib/facts.ts";
 	import Rich from "./Rich.svelte";
 	let {ent}: {ent: Ent} = $props();
 	const p = $derived(ent.startingProficiencies);
@@ -20,14 +21,13 @@
 	const named = (l: number) => ent.classFeatures.map((r: any) => classUid(typeof r === "string" ? r : r.classFeature).split("|")).filter((x: string[]) => Number(x[3]) === l).map((x: string[]) => cap(x[0]));
 	const pb = (l: number) => `+${Math.floor((l + 7) / 4)}`;
 	const groups = $derived((ent.classTableGroups ?? []) as any[]);
-	const cell = (v: any) => (v && typeof v === "object" ? (v.type === "bonus" ? `+${v.value}` : v.type === "dice" ? v.toRoll.map((d: any) => `${d.number}d${d.faces}`).join(" + ") : String(v.value ?? "")) : String(v || "–"));
 </script>
 
 <dl>{#each traits as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>
 <div class="table"><table>
 	<caption>{ent.name} features</caption>
 	<thead><tr><th>Level</th><th>Proficiency Bonus</th><th>Features</th>{#each groups as g}{#each g.colLabels as c}<th class="n"><Rich text={c} /></th>{/each}{/each}</tr></thead>
-	<tbody>{#each {length: 20} as _, i}<tr><td class="n">{i + 1}</td><td class="n">{pb(i + 1)}</td><td>{named(i + 1).join(", ") || "–"}</td>{#each groups as g}{#each (g.rows ?? g.rowsSpellProgression)[i] as c}<td class="n"><Rich text={cell(c)} /></td>{/each}{/each}</tr>{/each}</tbody>
+	<tbody>{#each {length: 20} as _, i}<tr><td class="n">{i + 1}</td><td class="n">{pb(i + 1)}</td><td>{named(i + 1).join(", ") || "–"}</td>{#each groups as g}{#each (g.rows ?? g.rowsSpellProgression)[i] as c}<td class="n"><Rich text={tableCell(c)} /></td>{/each}{/each}</tr>{/each}</tbody>
 </table></div>
 
 <style>

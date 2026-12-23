@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Longer lists open as a book: what she can pick on the left page, its full text on the right.
+	// Longer lists open as a book: what can be picked on the left page, its full text on the right.
 	import type {Choice, Option} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {spellLine} from "../lib/facts.ts";

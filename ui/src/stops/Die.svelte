@@ -13,7 +13,8 @@
 </span>
 
 <style>
-	.die { width: 26px; height: 26px; perspective: 190px; transition: opacity .3s; }
+	/* Tumbling corners reach far outside the die, and must never swallow a click meant for a button */
+	.die { width: 26px; height: 26px; perspective: 190px; transition: opacity .3s; pointer-events: none; }
 	.out { opacity: .36; }
 	.cube { display: block; position: relative; width: 26px; height: 26px; transform-style: preserve-3d; transform: var(--end); animation: tumble .32s cubic-bezier(.2, .7, .3, 1) backwards; }
 	@keyframes tumble { from { transform: translateY(-34px) rotateX(520deg) rotateY(400deg); opacity: 0; } 25% { opacity: 1; } to { transform: var(--end); } }

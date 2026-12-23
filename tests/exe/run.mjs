@@ -49,6 +49,9 @@ class Player {
 		fs.mkdirSync(this.dir); fs.mkdirSync(this.cache);
 		fs.copyFileSync(EXE, path.join(this.dir, "Deck of Heroes.exe"));
 		this.data = path.join(this.dir, "Deck of Heroes Data");
+		// Side by side, because Windows stops drawing a window that is completely covered
+		const n = Number(name);
+		fs.writeFileSync(path.join(this.cache, "window.txt"), `  1300 800 normal`);
 	}
 	async start (source) {
 		const port = await freePort();
@@ -56,7 +59,7 @@ class Player {
 			// Nothing but Windows itself on the path: no Node, no Git, no .NET SDK
 			SystemRoot: process.env.SystemRoot, windir: process.env.windir, PATH: `${process.env.SystemRoot}\\System32;${process.env.SystemRoot}`, TEMP: process.env.TEMP, TMP: process.env.TMP,
 			USERPROFILE: process.env.USERPROFILE, LOCALAPPDATA: process.env.LOCALAPPDATA, APPDATA: process.env.APPDATA, ProgramData: process.env.ProgramData, "ProgramFiles(x86)": process.env["ProgramFiles(x86)"], ProgramFiles: process.env.ProgramFiles,
-			DOH_SOURCE: source, DOH_CACHE: this.cache, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows`,
+			...(source && {DOH_SOURCE: source}), DOH_CACHE: this.cache, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows`,
 		}});
 		this.gone = new Promise(r => this.proc.once("exit", r));
 		for (let i = 0; ; i++) {
@@ -93,7 +96,10 @@ async function build (p, name) {
 			if (await box.count()) { await box.fill(name); await box.blur(); } else if (await point.count()) await point.click(); else await row.click();
 			await wait(30);
 		}
+		const last = await p.locator("input.name").count();
 		await plate().click();
+		// The wax seal takes a moment to set before the sheet opens
+		if (last) { await p.locator(".screen .book").waitFor(); return; }
 	}
 	throw new Error("The hero was never finished");
 }
@@ -196,8 +202,15 @@ const cases = {
 	},
 };
 
+// Fetches 48 MB from the real release page, so it only runs when asked for by name
+cases["real: straight from the release page"] = async w => {
+	const p = await w.start(undefined);
+	await w.see("New hero", 170000);
+	await build(p, "Tarn");
+	assert.deepEqual(w.trouble, []);
+};
 const wanted = process.argv.slice(2);
-const list = Object.entries(cases).filter(([n]) => !wanted.length || wanted.some(x => n.includes(x)));
+const list = Object.entries(cases).filter(([n]) => (wanted.length ? wanted.some(x => n.includes(x)) : !n.startsWith("real")));
 const results = await Promise.all(list.map(async ([name, f], i) => {
 	await wait(i * 700);
 	const w = new Player(String(i));

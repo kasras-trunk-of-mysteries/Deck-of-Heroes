@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One card. Picture on top, words on plain leather below. A card she can't take lies face down and says why.
+	// One card. Picture on top, words on plain leather below. A card that can't be taken lies face down and says why.
 	import {focus, type DeckItem} from "./deck.ts";
 	let {item, deep}: {item: DeckItem; deep?: string} = $props();
 </script>
@@ -15,7 +15,7 @@
 		{#if item.art}<img src={item.art} alt="" draggable="false" style:object-position={focus(item.art)}>{/if}
 		<div class="words-side">
 			<h3>{item.title}</h3>
-			{#if item.line}<p class="line">{item.line}</p>{/if}
+			{#if item.line}<p class="line" class:three={(item.facts?.length ?? 0) > 1}>{item.line}</p>{/if}
 			{#if item.facts?.length}<ul>{#each item.facts as f}<li>{f}</li>{/each}</ul>{/if}
 		</div>
 		{#if item.star}<span class="star">{item.star}</span>{/if}
@@ -31,12 +31,13 @@
 	}
 	img { display: block; width: calc(100% - 14px); height: 58%; margin: 7px 7px 0; object-fit: cover; border-radius: 8px 8px 0 0; }
 	.words-side { flex: 1; min-height: 0; margin: 0 7px 7px; padding: 11px 16px 10px; display: flex; flex-direction: column; background: linear-gradient(color-mix(in srgb, var(--deep-card, var(--deep)) 62%, transparent), rgb(20 9 5 / .72)); border-top: 1.5px solid #b08a45; border-radius: 0 0 8px 8px; }
-	h3 { font: 700 clamp(21px, 5.6cqh, 30px)/1.05 var(--title); color: var(--brass-light); text-align: center; text-shadow: 0 2px 3px rgb(0 0 0 / .7); }
-	.line { margin-top: 6px; font-size: clamp(13.5px, 2.75cqh, 16.5px); line-height: 1.3; color: #eadcbd; text-align: center; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-	ul { list-style: none; margin: auto 0 0; padding: 6px 0 0; text-align: center; font: 500 clamp(12.5px, 2.4cqh, 14.5px)/1.32 var(--caps); color: var(--brass); }
+	h3 { font: 700 clamp(21px, calc(var(--h, 433px) * .0596), 30px)/1.05 var(--title); color: var(--brass-light); text-align: center; text-shadow: 0 2px 3px rgb(0 0 0 / .7); }
+	.line { flex: none; margin-top: 6px; font-size: clamp(13.5px, calc(var(--h, 433px) * .0293), 16.5px); line-height: 1.3; color: #eadcbd; text-align: center; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+	.three { -webkit-line-clamp: 3; line-clamp: 3; }
+	ul { list-style: none; margin: auto 0 0; padding: 6px 0 0; text-align: center; font: 500 clamp(12.5px, calc(var(--h, 433px) * .0255), 14.5px)/1.32 var(--caps); color: var(--brass); }
 	.bare .words-side { margin: 7px; border-top: 0; border-radius: 8px; justify-content: center; padding: 18px; }
 	.bare .line { -webkit-line-clamp: 12; line-clamp: 12; margin-top: 12px; }
-	.bare ul { margin-top: 12px; font-size: clamp(14px, 3cqh, 17px); line-height: 1.5; }
+	.bare ul { margin-top: 12px; font-size: clamp(14px, calc(var(--h, 433px) * .032), 17px); line-height: 1.5; }
 	.bare .words-side { justify-content: center; }
 	.bare ul { margin-block: 12px 0; }
 	.star { position: absolute; top: 16px; left: 50%; translate: -50% 0; padding: 4px 13px 5px; font: 500 13.5px/1 var(--caps); color: #2c1c08; background: linear-gradient(#efd793, #bd9449); border-radius: 3px; box-shadow: 0 3px 7px rgb(0 0 0 / .55); white-space: nowrap; }

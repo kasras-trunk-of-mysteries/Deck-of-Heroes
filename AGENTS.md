@@ -1,62 +1,56 @@
-# AGENTS.md — notes for AI assistants working on this repo
+# AGENTS.md: notes for AI assistants working on this repo
 
 ## What this is
-A browser-only D&D 5e character builder. No build step, no npm. Plain ES modules served by
-`python3 -m http.server` from the root of a local 5etools clone (`5etools-src/`, git-ignored).
-`run.sh` clones/updates 5etools, symlinks `charbuilder.html` and `charbuilder/` into it, and serves it.
+Deck of Heroes: a D&D 5e character builder for Windows. One exe (C#, .NET Framework 4.8, WebView2) around an embedded
+Svelte interface and a pure TypeScript rules engine. The rules data is a pinned 5etools release that the exe downloads on first run.
+The old browser version is on the `master` branch.
 
-The app must sit at the 5etools site root: 5etools loaders fetch `data/...` relative to the page.
+## What matters most
+1. **No rule from memory.** Names, texts, tables and numbers come from the data. A rule that exists only as prose is written by
+   hand and must quote the exact sentence it implements. `npm run audit` fails if the quote isn't in the data.
+2. **Nothing skipped silently.** Every entry in scope has a status, and every sentence that sounds permanent is accounted for.
+   What isn't reviewed yet is shown face down, never guessed.
+3. **For someone who never saw a rulebook.** One decision and one main button per screen, plain words, no save button, undo everywhere.
+4. **Fantasy without clutter.** One metal (brass), one ink, one deep colour per class. Text never lies over pictures. No sidebars,
+   pill badges or grey panels. No AI-made art, no official D&D art or logos. Animations under half a second, and they can be switched off.
 
-## Key idea: reuse 5etools' own code
-`charbuilder.html` loads the 5etools core scripts (parser.js, utils.js, utils-dataloader.js, render.js,
-hist.js, render-dice.js...). We call:
-- `DataUtil.class.loadJSON()`: classes/subclasses with `classFeatures` / `subclassFeatures` already resolved to objects
-- `DataUtil.race.loadJSON({isAddBaseRaces: true})`: subraces merged; `_copy` resolved
-- `DataUtil.background|feat|optionalfeature.loadJSON()`, `DataUtil.spell.pLoadAll()` (spells carry `classes.fromClassList`), `Renderer.item.pBuildList()`
-- `DataUtil.proxy.getVersions(prop, ent)` expands `_versions` (lineages, feat variants)
-- `Renderer.get().render(...)` and `Renderer.<kind>.getCompactRenderedString(ent)` for text
-- `SourceUtil.*` for source categories (UA / partnered / Universes Beyond / web supplements)
+## Layout
+- `engine/`: no DOM, no I/O. `derive(character, db)` returns the finished sheet and all open choices.
+  - `loader/`: reads the 5etools files and resolves copies, versions and variants exactly as 5etools does (`tools/parity.mjs` compares)
+  - `derive/`: the calculation. `build.ts` has the `Build` class that rules talk to (`pick`, `note`, `flag`, `modPart`...)
+  - `rules/2024/`: hand-written rules, each with its quotes
+  - `ledger/`: what is in scope, what counts as covered, and `reviewed.json` with a fingerprint per reviewed entry
+- `ui/src/`: `table/` (screens around the table), `stops/` (one per kind of decision), `cards/`, `sheet/`, `text/` (book text), `lib/`
+  - `lib/game.svelte.ts`: all state, undo, autosave. `lib/path.ts`: which decisions come in which order
+  - `lib/bridge.ts`: messages to the exe. In a plain browser it uses local storage instead
+- `app/`: the exe. `Table.cs` (window, serves the interface and rules, answers the bridge), `Installer.cs` (download, resume, check, unpack),
+  `HeroStore.cs` (one file per hero), `Folder.cs` (where things live)
+- `art/`: picture list with sources, crops and focus points. `tools/art.mjs` turns it into cards
+- `tests/`: rules, sweeps, ledger, book text on screen, and `tests/exe/run.mjs` for the real exe
 
-5etools ships XPHB-adapted copies of 2014 subclasses (`classSource: "XPHB"`, levels remapped).
-`Database.subclassesFor()` de-duplicates and prefers the copy matching the class's source.
+## Saved characters
+Only decisions are saved (`Character` in `engine/model.ts`); everything else is derived. Choice ids such as
+`fighter|xphb:L1:fighting style` must stay stable, or saved heroes lose picks. Picks that no longer fit are reported in `choice.lost`, not deleted.
 
-## Files
-- `charbuilder/js/data.js`: `Database`: loading, source filter/settings, lookups (`find`, `idx`, `byName`), spell/item filters
-- `charbuilder/js/engine.js`: the rules engine. `derive(char, db)` is pure (no DOM) and returns the full derived state
-- `charbuilder/js/effects.js`: hand-coded mechanics for prose-only features (AC formulas, Tough, Alert, fighting styles, expertise counts...)
-- `charbuilder/js/store.js`: roster in localStorage, JSON import/export
-- `charbuilder/js/main.js`: app shell, routing (`#page`), event delegation, autosave, print
-- `charbuilder/js/ui/*.js`: pages (`pages-build`, `pages-play`, `pages-misc`) and widgets (`components`)
-- `tests/`: browser test pages + `harness.js` (auto-fills every choice)
+## Adding rules
+1. Add the entries to `engine/ledger/scope.ts` and `ready.ts`, run `node tools/audit.ts --list` and read every sentence it names.
+2. Write the rule in `engine/rules/<edition>/` with its quotes, or list it as used in play with a reason (`ledger/inplay.ts`).
+3. Test it with a number worked out from the text by hand. Then `node tools/audit.ts --accept`.
 
-## Data model (saved character)
-Only *decisions* are saved; everything else is derived each render.
-- `levels: [{cls:{name,source}, hp}]` in the order taken (index 0 = character level 1)
-- `subclasses: {"<class name>|<class source>" lowercased: {name, source}}`
-- `choices: {choiceId: [values]}`
-- `spells: {casterKey: {cantrips, known, prepared, book, arcanum:{6:[...]}, extraBook}}` (uids `name|source` lowercased)
-- `inventory`, `currency`, `overrides` (manual adjustments), `flags`, `extraFeats`
+## Commands
+Rules data for development goes in `rules-dev/data` (git-ignored): the `data` folder of the 5etools 2.42.0 release.
 
-## Choice IDs (must stay stable, or saved characters lose choices)
-Owner prefix + suffix, e.g.
-- `sp:skill:c0` (species), `bg:abil:w0` (background weighted ability)
-- `c:<classUid>:start:skill:c0`, `c:<classUid>:L4:asi`, `c:<classUid>:L4:asi>feat uid:...` (feat nested under the choice that took it)
-- `c:<classUid>:ofp:<progression name>` (invocations etc.), `c:<classUid>:fp:<name>:<i>` (feat progressions)
-- `x:feat:<i>` extra feats
-The engine's `Ctx.choice()` registers a choice, returns only valid saved values, and marks `pending`.
-Options with `invalid: true` are dropped from saved values; `disabled` only blocks new picks.
+- `npm run dev`: the interface on http://localhost:5317
+- `npm test`: rules, sweeps, ledger and book-text tests
+- `npm run check`: types. `npm run audit`: rules ledger
+- `node tools/walks.mjs`: clicks through everything at five window sizes, checks that all of it is visible and clickable, takes pictures
+- `node tools/keys.mjs`: builds a hero by keyboard only
+- `npm run build`: audit, interface, exe. Fails if book text ends up in the program or a picture is missing
+- `node tests/exe/run.mjs`: the real exe from an empty folder (cut connection, damaged download, no internet, read-only folder, offline).
+  Set `DOH_ZIP` to the release zip
 
-## Adding a prose-only mechanic
-Add it to `applyEffects` in `effects.js`, keyed by feature name (and class/species where names collide).
-Use `ctx.mods.*` (ac, acFormulas, hpPerLevel, speed, init, saves, attack, damage, skillBonus...) or
-`ctx.grant(kind, name, from)`. For extra choices on a feature, extend `featureCountsFor`.
+On this PC, Git and Node may be missing from PATH in new shells: `C:\Program Files\Git\cmd`, `C:\Program Files\nodejs`.
 
-## Testing
-`./run.sh --dev`, then open in a browser:
-- `/cb-engine-test.html`: sample characters with hand-checked numbers (JSON output)
-- `/cb-sweep-test.html`: every class × subclass to 20, every species, background and feat; must report 0 errors
-
-Headless (as used during development): Playwright + Chrome, load the page, read `#out`.
-
-## Workflow conventions
-README + AGENTS.md + TODO.md + git commits. Keep `derive()` DOM-free. Never commit `5etools-src/`.
+## Conventions
+Tabs. Comments say why, in plain English. In code comments the person using the program is "the player"; the interface says "you".
+Never commit `rules-dev/`, `dist/` or `build/`. README, AGENTS.md and TODO.md are kept up to date with each commit.

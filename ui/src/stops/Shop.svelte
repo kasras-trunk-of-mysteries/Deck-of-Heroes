@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Her pack, her purse, and the book's price list.
+	// The hero's pack and purse, and the book's price list.
 	import {coins, isArmor, isShield, price, type Ent} from "../../../engine/index.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {itemLine} from "../lib/facts.ts";

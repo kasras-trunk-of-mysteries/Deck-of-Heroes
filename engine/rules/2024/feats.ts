@@ -11,7 +11,7 @@ const pb = (b: Build, label: string, extra: {label: string; value: number}[] = [
 
 const feat = (uid: string, quotes: string[], r: Omit<Rule, "kind" | "uid" | "quotes">): Rule => ({kind: "feat", uid: `${uid}|xphb`, quotes, ...r});
 
-/** Keen Mind and Observant: proficiency in one listed skill, or Expertise if she already has it. */
+/** Keen Mind and Observant: proficiency in one listed skill, or Expertise if the hero already has it. */
 const trainOrMaster = (b: Build, o: Owner): void => {
 	const from: string[] = o.ent.skillProficiencies[0].choose.from;
 	b.defer(24, () => {

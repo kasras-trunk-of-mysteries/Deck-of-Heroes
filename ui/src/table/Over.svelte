@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Small papers laid over the table: a rule she tapped, how a number adds up, and the table rules.
+	// Small papers laid over the table: a rule that was tapped, how a number adds up, and the table rules.
 	import {fly} from "svelte/transition";
 	import art from "../../../art/art.json";
 	import {READY} from "../../../engine/ledger/ready.ts";

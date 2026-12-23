@@ -97,7 +97,7 @@ export function gainFeature (b: Build, c: ClassState, f: Ent, kind: "classFeatur
 		b.feature({uid: f._uid, kind, name: f.name, ent: f, from: `${kind === "subclassFeature" ? c.subclass!.name : c.ent.name} ${f.level}`, level: b.now, entries: f.entries || [], parent, quiet: wrapper || rule?.quiet});
 		b.onFinish(() => b.finishOwner(o, rule));
 	}
-	// From this level on she counts as having the feature, for feats that need it
+	// From this level on the hero counts as having the feature, for feats that need it
 	if (f.name === "Spellcasting" || f.name === "Pact Magic") b.flag("spellcasting", o.src);
 	rule?.gain?.(b, o);
 	for (const [uid, k] of refs) gainFeature(b, c, b.db.need(k, uid), k, f._uid);

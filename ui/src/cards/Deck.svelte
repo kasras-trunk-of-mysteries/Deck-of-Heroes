@@ -79,7 +79,7 @@
 	.deck { height: 100%; display: flex; flex-direction: column; }
 	.hand { position: relative; flex: 1; min-height: 0; container-type: size; }
 	.slot {
-		--h: min(94cqh, 560px); --w: calc(var(--h) * .665);
+		--h: min(94cqh, 560px, 46cqw); --w: calc(var(--h) * .665);
 		position: absolute; left: 50%; top: 50%; width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
 		transform: translateX(calc(var(--d) * var(--w) * .66)) translateY(calc(var(--far) * 2.4%)) rotate(calc(var(--d) * 2.6deg)) scale(calc(1 - var(--far) * .13));
 		filter: brightness(calc(1 - var(--far) * .24));
@@ -93,7 +93,8 @@
 	.slot:not(.front):hover { filter: brightness(.95); }
 	.hand:not(.spread) .slot.front:hover { transform: translateY(-4px); }
 	.slot:focus-visible { outline-offset: 6px; border-radius: 14px; }
-	.open .slot { opacity: 0; pointer-events: none; }
+	/* Out of sight behind the open page, and out of reach of the Tab key as well */
+	.open .slot { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
 	.page { position: absolute; inset: -92px 0 -40px; margin: auto; z-index: 40; width: min(100%, 760px); border-radius: 6px; display: flex; flex-direction: column; box-shadow: var(--shadow), inset 0 0 60px rgb(120 84 34 / .32); }
 	.page .scroll { flex: 1; min-height: 0; padding: 28px 38px 12px; }
 	.turn { align-self: center; padding: 8px 14px 10px; }

@@ -88,7 +88,7 @@ describe("armor and shields", () => {
 		expect(gear(["plate armor|xphb", "shield|xphb"]).ac.value).toBe(20);
 		expect(gear(["plate armor|xphb"], {abilities: {method: "array", scores: scores(15, 8, 10, 10, 10, 10)}}).ac.value).toBe(18); // low Dexterity doesn't hurt in heavy armor
 	});
-	it("slows her down when armor is too heavy", () => {
+	it("slows the hero down when armor is too heavy", () => {
 		const s = gear(["chain mail|xphb"], {species: "human|xphb", abilities: {method: "array", scores: scores(12, 14, 13, 8, 10, 15)}});
 		expect(s.speed.value).toBe(20);
 		expect(s.warnings[0].text).toContain("needs Strength 13");
@@ -116,6 +116,11 @@ describe("fighting styles", () => {
 		expect(attack(s, "Longbow").hit.value).toBe(2 + 2 + 2);
 		expect(attack(s, "Handaxe").hit.value).toBe(2 + 2);
 		expect(attack(s, "Dart").hit.value).toBe(2 + 2 + 2); // Finesse, and a Ranged weapon
+	});
+	it("a Lance is one-handed only in the saddle", () => {
+		const a = with_("dueling", [["lance|xphb", 1]]).attacks[0];
+		expect(a.properties).toContain("Two-Handed (unless mounted)");
+		expect(a.damage.map(d => [d.label, d.dice, d.bonus.value - a.damage[0].bonus.value, d.when])).toEqual([["Two hands", "1d10", 0, undefined], ["One hand", "1d10", 0, "while mounted"], ["One hand", "1d10", 2, "while mounted, with no other weapon in hand"]]);
 	});
 	it("Dueling is a second line, only one-handed", () => {
 		const s = with_("dueling", [["longsword|xphb", 1], ["greatsword|xphb", 1]]);
@@ -220,7 +225,7 @@ describe("feats with sums", () => {
 		expect(save(s, "wis").num.value).toBe(0 + 2);
 		expect(choice(s, `${L4}>resilient|xphb:ability`).options.filter(o => o.blocked).map(o => o.id)).toEqual(["str", "con"]);
 	});
-	it("Observant gives proficiency, or Expertise if she already has it", () => {
+	it("Observant gives proficiency, or Expertise if the hero already has it", () => {
 		const base = {abilities: {method: "array" as const, scores: scores(15, 14, 13, 8, 13, 12)}};
 		const plain = take("observant", 5, {ability: ["wis"], skill: ["perception"]}, base);
 		expect(skill(plain, "Perception").num.value).toBe(2 + 3);
@@ -348,7 +353,7 @@ describe("species", () => {
 		expect(be("goliath").carry.value).toBe(15 * 30);
 		expect(be("goliath").speed.value).toBe(35);
 	});
-	it("Forest Gnome talks to animals as often as her Proficiency Bonus", () => {
+	it("Forest Gnome talks to animals as often as the Proficiency Bonus", () => {
 		const s = be("gnome", 5, {"sp:lineage": ["gnome; forest gnome lineage|xphb"], "sp:spellAbility": ["wis"]});
 		expect(s.spells.find(x => x.ent.name === "Speak with Animals")!.free!.max.value).toBe(3);
 		expect(s.notes.filter(n => n.text === "Advantage").map(n => n.on)).toEqual(["save:int", "save:wis", "save:cha"]);
@@ -364,7 +369,7 @@ describe("backgrounds and gear", () => {
 		expect(Object.fromEntries(s.gear.map(g => [g.name, g.qty]))).toMatchObject({Oil: 3, Parchment: 12});
 		expect(s.coins).toBe(2300);
 	});
-	it("Artisan's tools are the ones she is proficient with", () => {
+	it("Artisan's tools are the ones the hero is proficient with", () => {
 		const s = sheet(fighter(1, {background: "artisan|xphb", picks: {"bg:tool": ["smith's tools"], "bg:gear": ["A"]}}));
 		expect(s.gear.map(g => g.name)).toContain("Smith's Tools");
 		expect(s.choices.some(c => c.id.endsWith(":kind"))).toBe(false);

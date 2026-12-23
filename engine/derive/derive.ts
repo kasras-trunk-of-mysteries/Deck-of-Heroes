@@ -18,7 +18,7 @@ export interface Book {
 
 export const hooksOf = new WeakMap<Build, WeaponHooks>();
 
-/** The base species with the lineage she picked, or the species itself when it has none. */
+/** The base species with the lineage picked, or the species itself when it has none. */
 function speciesFor (b: Build): {ent: Ent; wait: string[]} | null {
 	const base = b.char.species ? b.db.get("species", b.char.species) : undefined;
 	if (!base) return null;
@@ -30,7 +30,7 @@ function speciesFor (b: Build): {ent: Ent; wait: string[]} | null {
 		options: kin.map(k => ({id: k._uid, label: lineageName(k), kind: "species" as const, uid: k._uid})),
 	});
 	if (got[0]) return {ent: b.db.need("species", got[0]), wait: []};
-	// Until she picks, whatever depends on the lineage is left open rather than guessed
+	// Until one is picked, whatever depends on the lineage is left open rather than guessed
 	return {ent: base, wait: Object.keys(base).filter(f => kin.some(k => JSON.stringify(k[f]) !== JSON.stringify(base[f])))};
 }
 
@@ -102,7 +102,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		b.scores[a].push({label: "Starting score", value: v});
 	}
 
-	// Level 1: origin first, so class choices can see what she already has
+	// Level 1: origin first, so class choices can see what the hero already has
 	const kin = speciesFor(b);
 	const species = kin?.ent ?? null;
 	const background = char.background ? db.get("background", char.background) ?? null : null;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The parchment beside the table. It fills in as she chooses, and shows only the essentials.
+	// The parchment beside the table. It fills in with every choice, and shows only the essentials.
 	import {fade} from "svelte/transition";
 	import {ABILITIES, ABILITY_NAME, signed, speciesName, type Sheet} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -7,7 +7,7 @@
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
 	const who = $derived([s.species && speciesName(s.species), s.classes.map(c => `${c.name} ${c.level}`).join(", ")].filter(Boolean).join(" "));
 
-	/** Everything she has, by name, so the newest arrivals can be pointed out. */
+	/** Everything the hero has, by name, so the newest arrivals can be pointed out. */
 	const has = (x: Sheet): Map<string, string> => new Map([
 		...x.features.map(f => [`f:${f.uid}:${f.parent ?? ""}`, f.name] as [string, string]),
 		...x.skills.filter(k => k.trained).map(k => [`s:${k.name}`, `${k.name}${k.expert ? " (Expertise)" : ""}`] as [string, string]),

@@ -2,11 +2,12 @@
 	// Everything the book says about one thing: its facts, its introduction, and its full rules text.
 	import {printed, type Ent, type Kind} from "../../../engine/index.ts";
 	import {classUid, subclassUid} from "../lib/refs.ts";
-	import {facts, noun} from "../lib/facts.ts";
+	import {facts, masteryUid, noun} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import ClassTable from "./ClassTable.svelte";
 	import Entries from "./Entries.svelte";
 	import Rich from "./Rich.svelte";
+	import SubclassTable from "./SubclassTable.svelte";
 
 	let {kind, uid, mine = false, small = false}: {kind: Kind; uid: string; mine?: boolean; small?: boolean} = $props();
 	const db = game.db!;
@@ -19,7 +20,7 @@
 	const classParts = $derived(kind === "class" ? (e.classFeatures as any[]).map(r => db.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature))) : []);
 	/** Each level's opening entry points at the features gained there, which are printed in its place. */
 	const subParts = $derived<Ent[]>(kind === "subclass" ? (e.subclassFeatures as string[]).map(r => db.need("subclassFeature", subclassUid(r))) : []);
-	const masteries = $derived<Ent[]>(kind === "item" ? (e.mastery ?? []).map((m: string) => db.get("itemMastery", m)).filter(Boolean) : []);
+	const masteries = $derived<Ent[]>(kind === "item" ? (e.mastery ?? []).map((m: any) => db.get("itemMastery", masteryUid(m))).filter(Boolean) : []);
 </script>
 
 <article class="entry" class:small>
@@ -36,12 +37,13 @@
 		<h3>Starting equipment</h3><Entries entries={e.startingEquipment.entries} depth={1} />
 	{:else if kind === "subclass"}
 		<Entries entries={intro} depth={1} />
+		{#if e.subclassTableGroups}<SubclassTable ent={e} />{/if}
 		{#each subParts as f}<h3>Level {f.level}{f.name === e.name ? "" : `: ${f.name}`}</h3><Entries entries={f.entries} depth={1} {mine} />{/each}
 	{:else if kind === "species" || kind === "background"}
 		<Entries entries={e.entries} depth={1} {mine} />
 		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
 	{:else}
-		{#if e.entries}<Entries entries={e.entries} depth={1} {mine} />{/if}
+		{#if e.entries}<Entries entries={kind === "itemProperty" ? e.entries.flatMap((x: any) => (x.name === printed(e) ? x.entries : [x])) : e.entries} depth={1} {mine} />{/if}
 		{#each masteries as m}<p><span class="run">{m.name}.</span> <Rich text={m.entries[0]} {mine} /></p>{/each}
 		{#if e.entriesHigherLevel}<Entries entries={e.entriesHigherLevel} depth={2} {mine} />{/if}
 		{#if e.packContents}<p><span class="run">Holds</span> {e.packContents.map((c: any) => { const i = db.need("item", typeof c === "string" ? c : c.item); return `${c.quantity ? `${c.quantity} ` : ""}${i.name}`; }).join(", ")}.</p>{/if}

@@ -71,6 +71,19 @@ for (const [k, a] of got) {
 await browser.close();
 
 const keys = Object.keys(list);
-fs.writeFileSync(path.join(root, "art/CREDITS.md"), `# Pictures\n\nEvery picture is in the public domain. They were cropped to card shape and toned to match.\n\n| Card | Picture | Artist | Year | Licence | Source |\n|---|---|---|---|---|---|\n${keys.map(k => { const a = list[k]; return `| ${k} | ${a.title.replaceAll("|", " ")} | ${a.artist} | ${a.year} | ${a.licence} | [Wikimedia Commons](${a.page}) |`; }).join("\n")}\n`);
+fs.writeFileSync(path.join(root, "art/CREDITS.md"), `# Pictures\n\nEvery picture is in the public domain. They were cropped to card shape and toned to match.\n\n| Card | Picture | Artist | Year | Licence | Source |\n|---|---|---|---|---|---|\n${keys.map(k => { const a = list[k]; return `| ${k} | ${a.title.replaceAll("|", " ")} | ${a.artist} | ${a.year} | ${a.licence} | [Wikimedia Commons](${a.page}) |`; }).join("\n")}
+
+# Textures
+
+| Used for | Texture | Licence | Source |
+|---|---|---|---|
+| The table | Wood Cabinet Worn Long | CC0 | [Poly Haven](https://polyhaven.com/a/wood_cabinet_worn_long) |
+| Card edges and backs | Brown Leather | CC0 | [Poly Haven](https://polyhaven.com/a/brown_leather) |
+| Sheets and books | Paper005 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper005) |
+
+# Fonts
+
+Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica). All under the SIL Open Font License 1.1.
+`);
 if (process.argv.includes("--sheet")) fs.writeFileSync(path.join(root, "build/art-sheet.html"), `<meta charset=utf8><body style="margin:0;background:#1b120b;color:#e9dcc0;font:14px sans-serif;display:grid;grid-template-columns:repeat(9,1fr);gap:8px;padding:8px">${got.map(([k]) => `<div><img src="../ui/public/art/${file(k)}.webp" style="width:100%"><br>${k}</div>`).join("")}`);
 console.log(`${got.length} of ${Object.keys(list).length} pictures, ${Math.round(got.reduce((n, [k]) => n + fs.statSync(path.join(out, `${file(k)}.webp`)).size, 0) / 1024)} KB`);

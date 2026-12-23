@@ -5,7 +5,7 @@ import {plain} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
 
 /** The book writes "Magic Initiate (Cleric)" where the data has "Magic Initiate; Cleric". */
-export const printed = (e: Ent): string => e.name.replace(/^(.+); (.+)$/, "$1 ($2)");
+export const printed = (e: Ent): string => String(e.name ?? e.entries?.[0]?.name ?? "").replace(/^(.+); (.+)$/, "$1 ($2)");
 
 export const FEAT_CATEGORY: Record<string, string> = {O: "Origin feat", G: "General feat", FS: "Fighting Style feat", "FS:P": "Fighting Style feat", "FS:R": "Fighting Style feat", EB: "Epic Boon feat"};
 

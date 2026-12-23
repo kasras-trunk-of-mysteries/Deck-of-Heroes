@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One run of the book's text. Rules it mentions can be tapped, and her own numbers follow phrases like "your Proficiency Bonus".
+	// One run of the book's text. Rules it mentions can be tapped, and the hero's own numbers follow phrases like "your Proficiency Bonus".
 	import {ABILITIES, ABILITY_NAME, signed} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {pieces, type Piece} from "../lib/rich.ts";
@@ -8,7 +8,7 @@
 	let {text, kids, mine = false}: {text?: string; kids?: Piece[]; mine?: boolean} = $props();
 	const list = $derived(kids ?? pieces(text ?? "", game.db!));
 
-	/** Her own value for what a phrase names, or nothing. Only phrases that start with "your" count. */
+	/** The hero's own value for what a phrase names, or nothing. Only phrases that start with "your" count. */
 	function own (before: string, phrase: string): string | null {
 		const s = game.sheet;
 		if (!mine || !s || !/\byour (?:[A-Z][a-z]+,? (?:or|and|plus) )?$/.test(before)) return null;

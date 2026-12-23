@@ -180,7 +180,7 @@ export class Build {
 		return picked;
 	}
 
-	/** If too few options are free, options she already has are allowed again, so she can never get stuck. */
+	/** If too few options are free, options the hero already has are allowed again, so nobody can get stuck. */
 	private free (options: Option[], count: number): Option[] {
 		const open = options.filter(o => !o.blocked).length;
 		return open >= count ? options : options.map(o => ({...o, blocked: undefined}));
@@ -316,7 +316,7 @@ export class Build {
 		}
 	}
 
-	/** Asks for skills or tools after everything fixed at this level is known, so she isn't offered what she already has. */
+	/** Asks for skills or tools after everything fixed at this level is known, so nothing the hero already has is offered. */
 	askProf (id: string, kind: "skill" | "tool", from: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}): void {
 		this.defer(kind === "skill" ? 20 : 21, () => {
 			const options = kind === "skill" ? this.skillOptions(from) : this.toolOptions(from.map(n => this.db.need("item", this.toolUid(n))));
@@ -449,7 +449,7 @@ export class Build {
 		return ability;
 	}
 
-	/** Asks for spells once this level is settled. Spells she already has elsewhere are marked, and lists stay in book order. */
+	/** Asks for spells once this level is settled. Spells the hero already has elsewhere are marked, and lists stay in book order. */
 	askSpells (id: string, filters: ReturnType<typeof parseSpellFilter>[], count: number, cantrip: boolean, o: Owner, use: (uid: string) => void, extra: Partial<PickRequest> = {}): void {
 		this.defer(40, () => {
 			const list = spellsFor(this.db, filters, this.edition, this.allowed);
@@ -467,7 +467,7 @@ export class Build {
 		return (this.rules.get(`${e._kind}:${e._uid}`) ?? base)?.swaps?.[what];
 	}
 
-	/** Kinds of weapon whose mastery property she can use. Only weapons she is proficient with count. */
+	/** Kinds of weapon whose mastery property the hero can use. Only weapons with proficiency count. */
 	askMastery (id: string, count: number, o: Owner, swap?: Choice["swap"]): void {
 		this.defer(35, () => {
 			const src = this.coreSource.toUpperCase();

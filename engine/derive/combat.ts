@@ -102,7 +102,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	const type = DAMAGE[i.dmgType];
 	const damage: Damage[] = [];
 	const roll = /d/.test(i.dmg1);
-	const line = (label: string, dice: string, how: "one" | "two" | "thrown" | "ranged" | "offhand") => {
+	const line = (label: string, dice: string, how: "one" | "two" | "thrown" | "ranged" | "offhand", only?: string) => {
 		const parts: Part[] = [];
 		const mod = b.modPart(ability);
 		// "you don't add your ability modifier to a fixed damage amount that doesn't use a roll"
@@ -114,12 +114,15 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 			if (x.when) later.push({when: x.when, parts: [x]});
 			else parts.push(x);
 		}
-		damage.push({label, dice, bonus: sum(parts), type});
-		for (const l of later) damage.push({label, dice, bonus: sum([...parts, ...l.parts]), type, when: l.when});
+		damage.push({label, dice, bonus: sum(parts), type, ...(only && {when: only})});
+		for (const l of later) damage.push({label, dice, bonus: sum([...parts, ...l.parts]), type, when: [only, l.when].filter(Boolean).join(", ")});
 	};
 	if (ranged) line(p.includes("T") ? "Thrown" : "Shot", i.dmg1, p.includes("T") ? "thrown" : "ranged");
 	else {
 		line(p.includes("2H") ? "Two hands" : "One hand", i.dmg1, p.includes("2H") ? "two" : "one");
+		// A Lance needs two hands "unless mounted", so in the saddle it is a one-handed weapon
+		const unless = (i.property || []).find((x: any) => /^2H/.test(x.uid ?? ""))?.note?.match(/^unless (.+)$/)?.[1];
+		if (unless) line("One hand", i.dmg1, "one", `while ${unless}`);
 		if (p.includes("V")) line("Two hands", i.dmg2, "two");
 		if (p.includes("T")) line("Thrown", i.dmg1, "thrown");
 	}
@@ -136,7 +139,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	const m = i.mastery?.[0];
 	let mastery: Attack["mastery"];
 	if (m) {
-		const [name, src] = String(m).split("|");
+		const [name, src] = String(m.uid ?? m).split("|");
 		const rule = b.db.need("itemMastery", `${name}|${src}`);
 		const text = textBits(rule.entries).map(x => x.text).join(" ");
 		let n: FeatureNumber | undefined;
@@ -146,7 +149,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	}
 	return {
 		id: i._uid, name: i.name, uid: i._uid, kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),
-		range: i.range, hit: sum(hit), damage, properties: p.map(x => propName(b, x)), mastery, notes, trained,
+		range: i.range, hit: sum(hit), damage, properties: (i.property || []).map((x: any) => `${propName(b, String(x.uid ?? x).split("|")[0])}${x.note ? ` (${x.note})` : ""}`), mastery, notes, trained,
 	};
 }
 

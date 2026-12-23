@@ -34,7 +34,9 @@ button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--brass-light); outline-offset: 3px; border-radius: 3px; }
 
 /* The one main button on every screen: a brass plate */
+/* It lies above the shadow the open book casts on the table */
 .plate {
+	position: relative; z-index: 1;
 	font: 700 22px/1 var(--title);
 	color: #2c1c08;
 	padding: 15px 38px 14px;

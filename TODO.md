@@ -1,18 +1,22 @@
-# TODO / known gaps
+# TODO
 
-## Rules not automated yet (use Manual & notes meanwhile)
-- [ ] Prose-only features beyond the list in `effects.js` (e.g. Bladesong AC, Rage damage bonus on attacks,
-      Hexblade's Curse, Elemental Affinity). Scaling values from class tables (Rage, Sneak Attack, Ki/Focus) are shown on the sheet.
-- [ ] Spells a feature adds to the Wizard spellbook (e.g. 2024 Evoker "Evocation Savant") are listed under
-      "Other spells" instead of inside the spellbook.
-- [ ] 2014 Wizard rule "new spellbook spells must be of a level you can cast" is not enforced per level.
-- [ ] Weapon proficiency phrases like "martial weapons with the Finesse or Light property" are matched by keyword only.
-- [ ] Starting equipment "any simple weapon" style entries become placeholders to replace by hand.
-- [ ] Dual-wielding / two-weapon fighting attack lines.
-- [ ] Item effects beyond AC, saves, ability scores, checks, proficiency bonus, spell attack/DC and speed.
-- [ ] Companion / familiar / wild shape stat blocks.
+## Order of work
+- [x] 1. Setup, data loader, rules ledger
+- [x] 2. First playable exe: the 2024 Fighter
+- [ ] 2b. Two players try it. Adjust look and flow before going wider
+- [ ] 3. All 2024 rules: the other 11 classes and their subclasses, optional features
+- [ ] 4. The 2014 rules, with Xanathar's, Tasha's and the setting books
+- [ ] 5. Multiclassing, mixed editions, magic items, companions, Wild Shape. World of Warcraft crossover last, off by default
+- [ ] 6. Second review of every hand-written rule against its text, about 30 full characters checked by hand, final exe
 
-## App
-- [ ] Undo for the last change.
-- [ ] Optional sync of the roster to a JSON file on disk (currently browser storage + manual export).
-- [ ] Hit point tracker / play mode (current HP, spent slots, resources).
+## To test when those rules are written (known mistakes of the old builder)
+- [ ] 2024 Draconic Resilience is 10 + Dexterity + Charisma
+- [ ] A Barbarian/Monk only has the first Unarmored Defense gained
+- [ ] Thrown Weapon Fighting must not add to melee hits
+- [ ] Monk weapons use Dexterity when it is higher
+
+## Smaller things
+- [ ] Class pages show what a multiclass character gains (data field `multiclassing`), together with step 5
+- [ ] Scan the adventures, which aren't kept, for character options missing from the kept data (before the final release)
+- [ ] Rebuild a hand-made level 6 sheet and compare it line by line, once that class is done
+- [ ] Svelte prints deprecation warnings for `class:` and `{@const}`. Harmless, but worth a tidy-up

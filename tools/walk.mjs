@@ -3,8 +3,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import {chromium} from "@playwright/test";
+import {look} from "./look.mjs";
 const [out, w = "1366", h = "768", level = "1"] = process.argv.slice(2);
 const url = process.env.DOH_URL || "http://localhost:5317/";
+fs.rmSync(out, {recursive: true, force: true});
 fs.mkdirSync(out, {recursive: true});
 const browser = await chromium.launch({channel: "msedge"});
 const p = await browser.newPage({viewport: {width: Number(w), height: Number(h)}});
@@ -12,7 +14,7 @@ const trouble = [];
 p.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) trouble.push(m.text()); });
 p.on("pageerror", e => trouble.push(e.stack ?? e.message));
 let n = 0;
-const shot = async name => { await p.waitForTimeout(420); await p.screenshot({path: path.join(out, `${String(n++).padStart(2, "0")}-${name.replace(/[^\w-]+/g, "-").toLowerCase()}.png`)}); };
+const shot = async name => { await p.waitForTimeout(420); for (const b of await look(p)) trouble.push(`${name}: ${b}`); await p.screenshot({path: path.join(out, `${String(n++).padStart(2, "0")}-${name.replace(/[^\w-]+/g, "-").toLowerCase()}.png`)}); };
 const plate = () => p.locator(".plate").last();
 
 await p.goto(url);

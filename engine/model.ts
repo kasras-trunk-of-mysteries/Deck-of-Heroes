@@ -33,7 +33,7 @@ export interface Character {
 	details: {alignment?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
 	/** Table rules switched on for this character. */
 	table?: {mixed?: boolean; books?: string[]};
-	/** Which steps she has confirmed, for the wax seals. */
+	/** Which steps the player has confirmed, for the wax seals. */
 	sealed?: string[];
 }
 
@@ -134,7 +134,7 @@ export interface GrantedSpell {
 	ent: Ent;
 	from: Src;
 	ability: Ability | null;
-	/** Always prepared, a cantrip known, or one she picked for a class list. */
+	/** Always prepared, a cantrip known, or one picked for a class list. */
 	how: "cantrip" | "always" | "prepared" | "ritual";
 	/** Free castings without a slot. */
 	free?: {max: Num; back: string};

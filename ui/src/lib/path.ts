@@ -1,4 +1,4 @@
-// The order she makes decisions in. Worked out fresh from the character each time, so new choices slot in by themselves.
+// The order decisions are made in. Worked out fresh from the character each time, so new choices slot in by themselves.
 import {ABILITIES, type Character, type Choice, type Sheet} from "../../../engine/index.ts";
 
 export const GROUPS = ["Class", "Species", "Background", "Abilities", "Training", "Spells", "Gear", "Name"] as const;
@@ -32,7 +32,7 @@ export function buildPath (c: Character, s: Sheet): Stop[] {
 	return out;
 }
 
-/** What changed hands when she gained a level: Hit Points first, then new picks, then the swaps the rules allow. */
+/** What a new level brings: Hit Points first, then new picks, then the swaps the rules allow. */
 export interface Rise { from: number; before: Record<string, string[]>; counts: Record<string, number> }
 export function risePath (c: Character, s: Sheet, r: Rise): Stop[] {
 	const grown = s.choices.filter(x => x.count > (r.counts[x.id] ?? 0) && !(x.optional && !(x.id in r.counts)));
@@ -45,7 +45,7 @@ export function risePath (c: Character, s: Sheet, r: Rise): Stop[] {
 	];
 }
 
-/** Picks that must stay, because the rules only let her change some of them. Null when everything is still free. */
+/** Picks that must stay, because the rules only let some of them change. Null when everything is still free. */
 export function kept (choice: Choice, before: string[] | undefined, mode: "level" | "rest" | null, all: Choice[], beforeAll: Record<string, string[]>): {locked: boolean; left: number} {
 	if (!mode || !before?.length) return {locked: false, left: Infinity};
 	const s = choice.swap;
