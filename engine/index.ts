@@ -16,6 +16,8 @@ import {SPECIES} from "./rules/species.ts";
 import {ODD} from "./rules/odd.ts";
 import {MULTICLASS} from "./rules/multiclass.ts";
 import {CREATURES} from "./rules/creatures.ts";
+import {GIFTS} from "./rules/gifts.ts";
+import {PETS} from "./rules/pets.ts";
 import {Ledger} from "./ledger/open.ts";
 
 export * from "./model.ts";
@@ -33,7 +35,7 @@ export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...FIGHTER_2024];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;
@@ -75,7 +77,7 @@ export function closed (db: Db, e: Ent, char: Pick<Character, "edition" | "table
 	return superseded(db, e) ? "The 2024 books have a newer version" : undefined;
 }
 
-const ledger = new Ledger(RULES);
+export const ledger = new Ledger(RULES);
 export const openSentences = (e: Ent, entries: any, b: {db: Db; coreSource: string}): string[] => ledger.open(e, entries, b);
 
 export const derive = (char: Character, db: Db): Sheet => {

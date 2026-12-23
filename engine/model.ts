@@ -161,6 +161,8 @@ export interface GrantedSpell {
 	how: "cantrip" | "always" | "prepared" | "ritual" | "innate" | "book";
 	/** Free castings without a slot. */
 	free?: {max: Num; back: string};
+	/** A save DC the text gives as a number of its own, whoever casts it. */
+	dc?: number;
 	/** Any other way it may be cast: "At will", "Costs 2 Ki Points". */
 	use?: string;
 	caster?: string;
@@ -207,6 +209,25 @@ export interface Companion {
 	trained?: boolean;
 	/** Circle of the Moon forms use the druid's own Armor Class if it is better. */
 	moon?: boolean;
+	/** What the hero's own features add to it. */
+	bonus?: PetBonus[];
+}
+/** Something a feature adds to a companion or a summoned creature. */
+export interface PetBonus {
+	from: Src;
+	/** Which of the hero's companions it reaches, and which kinds of creature. */
+	who: (c: Companion) => boolean;
+	kinds?: string[];
+	hp?: number;
+	/** Extra Hit Points for each Hit Die. */
+	perDie?: number;
+	ac?: number;
+	/** Added to every speed it has. */
+	speed?: number;
+	fly?: number | "walk";
+	size?: "M" | "L";
+	/** What can't be counted in, in plain words. */
+	note?: string;
 }
 
 export interface GearItem { id: string; uid: string; ent: Ent | null; name: string; qty: number; from: string; paid?: number; weight: number; contents?: {name: string; qty: number; uid: string}[] }
@@ -247,6 +268,8 @@ export interface Sheet {
 	critOn: Num;
 	masteries: string[];
 	casters: Caster[];
+	/** Save DC and attack for spells from a species, feat or gift, when no class casts with that ability. */
+	casting: {ability: Ability; dc: Num; attack: Num; from: string[]}[];
 	spells: GrantedSpell[];
 	slots: number[];
 	/** Pact Magic slots, when the hero has other spell slots as well. */

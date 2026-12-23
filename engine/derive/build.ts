@@ -3,13 +3,13 @@ import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {
 	ABILITIES, ABILITY_NAME, cap, DM, modOf, num, sum,
-	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
+	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
 } from "../model.ts";
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain} from "../text.ts";
 import type {Sidekick} from "./companions.ts";
 import {readDcs, readUses} from "./autonumbers.ts";
-import {readable} from "./readers.ts";
+import {inField, readable} from "./readers.ts";
 
 /** Something that grants rules: a species, a feat taken in one place, a class feature and so on. */
 export interface Owner {
@@ -133,6 +133,7 @@ export class Build {
 	features: Feature[] = [];
 	resources: Resource[] = [];
 	companions: Companion[] = [];
+	petBonus: PetBonus[] = [];
 	/** The creature a sidekick started as, and the magic its role gives. */
 	side: Sidekick | null = null;
 	sideCasts: {ability: Ability; lists: SpellFilter} | null = null;
@@ -153,6 +154,8 @@ export class Build {
 	spellAttack: Part[] = [];
 	spellDc: Part[] = [];
 	pbMore: Part[] = [];
+	/** Spell slots beyond what the classes give. */
+	slotMore: {level: number; value: number; src: Src}[] = [];
 	attuneMax: Num = num(3, "Three at a time");
 	priceCut: {percent: number; src: Src} | null = null;
 	/** Spells added to what a class can choose from, by a patron, a dragonmark or a guild. */
@@ -367,12 +370,12 @@ export class Build {
 	}
 
 	/** Some fields offer alternatives, such as artisan's tools or an instrument. The first pick decides which one applies. */
-	private oneOf (list: any[], o: Owner, field: string, title: string, label: (x: any, i: number) => string): any {
+	private oneOf (list: any[], o: Owner, field: string, title: string, label: (x: any, i: number) => string, why: (x: any) => string | undefined = () => undefined): any {
 		// "You gain the Strixhaven Initiate feat and must choose Lorehold within it."
 		const must = o.id.startsWith("bg:") ? /must choose (\w+) within it/.exec(JSON.stringify(this.background?.entries ?? ""))?.[1] : undefined;
 		if (must && list.some(x => String(x.name).startsWith(must))) list = list.filter(x => String(x.name).startsWith(must));
 		if (list.length === 1) return list[0];
-		const options = list.map((x, i) => ({id: String(x.name ?? i).toLowerCase(), label: label(x, i)}));
+		const options = list.map((x, i) => ({id: String(x.name ?? i).toLowerCase(), label: label(x, i), blocked: why(x)}));
 		const got = this.pick({id: `${o.id}:${field}`, kind: "list", title: `${o.src.label}: ${title}`, ask: "Choose one.", count: 1, options, owner: o, swap: this.swap(o.ent, field)})[0];
 		return got == null ? null : list[options.findIndex(x => x.id === got)];
 	}
@@ -634,7 +637,9 @@ export class Build {
 		// A choice that only starts to matter at a later level is asked then
 		const starts = (g: any): number => Math.min(...["known", "innate", "prepared", "expanded"].flatMap(m => Object.keys(g[m] || {}).map(k => (k === "_" || k[0] === "s" ? 1 : Number(k)))));
 		if (list.length > 1 && Math.min(...list.map(starts)) > at) return null;
-		const g = this.oneOf(list, o, "spells", "spells", x => x.name ?? names(x));
+		// A list with nothing on it that fits is a dead end, so it can't be taken: Spell Sniper offers the Bard's list, which has no attack cantrip in some books
+		const empty = (x: any): boolean => [x.known?._, x.innate?._, x.prepared?._].flat().some(s => typeof s?.choose === "string" && spellsFor(this.db, [parseSpellFilter(s.choose)], this.edition, this.allowed).length < (s.count ?? 1));
+		const g = this.oneOf(list, o, "spells", "spells", x => x.name ?? names(x), x => (list.length > 1 && empty(x) ? "Nothing on this list fits" : undefined));
 		if (!g) return null;
 		const abilityOf = (): Ability | null => {
 			if (!g.ability) return this.castingAbility(o);
@@ -779,7 +784,7 @@ export class Build {
 	/** Applies the sentences of an entry that this app understands, except where a data field or a hand-written rule already does. */
 	read (o: Owner, e: Ent, entries: any, rule?: Rule): {gain: () => void} {
 		const at = o.cls ? this.finalLevel(o.cls) : this.level;
-		const mine = readable(e, entries, this).filter(r => r.s.from <= at && !r.fields.some(f => e[f] != null)
+		const mine = readable(e, entries, this).filter(r => r.s.from <= at && !r.fields.some(f => inField(e, f, r.s.full))
 			&& !rule?.quotes.some(q => r.s.full.includes(q) || q.includes(r.s.full)));
 		for (const r of mine) if (r.when === "finish") this.onFinish(() => r.apply!(this, o));
 		return {gain: () => { for (const r of mine) if (r.when === "gain") r.apply!(this, o); }};

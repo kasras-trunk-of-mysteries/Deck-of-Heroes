@@ -66,6 +66,11 @@ export const ORIGINS_2024: Rule[] = [
 	},
 
 	{
+		// The data has the coins in the waterskin's name
+		kind: "background", uid: "mulhorandi tomb raider|frhof", quotes: ["Waterskin 26 GP; or (B) 50 GP"],
+		gear: list => list.map(step => ({...step, A: [...step.A.map((i: any) => (i.item === "waterskin|xphb" ? i.item : i)), {value: 2600}]})),
+	},
+	{
 		// The data field leaves out both amounts
 		kind: "background", uid: "scribe|xphb", quotes: ["Oil (3 flasks), Parchment (12 sheets)"],
 		gear: list => list.map(step => ({...step, A: step.A.map((i: any) => (i.item === "oil|xphb" ? {...i, quantity: 3} : i.item === "parchment|xphb" ? {...i, quantity: 12} : i))})),

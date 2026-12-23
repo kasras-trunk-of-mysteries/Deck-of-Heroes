@@ -9,9 +9,9 @@ import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
 import {featField} from "./feats.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
 import {attunements, wearMagic} from "./magic.ts";
-import {askSidekick, companions, gainSidekick} from "./companions.ts";
+import {askSidekick, companions, gainSidekick, growthOf} from "./companions.ts";
 import {gainExtras} from "./extras.ts";
-import {kindOf} from "./creature.ts";
+import {kindOf, ownAttacks} from "./creature.ts";
 import {byText} from "../ledger/packages.ts";
 
 export interface Book {
@@ -75,7 +75,8 @@ function gainSpecies (b: Build, e: Ent, wait: string[], older: boolean): void {
 	if (e.feats) featField(b, e.feats, o, "sp:feat", [...recommendedIn(e.entries)]);
 	// Each trait stands on its own, and some wait for a later level
 	for (const t of e.entries || []) {
-		if (!t?.name) continue;
+		// "Variant Feature (Choose 1)" is asked as the lineage, and gives nothing until one is picked
+		if (!t?.name || (wait.length && /\(Choose \d+\)/.test(t.name))) continue;
 		const at = traitLevel(t);
 		const uid = `${e._uid}#${t.name.toLowerCase()}`;
 		if (at > b.level) continue;
@@ -229,12 +230,19 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	const weight = bag.items.reduce((t, g) => t + g.weight, 0) + bag.coins / 100 / 50;
 	const carry = b.tuned("carry", carrying(b, size ?? "M"));
 	for (const c of casters) { c.dc = b.tuned(`dc:${c.id}`, c.dc); c.attack = b.tuned(`attack:${c.id}`, c.attack); }
+	const casting = ABILITIES.filter(a => b.spells.some(s => s.ability === a) && !casters.some(c => c.ability === a)).map(a => ({
+		ability: a, from: [...new Set(b.spells.filter(s => s.ability === a).map(s => s.from.label))], dc: b.tuned(`dc:${a}`, sum([...b.dc(a).parts, ...b.spellDc])),
+		attack: b.tuned(`attack:${a}`, sum([b.modPart(a), {label: "Proficiency Bonus", value: b.pb}, ...b.spellAttack])),
+	}));
 	for (const r of b.resources) r.max = b.tuned(`uses:${r.id}`, r.max);
 	for (const f of b.features) for (const n of f.numbers) n.num = b.tuned(`number:${f.uid}:${n.label}`, n.num);
 	if (carry.value && weight > carry.value) b.warnings.push({text: `Your gear weighs ${Math.round(weight)} lb., more than the ${carry.value} lb. you can carry.`, from: {label: "Carrying Capacity", kind: "variantrule", uid: "carrying capacity|xphb"}});
 
 	const magic = slotsOf(b, casters);
 	const pets = companions(b, casters, magic.slotNums);
+	// A sidekick keeps the attacks of its stat block, and they grow with it
+	const sideAttacks = b.side ? ownAttacks(b.side.ent, growthOf(char, b.side.ent, Object.fromEntries(ABILITIES.map(a => [a, b.mod(a)])) as Record<Ability, number>, b.pb), {label: b.side.ent.name, kind: "creature", uid: b.side.ent._uid})
+		.map(a => ({...a, hit: b.tuned(`hit:${a.id}`, a.hit), damage: a.damage.map((d, i) => (i ? d : {...d, bonus: b.tuned(`damage:${a.id}`, d.bonus)}))})) : [];
 	const order: Record<string, number> = {class: 0, species: 1, background: 2, abilities: 3, languages: 4, features: 5, spells: 6, gear: 7};
 	const parts = (a: Ability): Num => ({...sum([...b.scores[a], ...(b.scores[a].length ? b.dm(`score:${a}`) : [])]), id: `score:${a}`});
 	return {
@@ -256,8 +264,8 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		passivePerception: {...sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]), id: "passive"},
 		resist: b.resist, defenses: b.defenses, notes: b.notes,
 		unfinished: b.unfinished, classNumbers: classNumbers(classes),
-		attacks: attacks(b, bag.items, hooks), attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
-		casters, spells: b.spells, ...magic, companions: pets, sidekick: b.side?.ent ?? null,
+		attacks: [...sideAttacks, ...attacks(b, bag.items, hooks)], attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
+		casters, casting, spells: b.spells, ...magic, companions: pets, sidekick: b.side?.ent ?? null,
 		features: b.features.filter(f => !f.quiet), resources: b.resources,
 		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),
@@ -301,7 +309,11 @@ export function cell (v: any): string {
 /** Spell slots. With more than one spellcasting class they are combined, and Pact Magic always stays apart. */
 function slotsOf (b: Build, casters: Caster[]): Pick<Sheet, "slots" | "pactSlots" | "slotNums"> {
 	const own = rawSlots(b, casters);
-	const nums = (list: number[], pact: boolean): Sheet["slotNums"] => Array.from({length: Math.max(list.length, 9)}, (_, i) => ({pact, level: i + 1, num: b.tuned(`slot:${pact ? "pact:" : ""}${i + 1}`, num(list[i] ?? 0, pact ? "Pact Magic slots" : "Spell slots"))})).filter(x => x.num.value > 0);
+	const slot = (list: number[], pact: boolean, i: number): Num => {
+		const more = list[i] && !pact ? b.slotMore.filter(x => x.level === i + 1) : [];
+		return sum([{label: pact ? "Pact Magic slots" : "Spell slots", value: list[i] ?? 0}, ...more.map(x => ({label: x.src.label, value: x.value, src: x.src}))]);
+	};
+	const nums = (list: number[], pact: boolean): Sheet["slotNums"] => Array.from({length: Math.max(list.length, 9)}, (_, i) => ({pact, level: i + 1, num: b.tuned(`slot:${pact ? "pact:" : ""}${i + 1}`, slot(list, pact, i))})).filter(x => x.num.value > 0);
 	const onlyPact = casters.some(c => c.pact) && !casters.some(c => !c.pact && c.slots.some(Boolean));
 	const slotNums = [...nums(own.slots, onlyPact), ...nums(own.pactSlots ?? [], true)];
 	const flat = (pact: boolean): number[] => { const l = slotNums.filter(x => x.pact === pact), out = Array(Math.max((pact && !onlyPact ? own.pactSlots : own.slots)?.length ?? 0, ...l.map(x => x.level))).fill(0); for (const x of l) out[x.level - 1] = x.num.value; return out; };

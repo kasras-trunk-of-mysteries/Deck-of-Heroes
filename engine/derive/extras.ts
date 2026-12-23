@@ -1,4 +1,5 @@
 // Things a Dungeon Master gives beyond the rules: charms, blessings, dark gifts, an extra feat, a skill, a spell.
+import {plain} from "../text.ts";
 import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {ABILITIES, ABILITY_NAME, cap, type Ability, type Option, type Src} from "../model.ts";
@@ -45,6 +46,14 @@ export function extraList (db: Db, kind: string, shut: (e: Ent) => boolean, newe
 	}
 }
 
+/** Some charms say in words alone which ability their spell uses: "using your Intelligence, Wisdom, or Charisma as the spellcasting ability (your choice)". */
+function spellWords (e: Ent): Ent {
+	if (!e.additionalSpells || e.additionalSpells.some((g: any) => g.ability)) return e;
+	const t = plain(JSON.stringify(e.entries ?? ""));
+	const ability = /Intelligence, Wisdom, or Charisma (?:as the spellcasting ability|\(your choice)/.test(t) ? {choose: ["int", "wis", "cha"]} : /using your Intelligence as the spellcasting ability/.test(t) ? "int" : null;
+	return ability ? {...e, additionalSpells: e.additionalSpells.map((g: any) => ({...g, ability}))} : e;
+}
+
 const GIVER = "Given by your DM";
 export function gainExtras (b: Build): void {
 	for (const key of b.char.extras ?? []) {
@@ -61,10 +70,12 @@ export function gainExtras (b: Build): void {
 				const o: Owner = {...at, ent: e, src: src(e.name, kind)};
 				const rule = b.rules.get(`${kind}:${id}`);
 				b.feature({uid: id, kind, name: e.name, ent: e, from: GIVER, level: b.level, entries: e.entries ?? []});
-				b.fields(e, o, rule?.replaces);
+				b.fields(spellWords(e), o, rule?.replaces);
 				const read = b.read(o, e, e.entries, rule);
 				rule?.gain?.(b, o);
 				read.gain();
+				const dc = Number(/save DC (\d+)/.exec(plain(JSON.stringify(e.entries ?? "")))?.[1] ?? 0);
+				if (dc) for (const s of b.spells) if (s.from === o.src) s.dc = dc;
 				b.onFinish(() => b.finishOwner(o, rule));
 				break;
 			}

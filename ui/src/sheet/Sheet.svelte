@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
-	import {coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
+	import {ABILITY_NAME, coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
 	import {spellLine} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -87,10 +87,13 @@
 						<h2>{c.name}</h2>
 						<p class="line">Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} {c.pact ? "Pact Magic slots" : "Slots"}: {#each s.slotNums.filter(x => x.pact === !!c.pact) as x, i}{i ? ", " : ""}<Tap num={x.num} title="Level {x.level} spell slots" text="{x.num.value} of level {x.level}" />{/each}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
 					{/each}
+					{#each s.casting as c (c.ability)}
+						<p class="line">{c.from.join(", ")}: cast with {ABILITY_NAME[c.ability]}. Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.</p>
+					{/each}
 					{#each byLevel as l}
 						<h2>{l ? `Level ${l}` : "Cantrips"}</h2>
 						{#each spells.filter(p => p.ent.level === l) as p (p.uid + p.from.label)}
-							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
+							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.dc ? `save DC ${p.dc}` : "", p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
 						{/each}
 					{/each}
 				{:else if page === "Companions"}<Companions />

@@ -10,7 +10,7 @@
 	const own = $derived(comp ?? (mine ? game.sheet?.companions.find(c => c.forms.includes(uid) && c.group !== "self") : undefined));
 	let slot = $state<number | undefined>();
 	const at = $derived(own?.slot ? Math.min(Math.max(slot ?? own.slot.min, own.slot.min), own.slot.max) : undefined);
-	const b = $derived(own && own.group !== "self" ? companionBlock(db, game.hero!, game.sheet!, own, uid, at) : statBlock(e, null, db));
+	const b = $derived(own ? companionBlock(db, game.hero!, game.sheet!, own, uid, at) : statBlock(e, null, db));
 </script>
 
 {#snippet number(n: Num | string, title: string)}{#if typeof n === "string"}{n}{:else}<Tap num={n} title="{e.name}: {title}" />{/if}{/snippet}
@@ -32,6 +32,7 @@
 	</tbody>
 </table>
 {#if b.facts.length}<dl>{#each b.facts as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>{/if}
+<div class="gap"></div>
 {#each b.changes as c}<p class="change">{c}</p>{/each}
 {#each b.parts as p}
 	{#if p.title !== "Traits"}<h4>{p.title}</h4>{/if}
@@ -50,6 +51,7 @@
 	.saves { font-size: .9em; color: var(--ink-soft); }
 	.own { font-weight: 700; color: var(--ink); }
 	.change { font-style: italic; color: var(--deep); margin: 8px 0; }
+	.gap { height: 9px; }
 	.slot { font-style: italic; margin-top: 6px; }
 	.slot b { font: 700 20px/1 var(--title); color: var(--deep); padding: 0 3px; }
 	.slot button { width: 25px; height: 25px; border-radius: 50%; text-align: center; border: 1px solid var(--ink-faint); line-height: 1; }

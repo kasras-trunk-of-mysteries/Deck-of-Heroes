@@ -2,7 +2,7 @@
 // understands one of them completely, from the first word to the full stop. A sentence that isn't matched to its end is never
 // half-applied: it is reported as open, and shown to the player as something the numbers don't include yet.
 import type {Ent} from "../loader/copy.ts";
-import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Part} from "../model.ts";
+import {ABILITIES, ABILITY_NAME, cap, num, signed, sum, type Ability, type Part} from "../model.ts";
 import {said, type Said} from "../text.ts";
 import {SKILLS, type Build, type Owner} from "./build.ts";
 import {askFeat, askImprovement, recommendedIn} from "./classes.ts";
@@ -60,6 +60,12 @@ const trainAll = (words: string[], b: Pick<Build, "db" | "coreSource">): Train |
 	return got.length && got.every(Boolean) ? (x, o) => { for (const g of got) g!(x, o); } : null;
 };
 
+/** Whether the data already carries a sentence as a field. A plain walking speed says nothing about climbing. */
+export function inField (e: Ent, field: string, sentence: string): boolean {
+	if (e[field] == null) return false;
+	const way = field === "speed" && /\b(climb|swim|fly|burrow)\w* speed/i.exec(sentence)?.[1].toLowerCase();
+	return !way || e.speed[way] != null;
+}
 const SPEED: Record<string, string> = {climb: "Climb", climbing: "Climb", swim: "Swim", swimming: "Swim", fly: "Fly", flying: "Fly", burrow: "Burrow", burrowing: "Burrow"};
 const SPELLS = String.raw`((?:the )?[\w' ,/-]+?)`;
 
@@ -257,7 +263,7 @@ export const READERS: Reader[] = [
 		read: m => (b, o) => { for (const x of [m[1], m[2]]) b.moveAs(SPEED[x.toLowerCase()], 1, o.src); },
 	},
 	{
-		re: /^You (?:also )?(?:have|gain) a (climb|climbing|swim|swimming|fly|flying|burrow|burrowing) speed of (\d+) feet\.$/i, fields: ["speed"],
+		re: /^You (?:also )?(?:have|gain) a (climb|climbing|swim|swimming|fly|flying|burrow|burrowing) speed of (\d+) (?:feet|ft)\.$/i, fields: ["speed"],
 		read: m => (b, o) => b.moveFixed(SPEED[m[1].toLowerCase()], Number(m[2]), o.src),
 	},
 	{
@@ -294,12 +300,21 @@ export const READERS: Reader[] = [
 	},
 
 	{
-		re: /^You add your (\w+) modifier (?:\(minimum of \+1\) )?to the damage you deal with any (\w+) cantrip\.$/i, when: "finish",
+		re: /^(?:You add|Add) your (\w+) modifier (?:\(minimum of \+1\) )?to the damage you deal with any (\w+) cantrip\.$/i, when: "finish",
 		read: m => (b, o) => b.show(o, {label: `Added to ${m[2]} cantrip damage`, num: sum([b.modPart(abilityOf(cap(m[1])))]), plus: true}),
 	},
 	{
 		re: new RegExp(`^(?:When|Whenever) you roll Initiative, you can (?:add your ${AB} modifier to the roll|give yourself a bonus to the roll equal to your ${AB} modifier)\\.$`, "i"), when: "finish",
 		read: m => (b, o) => { b.initiative.push({...b.modPart(abilityOf(cap(m[1] ?? m[2]))), src: o.src}); },
+	},
+	{
+		re: /^(?!You\b)[\w' ]+ (?:grants|gives) you (Darkvision|Blindsight|Truesight|Tremorsense) with a range of (\d+) feet\.$/i, fields: ["darkvision", "senses", "blindsight", "bonusSenses"],
+		read: m => (b, o) => b.addSense(cap(m[1].toLowerCase()), Number(m[2]), o.src),
+	},
+	{
+		// Stonecunning, Artificer's Lore: a skill that is better about one subject
+		re: new RegExp(`^Whenever you make an? ${AB} \\((\\w[\\w ]*)\\) check related to (.+?), you (?:are considered proficient in the [\\w ]+ skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus|can add twice your proficiency bonus, instead of any proficiency bonus you normally apply)\\.$`, "i"), when: "finish", always: true,
+		read: m => (b, o) => b.note(`skill:${m[2].toLowerCase()}`, `${signed(b.mod(abilityOf(cap(m[1]))) + 2 * b.pb)} in all when it is about ${m[3]}`, o.src),
 	},
 	{re: /^You can add your proficiency bonus to your initiative rolls\.$/i, when: "finish", read: () => (b, o) => { b.initiative.push({label: o.src.label, value: b.pb, src: o.src}); }},
 	{
@@ -353,13 +368,38 @@ export const READERS: Reader[] = [
 		read: (m, _b, s) => {
 			if (/death saving/i.test(s.text)) return m[1] ? null : (b, o) => b.note("death", "Advantage on Death Saving Throws", o.src);
 			if (/initiative rolls/i.test(s.text)) return m[1] ? null : (b, o) => b.note("initiative", "Advantage", o.src);
-			if (!/^ (?:against|you make to|that you make|to avoid|made to avoid)/.test(m[1])) return null;
+			// A second rule in the same sentence is read on its own
+			if (/, and you /.test(m[1]) || !/^ (?:against|you make to|that you make|to avoid|made to avoid)/.test(m[1])) return null;
 			return (b, o) => b.note("saves", `Advantage${m[1]}`, o.src);
 		},
 	},
 	{
 		re: new RegExp(`^You (?:also )?have advantage on (all )?((?:${AB}(?:, |,? and |,? or )?)+) saving throws(.*)\\.$`, "i"),
 		read: m => { const abs = list(m[2]); return abs.every(a => Object.values(ABILITY_NAME).includes(a)) ? (b, o) => { for (const a of abs) b.note(`save:${abilityOf(a)}`, `Advantage${m.at(-1) ? ` on saving throws${m.at(-1)}` : ""}`, o.src); } : null; },
+	},
+
+	{re: /^You and (?:your )?allies (?:in the aura |within 10 feet of you )have Advantage on (saving throws made to avoid or end .+)\.$/, read: m => (b, o) => b.note("saves", `Advantage on ${m[1]}`, o.src)},
+	{
+		re: /^You and your allies have Resistance to ([\w, ]+? damage) while in your Aura of Protection\.$/,
+		read: m => { const t = damageIn(m[1]); return t && ((b, o) => { for (const x of t) b.addResist(cap(x), o.src, "in your Aura of Protection"); }); },
+	},
+
+	// ---- telepathy, listed with the senses
+	{
+		re: /^You (?:gain|have) telepathy (?:out to|with a range of) (\d+) feet\.$/i,
+		read: m => (b, o) => b.addSense("Telepathy", Number(m[1]), o.src),
+	},
+	{
+		re: /^You (?:can (?:telepathically speak|speak telepathically|send telepathic messages) to any creature|have the magical ability to transmit your thoughts mentally to willing creatures) (?:you can see )?within (\d+) feet of you(?:rself)?(?: in this manner)?\.$/i,
+		read: m => (b, o) => b.addSense("Telepathy", Number(m[1]), o.src),
+	},
+	{
+		re: /^You (?:have telepathy with a range in feet equal to|can speak telepathically to any creature you can see, provided the creature is within a number of feet of you equal to) 10 times your level\.$/i, when: "finish", always: true,
+		read: () => (b, o) => b.addSense("Telepathy", 10 * b.level, o.src),
+	},
+	{
+		re: /^While you have this Charm, you know (?:the )?([A-Z][\w']+)(?: and ([A-Z][\w']+))?(?: language)?\.$/, always: true,
+		read: m => (b, o) => { for (const l of m.slice(1).filter(Boolean)) b.addLanguage(l, o.src); },
 	},
 
 	{re: /^Your innate psychic defenses grant you advantage on (saving throws you make to avoid or end .+)\.$/i, read: m => (b, o) => b.note("saves", `Advantage on ${m[1].toLowerCase()}`, o.src)},

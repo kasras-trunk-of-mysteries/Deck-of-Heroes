@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The same hero on paper: one page of numbers, then every rule in full, then a card for each spell.
-	import {coins, plain, type Feature} from "../../../engine/index.ts";
+	import {coins, plain, signed, type Feature} from "../../../engine/index.ts";
 	import {spellDuration, spellLine, spellParts, spellRange, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
@@ -22,7 +22,8 @@
 			{#if s.tools.length}<p class="line"><strong>Tools.</strong> {names(s.tools)}</p>{/if}
 			<p class="line"><strong>Languages.</strong> {names(s.languages)}</p>
 			<p class="line"><strong>Gear.</strong> {s.gear.map(g => `${g.qty > 1 ? `${g.qty} × ` : ""}${g.name}`).join(", ")}. {coins(s.coins)}.</p>
-			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack +{c.attack.value}. {#if s.slotNums.some(x => x.pact === !!c.pact)}Slots: {s.slotNums.filter(x => x.pact === !!c.pact).map(x => `level ${x.level} ${"□".repeat(x.num.value)}`).join("  ")}{/if}</p>{/each}
+			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack {signed(c.attack.value)}. {#if s.slotNums.some(x => x.pact === !!c.pact)}Slots: {s.slotNums.filter(x => x.pact === !!c.pact).map(x => `level ${x.level} ${"□".repeat(x.num.value)}`).join("  ")}{/if}</p>{/each}
+			{#each s.casting as c}<p class="line"><strong>{c.from.join(", ")}.</strong> Spell save DC {c.dc.value}, attack {signed(c.attack.value)}.</p>{/each}
 		</div></div>
 	</div>
 	<div class="rules">
@@ -31,7 +32,7 @@
 	</div>
 	{#if s.spells.length}
 		<div class="cards">{#each s.spells as p (p.uid + p.from.label)}
-			<article class="entry"><h3>{p.ent.name}</h3><p class="kind">{spellLine(p.ent)}. {p.from.label}</p>
+			<article class="entry"><h3>{p.ent.name}</h3><p class="kind">{[spellLine(p.ent), p.how === "book" ? "In your spellbook, not prepared" : "", p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.dc ? `Save DC ${p.dc}` : "", p.from.label].filter(Boolean).join(". ")}</p>
 				<p class="meta"><b>Casting time</b> {spellTime(p.ent)}<br><b>Range</b> {spellRange(p.ent)}<br><b>Components</b> {spellParts(p.ent)}<br><b>Duration</b> {spellDuration(p.ent)}</p>
 				<Entries entries={p.ent.entries} depth={2} mine />{#if p.ent.entriesHigherLevel}<Entries entries={p.ent.entriesHigherLevel} depth={2} mine />{/if}</article>
 		{/each}</div>

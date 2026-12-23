@@ -72,6 +72,8 @@ export function gainClassLevel (b: Build, c: ClassState): void {
 		}
 		// "You gain a feature from your subclass" only points at the subclass, so it isn't shown
 		if (!r.gainSubclassFeature) gainFeature(b, c, f, "classFeature");
+		// But a Paladin's Sacred Oath also holds features every Paladin gets
+		else for (const x of featuresInside(b, f)) if ((!x.isClassFeatureVariant || c.variants.has(x._uid)) && !c.dropped.has(x.name.toLowerCase())) gainFeature(b, c, x, "classFeature");
 		if (r.gainSubclassFeature && c.subclass) gainSubclassLevel(b, c, n);
 	}
 	featSlots(b, c, c.ent, c.uid, n);
@@ -82,10 +84,9 @@ export function gainClassLevel (b: Build, c: ClassState): void {
 function askVariants (b: Build, c: ClassState): void {
 	const last = b.finalLevel(c.uid);
 	const all = (c.ent.classFeatures as any[]).map(r => classFeatureUid(typeof r === "string" ? r : r.classFeature)).filter(u => Number(u.split("|")[3]) <= last)
-		.flatMap(u => { const f = b.db.need("classFeature", u); return f.isClassFeatureVariant && b.allowed(f) ? [f] : []; });
+		.flatMap(u => { const f = b.db.need("classFeature", u); return [f, ...featuresInside(b, f)].filter(x => x.isClassFeatureVariant && b.allowed(x)); });
 	if (!all.length) return;
 	const o = classOwner(c, b, c.ent, "class", c.ent.name, b.now, `${c.uid}:variants`);
-	const swaps = (f: Ent): string | undefined => /replaces the ([\w' ]+?) feature/i.exec(plain(JSON.stringify(f.entries)))?.[1];
 	const options: Option[] = all.map(f => ({id: f._uid, label: f.name, kind: "classFeature" as const, uid: f._uid, note: swaps(f) ? `Level ${f.level}, instead of ${swaps(f)}` : `Level ${f.level}`}));
 	const got = b.pick({id: o.id, kind: "option", title: `${c.ent.name}: optional features`, ask: "Extra features from Tasha's Cauldron of Everything. Take any your Dungeon Master agrees to, or none.", count: options.length, options, owner: o, optional: true});
 	for (const uid of got) {
@@ -95,10 +96,30 @@ function askVariants (b: Build, c: ClassState): void {
 	}
 }
 
+/** Class features printed inside another one. */
+const featuresInside = (b: Build, f: Ent): Ent[] => (f.entries as any[] ?? []).filter(x => x?.type === "refClassFeature").map(x => b.db.need("classFeature", classFeatureUid(x.classFeature)));
+
+/** The feature an optional one from Tasha's stands in for. */
+const swaps = (f: Ent): string | undefined => (f.isClassFeatureVariant ? /replaces the ([\w' ]+?) feature/i.exec(plain(JSON.stringify(f.entries)))?.[1] : undefined);
+/** Some subclasses have such a feature as well: a primal beast instead of a trained one, Blessed Strikes instead of Divine Strike. */
+function askSubVariants (b: Build, c: ClassState, n: number): void {
+	const here = (c.subclass!.subclassFeatures as string[]).map(subclassFeatureUid).filter(u => Number(u.split("|")[5]) === n).map(u => b.db.need("subclassFeature", u));
+	const all = [...here, ...here.flatMap(f => (f.entries as any[]).filter(x => x?.type === "refSubclassFeature").map(x => b.db.need("subclassFeature", subclassFeatureUid(x.subclassFeature))))];
+	for (const f of all.filter(x => swaps(x) && b.allowed(x))) {
+		const old = swaps(f)!;
+		const o = classOwner(c, b, f, "subclassFeature", c.subclass!.name, b.now, `${c.uid}:${c.subclass!._uid}:L${n}:instead`);
+		const got = b.pick({id: o.id, kind: "option", title: `${f.name} instead of ${old}`, ask: `Tasha's Cauldron of Everything offers ${f.name} in place of ${old}, if your Dungeon Master agrees. Leave it unmarked to keep ${old}.`, count: 1, options: [{id: f._uid, label: f.name, kind: "subclassFeature", uid: f._uid, note: `Instead of ${old}`}], owner: o, optional: true});
+		if (got[0]) { c.variants.add(f._uid); c.dropped.add(`sub:${old.toLowerCase()}`); }
+	}
+}
+const leftOut = (c: ClassState, f: Ent): boolean => (!!swaps(f) && !c.variants.has(f._uid)) || c.dropped.has(`sub:${f.name.toLowerCase()}`);
 function gainSubclassLevel (b: Build, c: ClassState, n: number): void {
+	askSubVariants(b, c, n);
 	for (const r of c.subclass!.subclassFeatures as string[]) {
 		const uid = subclassFeatureUid(r);
-		if (Number(uid.split("|")[5]) === n) gainFeature(b, c, b.db.need("subclassFeature", uid), "subclassFeature");
+		if (Number(uid.split("|")[5]) !== n) continue;
+		const f = b.db.need("subclassFeature", uid);
+		if (!leftOut(c, f)) gainFeature(b, c, f, "subclassFeature");
 	}
 }
 
@@ -130,8 +151,12 @@ export function gainFeature (b: Build, c: ClassState, f: Ent, kind: "classFeatur
 	// A subclass's opening entry only introduces it and points at its features
 	const wrapper = refs.length > 0 && f.name === c.subclass?.name;
 	// "Indomitable" is listed again at the levels where it improves. It stays one feature, with one set of uses.
-	const again = kind === "classFeature" && b.features.some(x => x.kind === kind && x.name === f.name && x.ent.className === f.className && x.ent.classSource === f.classSource);
-	if (!again) {
+	const again = kind === "classFeature" ? b.features.find(x => x.kind === kind && x.name === f.name && x.ent.className === f.className && x.ent.classSource === f.classSource) : undefined;
+	if (again) {
+		// What it says at the later level is kept beside the first text
+		const words = (x: any) => plain(JSON.stringify(x));
+		if (!MILESTONE.test(f.name) && f.entries?.length && !words(again.entries).includes(words(f.entries).slice(1, -1))) again.entries = [...again.entries, {type: "entries", name: `At level ${f.level}`, entries: f.entries}];
+	} else {
 		b.feature({uid: f._uid, kind, name: f.name, ent: f, from: `${kind === "subclassFeature" ? c.subclass!.name : c.ent.name} ${f.level}`, level: b.now, entries: f.entries || [], parent, quiet: wrapper || rule?.quiet || MILESTONE.test(f.name)});
 		b.onFinish(() => b.finishOwner(o, rule));
 	}
@@ -139,7 +164,7 @@ export function gainFeature (b: Build, c: ClassState, f: Ent, kind: "classFeatur
 	if (f.name === "Spellcasting" || f.name === "Pact Magic") b.flag("spellcasting", o.src);
 	rule?.gain?.(b, o);
 	read.gain();
-	for (const [uid, k] of refs) gainFeature(b, c, b.db.need(k, uid), k, f._uid);
+	for (const [uid, k] of refs) { const x = b.db.need(k, uid); if (k !== "subclassFeature" || !leftOut(c, x)) gainFeature(b, c, x, k, f._uid); }
 	for (const g of groups) chooseParts(b, c, f, kind, o, g);
 }
 

@@ -118,6 +118,7 @@ export const CLASSES: Rule[] = [
 		finish: (b, o) => { b.show(o, {label: "Roll", num: steps(b, o, [[2, 1], [7, 2], [13, 3], [18, 4]]), unit: "d8"}); b.show(o, plus("Added to the roll", b.modPart("wis"))); },
 	}),
 	cls("cleric|xphb", 5, "sear undead", ["you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together."], {finish: (b, o) => b.show(o, {label: "Damage", num: least1(b, "wis"), unit: "d8"})}),
+	cls("paladin|phb", 3, "channel divinity: harness divine power", ["The number of times you can use this feature is based on the level you've reached in this class: 3rd level, once; 7th level, twice; and 15th level, thrice."], {uses: (b, o) => [{max: steps(b, o, [[3, 1], [7, 2], [15, 3]]), back: LONG}]}, "tce"),
 	cls("cleric|phb", 2, "channel divinity: harness divine power", ["The number of times you can use this feature is based on the level you've reached in this class: 2nd level, once; 6th level, twice; and 18th level, thrice."], {uses: (b, o) => [{max: steps(b, o, [[2, 1], [6, 2], [18, 3]]), back: LONG}]}, "tce"),
 	cls("cleric|xphb", 1, "thaumaturge", ["You know one extra cantrip from the Cleric spell list.", "gives you a bonus to your Intelligence (Arcana or Religion) checks.", "The bonus equals your Wisdom modifier (minimum of +1)."], {gain: scholarly("cleric", ["arcana", "religion"])}),
 

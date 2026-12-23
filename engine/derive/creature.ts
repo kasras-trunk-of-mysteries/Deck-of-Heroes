@@ -2,7 +2,7 @@
 import type {Db} from "../loader/load.ts";
 import {clone, mapStrings, type Ent} from "../loader/copy.ts";
 import {crNumber} from "../loader/creatures.ts";
-import {ABILITIES, ABILITY_NAME, cap, modOf, num, signed, sum, type Ability, type Num, type Part, type Sheet} from "../model.ts";
+import {ABILITIES, ABILITY_NAME, cap, modOf, num, signed, sum, type Ability, type Attack, type Num, type Part, type PetBonus, type Sheet, type Src} from "../model.ts";
 import {plain} from "../text.ts";
 import {SKILLS} from "./build.ts";
 
@@ -84,6 +84,72 @@ export function fillIn (s: string, m: Master): string {
 	if (slot != null) t = t.replace(/\bhalf (?:this|the) (?:spell's level|level of the spell)(?: \(rounded? down\))?/g, x => `${x.replace(/ \(rounded? down\)/, "")} (${Math.floor(slot / 2)})`).replace(/\b((?<!half )the spell's level)(?! \()/g, `$1 (${slot})`);
 	return t.replace(/\bhalf your (\w+) level\b/g, (x, c) => (m.classes[c] ? `${x} (${Math.floor(m.classes[c] / 2)})` : x))
 		.replace(/\b([Aa]dd your )(\{@variantrule Proficiency\|XPHB\|Proficiency Bonus\}|proficiency bonus|Proficiency Bonus)/g, `$1$2 (${signed(m.pb)})`);
+}
+
+// ---------------------------------------------------------------- a sidekick outgrows its stat block
+
+/** What the levels of a sidekick have added since its stat block was printed. */
+export interface Growth {
+	/** "Whenever the sidekick's proficiency bonus increases by 1, add 1 to the to-hit modifier of all the attacks in its stat block, and increase the DCs in its stat block by 1." */
+	up: number;
+	was: Record<Ability, number>;
+	now: Record<Ability, number>;
+	/** The Attacker's bonus. */
+	hit: number;
+}
+const rise = (g: Growth, a?: Ability): number => (a ? g.now[a] - g.was[a] : 0);
+/** Creatures this weak have a Proficiency Bonus of 2, so the rest of the bonus names the ability. "If it's unclear whether a melee attack in the stat block uses Strength or Dexterity, the attack can use either." */
+export function attackAbility (hit: number, codes: string, g: Growth): Ability | undefined {
+	const from: Ability[] = /s/.test(codes) ? ["int", "wis", "cha"] : /m/.test(codes) ? ["str", "dex"] : ["dex", "str"];
+	return from.filter(a => g.was[a] === hit - 2).sort((x, y) => rise(g, y) - rise(g, x))[0];
+}
+const flatOf = (d: string): number => Number((/([-+])\s*(\d+)$/.exec(d)?.slice(1).join("")) ?? 0);
+/** A stat block's sentence with today's numbers. `unsure` is called for a DC that may or may not rely on a raised ability. */
+export function grown (s: string, g: Growth, unsure?: () => void): string {
+	let use: Ability | undefined, codes = "s", first = false;
+	return s.replace(/\{@atkr? ([^}]+)\}|\{@hit ([-+]?\d+)\}|(\d+) \(\{@damage ([^}]+)\}\)|\{@dc (\d+)\}/g, (all, atk, hit, avg, dmg, dc) => {
+		if (atk) { codes = atk; return all; }
+		if (hit) { use = attackAbility(Number(hit), codes, g); first = true; return `{@hit ${Number(hit) + g.up + g.hit + rise(g, use)}}`; }
+		if (avg) {
+			const flat = flatOf(dmg), by = rise(g, use), mine = use && flat === g.was[use] && (flat || first);
+			first = false;
+			if (!mine || !by) return all;
+			const now = flat + by;
+			return `${Number(avg) + by} ({@damage ${dmg.replace(/\s*[-+]\s*\d+$/, "")}${now ? ` ${now < 0 ? "-" : "+"} ${Math.abs(now)}` : ""}})`;
+		}
+		const fit = ABILITIES.filter(a => g.was[a] === Number(dc) - 10), raised = fit.filter(a => rise(g, a));
+		if (raised.length && fit.length > 1) unsure?.();
+		return `{@dc ${Number(dc) + g.up + (raised.length && fit.length === 1 ? rise(g, raised[0]) : 0)}}`;
+	});
+}
+
+/** The attacks in a stat block, taken apart into the lines an attack table has. */
+export function ownAttacks (e: Ent, g: Growth, src: Src): Attack[] {
+	const out: Attack[] = [];
+	const flat = (l: any[]): any[] => l.flatMap(a => [a, ...flat((a.entries ?? []).flatMap((x: any) => (x?.items ?? []).filter((i: any) => i?.name)))]);
+	for (const a of flat([...(e.action ?? []), ...(e.bonus ?? [])])) {
+		const text = (a.entries ?? [a.entry]).filter((x: any) => typeof x === "string").join(" ");
+		const m = /\{@atkr? ([^}]+)\} *\{@hit ([-+]?\d+)\}(.*?)\{@h\}(.*)$/.exec(text);
+		if (!m) continue;
+		const [, codes, printed, where, after] = m, name = plain(a.name).replace(/ \(.*\)$/, ""), hit = Number(printed), use = attackAbility(hit, codes, g);
+		const grow = (base: number, more: Part[] = []): Num => sum([{label: "Stat block", value: base, src}, ...more, ...(rise(g, use) ? [{label: `${ABILITY_NAME[use!]} raised`, value: rise(g, use)}] : [])]);
+		const damage: Attack["damage"] = [];
+		let rest = after;
+		for (let n = 0; ; n++) {
+			const d = /^(?:, or |,? plus |,? and )?(\d+)(?: \(\{@(?:damage|dice) ([^}]+)\}\))? (?:magical )?(\{@\w+ [^}]+\}|\w+) damage(?:,? if used with two hands(?: to make a melee attack)?)?/i.exec(rest);
+			if (!d) break;
+			const flat = d[2] ? flatOf(d[2]) : Number(d[1]), dice = d[2]?.replace(/\s*[-+]\s*\d+$/, "") ?? "", mine = use && dice && flat === g.was[use] && (flat || !n);
+			damage.push({label: /two hands/.test(d[0]) ? "Two-handed" : n ? "Also" : "Hit", dice, bonus: mine ? grow(flat) : num(flat, "Stat block", src), type: cap(plain(d[3]))});
+			rest = rest.slice(d[0].length);
+		}
+		const left = plain(grown(rest, g)).replace(/^[.,;]?\s*(?:and )?/, ""), reach = /reach (\d+)/.exec(where)?.[1], range = /ranged? (\d+(?:\/\d+)?)/.exec(where)?.[1];
+		out.push({
+			id: `own:${name.toLowerCase()}`, name, kind: reach && range ? "both" : range ? "ranged" : "melee", reach: reach ? Number(reach) : undefined, range, properties: [], trained: true, damage,
+			hit: grow(hit, [...(g.up ? [{label: "Proficiency Bonus gained", value: g.up}] : []), ...(g.hit ? [{label: "Attacker", value: g.hit}] : [])]),
+			notes: left ? [{on: "attack", text: left[0].toUpperCase() + left.slice(1), from: {...src, label: name}}] : [],
+		});
+	}
+	return out;
 }
 
 // ---------------------------------------------------------------- reading a stat block
@@ -173,15 +239,20 @@ export interface Overlay {
 	shape?: {edition: "2014" | "2024"; sheet: Pick<Sheet, "abilities" | "saves" | "skills" | "hp" | "pb">; ac?: Num};
 	/** The Ranger's Companion adds the hero's Proficiency Bonus to nearly everything. */
 	trained?: {pb: number; hp: number};
+	/** A sidekick's own stat block, with what its levels changed. */
+	self?: {growth: Growth; sheet: Pick<Sheet, "abilities" | "saves" | "skills" | "hp" | "ac" | "hitDice" | "passivePerception">};
 	/** The Dungeon Master's changes to its numbers. */
 	dm?: Record<string, number>;
+	bonus?: PetBonus[];
 }
 
 export function statBlock (e: Ent, m: Master | null, db: Db, over: Overlay = {}): StatBlock {
-	const text = (v: any): any => (m ? mapStrings(clone(v), s => fillIn(s, m)) : clone(v));
+	const {shape, trained, self} = over;
+	let unsure = false;
+	const text = (v: any): any => (self ? mapStrings(clone(v), s => grown(s, self.growth, () => { unsure = true; })) : m ? mapStrings(clone(v), s => fillIn(s, m)) : clone(v));
 	const changes: string[] = [];
-	const {shape, trained} = over;
 
+	let acFrom: string | undefined;
 	const acs = (e.ac ?? []).filter((a: any) => a.special !== "");
 	const acWords = acs.map((a: any) => (typeof a === "number" ? String(a) : a.special ? plain(a.special) : `${a.ac}${a.from ? ` (${a.from.map(plain).join(", ")})` : ""}${a.condition ? ` ${plain(a.condition)}` : ""}`)).join(", ").replace(/, (\d+ with )/g, "; $1");
 	const first = acs[0];
@@ -198,6 +269,28 @@ export function statBlock (e: Ent, m: Master | null, db: Db, over: Overlay = {})
 	if (trained && e.hp?.average != null) hp = sum(trained.hp > e.hp.average ? [{label: "Four times your Ranger level", value: trained.hp}] : [{label: "Stat block", value: e.hp.average}]);
 	if (shape?.edition === "2024") hp = shape.sheet.hp;
 
+	if (self) { ac = self.sheet.ac; hp = self.sheet.hp; }
+	const mine = (over.bonus ?? []).filter(p => !p.kinds || p.kinds.includes(kindOf(e)));
+	const grow = (n: Num | string, parts: Part[]): Num | string => {
+		if (!parts.length) return n;
+		const flat = typeof n === "string" ? /^\d+/.exec(n)?.[0] : undefined;
+		return typeof n === "string" && !flat ? n : sum([...(typeof n === "string" ? [{label: "Stat block", value: Number(flat)}] : n.parts), ...parts]);
+	};
+	if (typeof ac === "string" && mine.some(p => p.ac)) acFrom = ac.replace(/^\d+\s*/, "") || undefined;
+	ac = grow(ac, mine.filter(p => p.ac).map(p => ({label: p.from.label, value: p.ac!, src: p.from})));
+	const diceCount = howMany ?? Number(/^(\d+)d/.exec(roll)?.[1] ?? 0);
+	hp = grow(hp, mine.flatMap(p => { const v = (p.hp ?? 0) + (p.perDie ?? 0) * diceCount; return v ? [{label: p.from.label, value: v, src: p.from}] : []; }));
+	const faster = mine.reduce((x, p) => x + (p.speed ?? 0), 0), wings = mine.find(p => p.fly)?.fly;
+	if (faster || wings) {
+		const s: Record<string, any> = typeof e.speed === "number" ? {walk: e.speed} : clone(e.speed ?? {});
+		if (wings) s.fly ??= wings === "walk" ? s.walk : wings;
+		for (const k of ["walk", "burrow", "climb", "fly", "swim"]) { if (typeof s[k] === "number") s[k] += faster; else if (typeof s[k]?.number === "number") s[k].number += faster; }
+		e = {...e, speed: s};
+	}
+	const grownTo = mine.findLast(p => p.size)?.size;
+	if (grownTo) e = {...e, size: [grownTo]};
+	for (const p of mine) if (p.note) changes.push(`${p.from.label}: ${p.note}`);
+
 	const given = (list: Record<string, any> | undefined, k: string): number | undefined => {
 		const v = list?.[k];
 		if (v == null) return undefined;
@@ -212,6 +305,7 @@ export function statBlock (e: Ent, m: Master | null, db: Db, over: Overlay = {})
 		if (trained && save != null) save += trained.pb;
 		const hero = shape?.sheet.saves.find(s => s.ability === a);
 		if (hero?.trained) { const v = mod + shape!.sheet.pb.value; if (save == null || v > save) { save = v; mine = true; } }
+		if (self) { const s = self.sheet.saves.find(x => x.ability === a)!; return {a, score: self.sheet.abilities[a].score.value, mod: self.sheet.abilities[a].mod, save: s.num.value, own: !!s.trained}; }
 		return {a, score, mod, save: save ?? mod, own: save != null || mine};
 	});
 	const modOfA = (a: Ability): number => scores.find(s => s.a === a)!.mod;
@@ -227,12 +321,14 @@ export function statBlock (e: Ent, m: Master | null, db: Db, over: Overlay = {})
 		const v = modOfA(SKILLS[s.name.toLowerCase()]) + shape.sheet.pb.value * (s.expert ? 2 : 1), had = given(e.skill, s.name.toLowerCase());
 		if (had == null || v > had) skills.set(s.name, signed(v));
 	}
+	if (self) { skills.clear(); for (const s of self.sheet.skills) if (s.trained) skills.set(s.name, signed(s.num.value)); }
 	let passive = typeof e.passive === "string" && m ? 10 + m.pb * 2 : e.passive;
 	if (shape && passive != null) { const p = skills.get("Perception"); passive = Math.max(passive, 10 + (p ? Number(p.replace("−", "-")) : modOfA("wis"))); }
 
 	// On the sheet both numbers can be tapped, and changed by the Dungeon Master
-	let acNote: string | undefined;
-	if (over.dm) {
+	let acNote: string | undefined = acFrom;
+	if (self) passive = self.sheet.passivePerception.value;
+	else if (over.dm) {
 		const tap = (n: Num | string, id: string): Num | string => {
 			const flat = typeof n === "string" ? /^\d+/.exec(n)?.[0] : undefined;
 			if (typeof n === "string" && !flat) return n;
@@ -271,7 +367,8 @@ export function statBlock (e: Ent, m: Master | null, db: Db, over: Overlay = {})
 			: "Your own Intelligence, Wisdom, Charisma and proficiencies are already counted in. The Hit Points are the beast's.");
 	}
 	if (trained) changes.push(`Your Proficiency Bonus (${signed(trained.pb)}) is already in its Armor Class, skills and saving throws. Add it to its attack and damage rolls too.`);
-	return {line: [`${sizeOf(e)}${e.sizeNote ? ` ${plain(e.sizeNote)}` : ""} ${typeOf(e)}`, alignment(e)].filter(Boolean).join(", "), ac, acNote, hp, dice: shape?.edition === "2024" ? "" : diceText, speed: speedOf(e), scores, facts, parts, changes};
+	if (self) changes.push(`Everything its levels brought is already counted in.${unsure ? " Only its save DCs need a look: add 1 to any that relies on an ability you raised." : ""}`);
+	return {line: [`${sizeOf(e)}${e.sizeNote ? ` ${plain(e.sizeNote)}` : ""} ${typeOf(e)}`, alignment(e)].filter(Boolean).join(", "), ac, acNote, hp, dice: self ? self.sheet.hitDice.map(h => `${h.count}d${h.faces}`).join(" + ") : shape?.edition === "2024" ? "" : diceText, speed: speedOf(e), scores, facts, parts, changes};
 }
 
 /** One line for lists: "Medium Beast, CR 1/4, flies". */

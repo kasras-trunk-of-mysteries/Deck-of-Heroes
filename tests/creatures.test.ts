@@ -1,6 +1,6 @@
 // Companions, familiars, animal shapes and sidekicks, with numbers worked out by hand from the book's text.
 import {beforeAll, describe, expect, it} from "vitest";
-import {creaturesIn, derive, masterOf, newCharacter, ONLY_NAMED, plain, statBlock, type Character, type Db, type Sheet} from "../engine/index.ts";
+import {companionBlock, creaturesIn, derive, masterOf, newCharacter, ONLY_NAMED, plain, statBlock, type Character, type Db, type Sheet} from "../engine/index.ts";
 import {getDb} from "../tools/read-node.ts";
 
 let db: Db;
@@ -47,6 +47,27 @@ describe("stat blocks with the hero's numbers", () => {
 		const b = block(s, "beast");
 		expect([value(b.ac), value(b.hp)]).toEqual([16, 20]);
 		expect(b.facts.find(f => f[0] === "Skills")![1]).toContain("Perception +6");
+	});
+});
+
+describe("Tasha's optional subclass features", () => {
+	const picks = {"ranger|phb:subclass": ["beast master|ranger|phb|phb"]}, id = "ranger|phb:beast master|ranger|phb|phb:L3:instead";
+	it("replace the old feature only when chosen", () => {
+		const names = (p = {}) => derive(hero("2014", "ranger|phb", 5, {picks: {...picks, ...p}}), db).features.map(f => f.name);
+		expect(names()).toContain("Ranger's Companion");
+		expect(names()).not.toContain("Primal Companion");
+		const taken = names({[id]: ["primal companion|ranger|phb|beast master|phb|3|tce"]});
+		expect(taken).toContain("Primal Companion");
+		expect(taken).not.toContain("Ranger's Companion");
+	});
+	it("never come on top of what they replace, for any subclass", () => {
+		const bad: string[] = [];
+		for (const s of db.all("subclass")) {
+			const cls = `${s.className}|${s.classSource}`.toLowerCase();
+			const f = derive(hero("2014", cls, 20, {table: {mixed: true}, picks: {[`${cls}:subclass`]: [s._uid]}}), db).features.map(x => x.name);
+			for (const [a, z] of [["Blessed Strikes", "Divine Strike"], ["Blessed Strikes", "Potent Spellcasting"], ["Primal Companion", "Ranger's Companion"]]) if (f.includes(a) && f.includes(z)) bad.push(`${s._uid}: ${a}`);
+		}
+		expect(bad).toEqual([]);
 	});
 });
 
@@ -112,6 +133,29 @@ describe("sidekicks", () => {
 		expect(s.skills.find(k => k.name === "Stealth")!.num.value).toBe(5);
 		expect(s.critOn.value).toBe(19);
 		expect(s.choices.some(c => c.id === "warrior sidekick|tce:L4:ability score improvement")).toBe(true);
+	});
+	it("keeps its own attacks and raises them", () => {
+		// Wolf: Bite +4, 2d4 + 2, DC 11. Level 5: one more Proficiency Bonus. Attacker: +2. Dexterity 15 raised to 17: +1 to hit and damage
+		const s = side("warrior", 5, "wolf|mm", {"warrior sidekick|tce:L1:martial role:role": ["attacker"], "warrior sidekick|tce:L4:ability score improvement": ["scores"], "warrior sidekick|tce:L4:ability score improvement:ability": ["dex", "dex"]});
+		const bite = s.attacks[0];
+		expect(bite.name).toBe("Bite");
+		expect(bite.hit.value).toBe(4 + 1 + 2 + 1);
+		expect([bite.damage[0].dice, bite.damage[0].bonus.value, bite.damage[0].type]).toEqual(["2d4", s.abilities.dex.mod, "Piercing"]);
+		expect(bite.notes[0].text).toContain("DC 12 Strength saving throw");
+		expect(s.abilities.dex.mod).toBe(3);
+	});
+	it("can read every attack of every possible sidekick", () => {
+		const bad: string[] = [];
+		const options = derive(hero("2014", "warrior sidekick|tce", 1, {table: {mixed: true}}), db).choices[0].options;
+		expect(options.length).toBeGreaterThan(600);
+		for (const o of options) {
+			const s = derive({...hero("2014", "warrior sidekick|tce", 1, {table: {mixed: true}}), picks: {"warrior sidekick|tce:creature": [o.id]}}, db), e = db.need("creature", o.id);
+			const printed = (e.action ?? []).filter((a: any) => /@atk.*@hit.*\{@h\}/.test(JSON.stringify(a.entries))).length;
+			const read = s.attacks.filter(a => a.id.startsWith("own:"));
+			if (read.length < printed || read.some(a => !Number.isFinite(a.hit.value) || a.damage.some(d => !Number.isFinite(d.bonus.value)))) bad.push(`${o.id} ${read.length}/${printed}`);
+			if (s.hp.value !== e.hp.average || s.ac.value < 5) bad.push(`${o.id} HP ${s.hp.value}, AC ${s.ac.value}`);
+		}
+		expect(bad).toEqual([]);
 	});
 	it("gives weapons only to creatures that can use them", () => {
 		expect(side("warrior", 1, "wolf|mm").weapons).toEqual([]);
@@ -179,5 +223,39 @@ describe("nothing left out", () => {
 			for (const m of t.matchAll(/summon\w+Level|hitYour\w+|dcYour\w+|\bPB\b|NaN|undefined/g)) left.push(`${e._uid}: ${m[0]} in ${t.slice(Math.max(0, m.index - 60), m.index + 40)}`);
 		}
 		expect(left).toEqual([]);
+	});
+});
+
+describe("what the hero's features add to a companion", () => {
+	const lv = (cls: string, n: number) => Array.from({length: n}, () => ({cls}));
+	const scores = {str: 10, dex: 14, con: 14, int: 16, wis: 14, cha: 10};
+	const block = (edition: "2014" | "2024", more: object, find: (c: any) => boolean, form?: string) => {
+		const char = {...newCharacter(edition, "t", "Test"), abilities: {method: "array", scores}, table: {mixed: true}, ...more} as any;
+		const s = derive(char, db), c = s.companions.find(find)!;
+		return companionBlock(db, char, s, c, form ?? c.forms[0]);
+	};
+	const n = (x: any): number => (typeof x === "string" ? parseInt(x) : x.value);
+	it("Armor Class, Hit Points and speeds", () => {
+		// Steel Defender: AC 15, +2 at level 15
+		const def = (l: number) => block("2014", {levels: lv("artificer|tce", l), picks: {"artificer|tce:subclass": ["battle smith|artificer|tce|tce"]}}, c => /^steel defender/.test(c.id));
+		expect([n(def(14).ac), n(def(15).ac)]).toEqual([15, 17]);
+		// The drake flies as fast as it walks from level 7, and is Large at 15
+		const drake = (l: number) => block("2014", {levels: lv("ranger|phb", l), picks: {"ranger|phb:subclass": ["drakewarden|ranger|phb|ftd"]}}, c => /^drake companion/.test(c.id));
+		expect(drake(6).speed).toBe("40 ft.");
+		expect(drake(7).speed).toBe("40 ft., Fly 40 ft.");
+		expect([drake(6).line, drake(7).line, drake(15).line].map(l => l.split(" ")[0])).toEqual(["Small", "Medium", "Large"]);
+		expect(drake(15).changes.join()).toContain("extra 2d6");
+		// Undead Thralls: a skeleton has 13 Hit Points, and a level 6 Necromancer adds 6
+		const bones = block("2014", {levels: lv("wizard|phb", 6), picks: {"wizard|phb:subclass": ["necromancy|wizard|phb|phb"], "wizard|phb:spells": ["animate dead|phb"], "wizard|phb:spellbook": ["animate dead|phb"]}, extras: ["feat:magic initiate|phb"]}, c => c.id === "spell:animate dead|phb", "skeleton|mm");
+		expect(n(bones.hp)).toBe(19);
+		// Familiar Friend: twice the character level
+		const cat = block("2024", {levels: lv("wizard|xphb", 5), extras: ["feat:familiar friend|au"], picks: {"familiar:form": ["cat|xmm"]}}, c => c.group === "familiar", "cat|xmm");
+		expect(n(cat.hp)).toBe(Number(db.need("creature", "cat|xmm").hp.average) + 10);
+	});
+	it("a draconic familiar is always a pseudodragon", () => {
+		const char = {...newCharacter("2014", "t", "Test"), abilities: {method: "array", scores}, levels: lv("fighter|phb", 3), extras: ["reward:draconic familiar|ftd"], table: {mixed: true}} as any;
+		const s = derive(char, db);
+		expect(s.companions.find(c => c.group === "familiar")?.forms).toEqual(["pseudodragon|mm"]);
+		expect(s.choices.some(c => c.id === "familiar:form")).toBe(false);
 	});
 });

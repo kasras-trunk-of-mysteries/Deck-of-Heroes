@@ -2,6 +2,7 @@
 import {ABILITY_NAME, num, sum, type Ability, type Option} from "../model.ts";
 import type {Build, Owner, Rule} from "../derive/build.ts";
 import {plain} from "../text.ts";
+import {strengthen} from "./pets.ts";
 import {cls, column, least1, level, levelPart, plus, sub} from "./kit.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest";
@@ -39,12 +40,20 @@ function plans (b: Build, o: Owner): void {
 		}
 		return v;
 	});
-	b.pick({id: `${o.id}:plans`, kind: "option", title: "Magic item plans", ask: `Choose ${n} plans you know. You make the items themselves after a Long Rest.`, count: n, options: [...out.values()].sort((x, y) => x.label.localeCompare(y.label)), owner: o, swap: {count: 1, when: "level", quote: "Whenever you gain an Artificer level, you can replace one of the plans you know with a new plan for which you qualify."}});
+	const swap = {count: 1, when: "level" as const, quote: "Whenever you gain an Artificer level, you can replace one of the plans you know with a new plan for which you qualify."};
+	// "You learn an additional plan [...] and it must be in the Armor category."
+	const armor = [...out.values()].filter(x => /^(?:LA|MA|HA|S)(?:\||$)/.test(b.db.need("item", x.id).type ?? "")).sort((x, y) => x.label.localeCompare(y.label));
+	b.defer(46, () => { if (b.features.some(f => f.uid.startsWith("improved armorer|artificer|efa|"))) b.pick({id: `${o.id}:armor plan`, kind: "option", title: "Improved Armorer: Armor plan", ask: "Choose one more plan. It must be a kind of armor or a shield.", count: 1, options: armor.map(x => ({...x, blocked: x.blocked ?? (b.char.picks[`${o.id}:plans`]?.includes(x.id) ? "You already know this plan" : undefined)})), owner: o, swap}); });
+	b.pick({id: `${o.id}:plans`, kind: "option", title: "Magic item plans", ask: `Choose ${n} plans you know. You make the items themselves after a Long Rest.`, count: n, options: [...out.values()].sort((x, y) => x.label.localeCompare(y.label)), owner: o, swap});
 }
 
 export const ODD: Rule[] = [
 	cls("artificer|efa", 2, "replicate magic item", ["When you gain this feature, choose four plans to learn from the Magic Item Plans (Artificer Level 2+) table", "Whenever you gain an Artificer level, you can replace one of the plans you know with a new plan for which you qualify.", "You learn another plan of your choice when you reach certain Artificer levels, as shown in the Plans Known column of the Artificer Features table.", "you choose it from any Magic Item Plans table for which you qualify; your qualification is based on your Artificer level.", "When you reach certain Artificer levels specified in the Magic Items column of the Artificer Features table, the number of magic items you can create at the end of a Long Rest increases.", "Each item you create must be based on a different plan you know.", "Each item is based on one of the plans you know for this feature."], {
-		gain: plans, finish: (b, o) => b.show(o, {label: "Magic items at once", num: column(b, o, "Magic Items")}),
+		gain: plans, finish: (b, o) => {
+			b.show(o, {label: "Magic items at once", num: column(b, o, "Magic Items")});
+			const more = b.features.find(f => f.uid.startsWith("improved armorer|artificer|efa|"));
+			if (more) b.show(o, {label: "And one more, which must be armor", num: num(1, "Improved Armorer")});
+		},
 	}),
 	cls("artificer|tce", 2, "infuse item", ["the maximum number of objects appears in the Infused Items column of the Artificer table."], {finish: (b, o) => b.show(o, {label: "Infused items at once", num: column(b, o, "Infused Items")})}),
 	cls("artificer|tce", 1, "magical tinkering", ["The maximum number of objects you can affect with this feature at one time is equal to your Intelligence modifier (minimum of one object)."], {finish: (b, o) => b.show(o, {label: "Objects at once", num: least1(b, "int")})}),
@@ -52,8 +61,8 @@ export const ODD: Rule[] = [
 		gain: b => { b.creatureNow = "Undead"; }, uses: b => [{max: num(Math.max(1, 1 + b.mod("cha")), "1 plus Charisma modifier"), back: LONG, die: "d8"}], finish: (b, o) => b.show(o, {label: "Most dice at once", num: least1(b, "cha")}),
 	}),
 	cls("ranger|xphb", 6, "pet specialization", ["you gain one of the following benefits, depending on the beast's pet family and its specialization"], {choose: {}}, "wow"),
-	{kind: "classFeature", uid: "pet specialization|ranger|xphb|6|wow#tenacity", quotes: ["Your Hit Point maximum increases by 6.", "Whenever you gain a Ranger level, your Hit Point maximum increases by an additional 1 Hit Point."], finish: (b, o) => { b.hp.push({label: "Tenacity: 1 × Ranger level", value: level(b, o), src: o.src}); }},
-	{kind: "classFeature", uid: "pet specialization|ranger|xphb|6|wow#cunning", quotes: ["Your Speed and all of your primal beast's speeds increase by 10 feet."], gain: (b, o) => b.moreSpeed(10, o.src)},
+	{kind: "classFeature", uid: "pet specialization|ranger|xphb|6|wow#tenacity", quotes: ["Your Hit Point maximum increases by 6.", "Whenever you gain a Ranger level, your Hit Point maximum increases by an additional 1 Hit Point.", "Your primal beast's Hit Point maximum also increases by your Ranger level."], gain: (b, o) => strengthen(b, o, {who: c => c.id === "primal", hp: level(b, o)}), finish: (b, o) => { b.hp.push({label: "Tenacity: 1 × Ranger level", value: level(b, o), src: o.src}); }},
+	{kind: "classFeature", uid: "pet specialization|ranger|xphb|6|wow#cunning", quotes: ["Your Speed and all of your primal beast's speeds increase by 10 feet."], gain: (b, o) => { b.moreSpeed(10, o.src); strengthen(b, o, {who: c => c.id === "primal", speed: 10}); }},
 
 	cls(M, 1, "psionics", ["At 1st level, you know one psionic talent of your choice.", "At 1st level, you know one psionic discipline of your choice.", "In addition, whenever you gain a level in this class, you can replace one discipline you know with a different one of your choice.", "The Talents Known column of the Mystic table shows the total number of talents you know at each level; when that number goes up for you, choose a new talent.", "The Disciplines Known column of the Mystic table shows the total number of disciplines you know at each level; when that number goes up for you, choose a new discipline.", "The number shown for your level is your psi point maximum.", "Your psi point total returns to its maximum when you finish a long rest.", "Intelligence is your psionic ability for your psionic disciplines."], {
 		gain: (b, o) => {

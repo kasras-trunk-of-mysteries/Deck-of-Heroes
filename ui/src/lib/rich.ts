@@ -26,7 +26,7 @@ export function pieces (s: string, db: Db): Piece[] {
 		const tag = gap < 0 ? inner : inner.slice(0, gap), body = gap < 0 ? "" : inner.slice(gap + 1);
 		from = end + 1;
 		if (EM[tag]) { out.push({em: EM[tag], kids: pieces(body, db)}); continue; }
-		const text = plain(tagText(tag, body));
+		const said = tagText(tag, body), text = plain(said) + (/\s$/.test(said) ? " " : "");
 		const kind = KIND[tag];
 		const uid = kind && find(db, kind, body);
 		out.push(kind && uid ? {text, kind, uid} : {text});

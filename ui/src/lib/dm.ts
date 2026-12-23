@@ -16,7 +16,7 @@ export function labelOf (s: Sheet, id: string): string {
 		case "hit": case "damage": return `${s.attacks.find(a => a.id === what)?.name ?? "An old attack"}: ${kind === "hit" ? "to hit" : "damage"}`;
 		case "ac": return `${cap(what.split("|")[0])}: Armor Class`;
 		case "hp": return `${cap(what.split("|")[0])}: Hit Points`;
-		case "dc": case "attack": return `${s.casters.find(c => c.id === what)?.name ?? ""} ${kind === "dc" ? "spell save DC" : "spell attack"}`.trim();
+		case "dc": case "attack": return `${s.casters.find(c => c.id === what)?.name ?? ABILITY_NAME[what as Ability] ?? ""} ${kind === "dc" ? "spell save DC" : "spell attack"}`.trim();
 		case "uses": return s.resources.find(r => r.id === what)?.name ?? "An old limited use";
 		case "slot": return `Level ${rest.at(-1)} ${rest.length > 1 ? "Pact Magic " : "spell "}slots`;
 		case "number": { const f = s.features.find(x => what.startsWith(`${x.uid}:`)); return f ? `${f.name}: ${what.slice(f.uid.length + 1)}` : "An old feature"; }

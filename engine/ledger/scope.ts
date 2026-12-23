@@ -5,7 +5,7 @@ import type {Rule} from "../derive/build.ts";
 import {plain, sentences, textBits} from "../text.ts";
 
 /** Every entry that carries rules for building a hero. Spells and gear are listed separately, since they are only shown, priced or carried. */
-export const RULE_KINDS = ["class", "subclass", "classFeature", "subclassFeature", "species", "background", "feat", "optionalfeature", "psionic"] as const;
+export const RULE_KINDS = ["class", "subclass", "classFeature", "subclassFeature", "species", "background", "feat", "optionalfeature", "psionic", "charoption", "reward"] as const;
 export const inScope = (db: Db): Ent[] => RULE_KINDS.flatMap(k => db.all(k));
 
 /** Fields the engine applies by itself. */
@@ -24,7 +24,7 @@ export const NO_RULE = new Set([
 	// How often prepared spells change is a quoted swap rule; which dice a power spends is in its text
 	"preparedSpellsChange", "consumes",
 	// Said in the entry's own text, which the sheet shows
-	"isSidekick",
+	"isSidekick", "seeAlsoFacility", "rarity", "optionType",
 ]);
 
 /** Words that hint at something lasting. Kept wide on purpose: a sentence too many costs a second look, one too few would hide a rule. */

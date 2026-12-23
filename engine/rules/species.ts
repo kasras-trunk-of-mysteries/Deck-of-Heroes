@@ -11,7 +11,7 @@ const enhance = (b: Build, o: Owner) => {
 	const all = (o.ent.entries as any[]).filter(e => e?.name || e?.items).flatMap(e => (e.items ? e.items : [e]));
 	const named = (list: string[]) => list.map(n => ({id: n.toLowerCase(), label: n, kind: "species" as const, uid: o.src.uid, part: n}));
 	const early = ["Manta Glide", "Nimble Climber", "Underwater Adaptation"], late = ["Grappling Appendage", "Carapace", "Acid Spit"];
-	const got = b.pick({id: `${o.id}:first`, kind: "option", title: "Animal Enhancement", ask: "Choose how your body was altered.", count: 1, options: named(early), owner: o});
+	const got = [...b.pick({id: `${o.id}:first`, kind: "option", title: "Animal Enhancement", ask: "Choose how your body was altered.", count: 1, options: named(early), owner: o})];
 	if (b.level >= 5) got.push(...b.pick({id: `${o.id}:second`, kind: "option", title: "Second Animal Enhancement", ask: "Choose a second alteration.", count: 1, options: named([...early.filter(n => !got.includes(n.toLowerCase())), ...late]), owner: o}));
 	if (got.includes("nimble climber")) b.moveAs("Climb", 1, o.src);
 	if (got.includes("underwater adaptation")) b.moveAs("Swim", 1, o.src);
@@ -23,6 +23,11 @@ const enhance = (b: Build, o: Owner) => {
 
 const CLAWS = "You gain a natural attack that deals 1d6 necrotic damage and restores the same number of hit points to you.";
 export const SPECIES: Rule[] = [
+	trait("tauren; taunka lineage|wow", ["Your shaggy hide gives you a +1 bonus to Armor Class and Resistance to Cold damage."], {gain: (b, o) => { b.acBonus.push({value: 1, src: o.src, when: () => true}); b.addResist("Cold", o.src); }}),
+	trait("worgen|wow#darkflight", ["Your Speed increases by 10 feet.", "You have Resistance to Necrotic damage."], {
+		gain: (b, o) => b.addResist("Necrotic", o.src, "in your bestial form"),
+		finish: (b, o) => b.show(o, plus("Speed in your bestial form", {label: "Increased Speed", value: 10, src: o.src})),
+	}),
 	...["dragonborn|phb", "dragonborn (ravenite)|egw", "dragonborn (draconblood)|egw"].map(u => trait(`${u}#breath weapon`, ["A creature takes 2d6 damage on a failed save, and half as much damage on a successful one.", "The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level."], {
 		finish: (b, o) => b.show(o, {label: "Damage", unit: "d6", num: num(b.level >= 16 ? 5 : b.level >= 11 ? 4 : b.level >= 6 ? 3 : 2, `Character level ${b.level}`)}),
 	})),

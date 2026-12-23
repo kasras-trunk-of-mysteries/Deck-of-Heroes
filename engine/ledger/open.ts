@@ -4,9 +4,10 @@ import type {Ent} from "../loader/copy.ts";
 import type {Rule} from "../derive/build.ts";
 import {readable} from "../derive/readers.ts";
 import {readsNumber} from "../derive/autonumbers.ts";
-import {said, type Said} from "../text.ts";
+import {fingerprint, said, type Said} from "../text.ts";
 import {fieldSentence} from "./covered.ts";
 import {IN_PLAY} from "./inplay.ts";
+import {READ} from "./read.ts";
 import {soundsPermanent} from "./scope.ts";
 import type {Db} from "../loader/load.ts";
 
@@ -57,6 +58,9 @@ const EXPLAINS = [
 	/doesn't count against (?:the|your) number of/, /\bdon't count against the number of/,
 ];
 
+/** How read.ts names a sentence. */
+export const readKey = (sentence: string): string => fingerprint(sentence as unknown as Ent).slice(0, 10);
+
 export class Ledger {
 	private quotes = new Map<string, string[]>();
 	private twins = new Map<string, string[]>();
@@ -64,6 +68,8 @@ export class Ledger {
 	private seen = new WeakMap<object, Map<string, string[]>>();
 	/** Notes in inplay.ts that matched something, so the audit can find stale ones. */
 	used = new Set<string>();
+	/** The sentences only read.ts settles. */
+	known = new Set<string>();
 
 	constructor (rules: Iterable<Rule>) {
 		for (const r of rules) {
@@ -94,6 +100,8 @@ export class Ledger {
 		if (EXPLAINS.some(r => r.test(s.text))) return "explains";
 		if (NO_NUMBER.some(r => r.test(t)) && !/\b(?:you|You) (?:also )?(?:gain|have) (?:proficiency|resistance|immunity|expertise|an? (?:\w+ )?speed)\b/i.test(t)) return "no number";
 		if (!FOR_GOOD.test(t) && (MOMENT.some(r => r.test(s.text)) || MOMENT.slice(5).some(r => r.test(s.intro)) || s.passing && !/^You (?:gain|have|learn|know) (?:proficiency|training|expertise)/i.test(s.text))) return "in play";
+		const key = readKey(t);
+		if (READ.has(key)) { this.known.add(key); return "read"; }
 		return null;
 	}
 	open (e: Ent, entries: any, b: {db: Db; coreSource: string}): string[] {

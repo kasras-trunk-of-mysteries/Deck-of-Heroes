@@ -1,12 +1,13 @@
 // The rules ledger audit, over every class, subclass, feature, species, background, feat and option in the data.
 // Fails when a quote isn't in the book, a rule does nothing, a field isn't handled, an entry changed since it was read,
-// or more sentences are open than the ledger admits to. Open sentences are shown to the player on the sheet, in the book's words.
+// or a sentence that sounds lasting is neither carried out nor marked as read. Such a sentence would be shown on the sheet, in the book's words.
 // node tools/audit.ts            check
 // node tools/audit.ts --list     also print the open sentences
-// node tools/audit.ts --accept   record the current text and the number of open sentences as reviewed
+// node tools/audit.ts --accept   record the current text as reviewed and the open sentences as read. Only after reading every one of them.
 import fs from "node:fs";
 import path from "node:path";
-import {fingerprint, openSentences, RULES} from "../engine/index.ts";
+import {fingerprint, ledger, openSentences, RULES} from "../engine/index.ts";
+import {readKey} from "../engine/ledger/open.ts";
 import {allText, APPLIED, inScope, NO_RULE, statusOf} from "../engine/ledger/scope.ts";
 import {packageProblems} from "../engine/ledger/packages.ts";
 import type {Rule} from "../engine/derive/build.ts";
@@ -14,11 +15,12 @@ import {getDb, readJson} from "./read-node.ts";
 
 const LEDGER = path.resolve(import.meta.dirname, "../engine/ledger/reviewed.json");
 const args = new Set(process.argv.slice(2));
-interface Seen { open: number; entries: Record<string, [string, string]> }
+const READ_FILE = path.resolve(import.meta.dirname, "../engine/ledger/read.ts");
+interface Seen { entries: Record<string, [string, string]> }
 
-export async function audit (): Promise<{problems: string[]; open: string[]; counts: Record<string, number>; total: number; entries: Seen["entries"]}> {
+export async function audit (): Promise<{problems: string[]; open: string[]; read: string[]; counts: Record<string, number>; total: number; entries: Seen["entries"]}> {
 	const db = await getDb();
-	const problems: string[] = [], open: string[] = [];
+	const problems: string[] = [], open: string[] = [], read = new Set<string>();
 	const counts: Record<string, number> = {};
 	const byKey = new Map<string, Rule[]>();
 	const books = new Map<string, string>();
@@ -58,17 +60,17 @@ export async function audit (): Promise<{problems: string[]; open: string[]; cou
 		if ((e._kind === "background" || e._kind === "class") && e.startingEquipment && e.edition === "one") problems.push(...packageProblems(db, e, byKey.get(key)?.find(r => r.gear)));
 		if (e._versionBase) continue;
 		const edition = e.edition === "classic" || e.classSource === "PHB" || e.source === "PHB" ? "phb" : "xphb";
-		for (const s of openSentences(e, e.entries, {db, coreSource: edition})) open.push(`${key}: ${s}`);
+		for (const s of openSentences(e, e.entries, {db, coreSource: edition})) { open.push(`${key}: ${s}`); read.add(readKey(s)); }
 	}
 
 	// 3. Nothing changed since it was last read, and no new sentence is open
-	const seen: Seen = fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, "utf8")) : {open: 0, entries: {}};
+	const seen: Seen = fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, "utf8")) : {entries: {}};
 	if (!args.has("--accept")) {
-		if (open.length > (seen.open ?? 0)) problems.push(`${open.length} sentences are open, but only ${seen.open} were accepted`);
+		if (open.length) problems.push(`${open.length} sentences are open. Read them with --list`);
 		for (const [k, [, print]] of Object.entries(entries)) if (seen.entries?.[k]?.[1] !== print) problems.push(`${k}: ${seen.entries?.[k] ? "its text changed since it was reviewed" : "not in the ledger yet"}`);
 		for (const k of Object.keys(seen.entries ?? {})) if (!entries[k]) problems.push(`${k}: was reviewed, but is gone from the data`);
 	}
-	return {problems, open, counts, total: Object.keys(entries).length, entries};
+	return {problems, open, read: [...new Set([...ledger.known, ...read])].sort(), counts, total: Object.keys(entries).length, entries};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
@@ -78,9 +80,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.met
 	if (r.problems.length > 40) console.log(`... and ${r.problems.length - 40} more`);
 	console.log(`\n${r.total} entries: ${Object.entries(r.counts).map(([k, n]) => `${n} ${k}`).join(", ")}`);
 	console.log(`${RULES.length} hand-written rules, ${RULES.reduce((n, x) => n + x.quotes.length + Object.keys(x.swaps ?? {}).length, 0)} quotes checked`);
-	console.log(`${r.open.length} sentences open (shown on the sheet), ${r.problems.length} problems`);
+	console.log(`${r.open.length} sentences open, ${r.problems.length} problems`);
 	if (args.has("--accept") && !r.problems.length) {
-		fs.writeFileSync(LEDGER, `${JSON.stringify({open: r.open.length, entries: r.entries}, null, "\t")}\n`);
+		fs.writeFileSync(LEDGER, `${JSON.stringify({entries: r.entries}, null, "\t")}\n`);
+		fs.writeFileSync(READ_FILE, fs.readFileSync(READ_FILE, "utf8").replace(/new Set\("[^"]*"/, `new Set("${r.read.join(" ")}"`));
 		console.log("Recorded as reviewed.");
 	}
 	process.exitCode = r.problems.length ? 1 : 0;

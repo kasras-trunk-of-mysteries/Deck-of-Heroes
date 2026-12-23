@@ -78,6 +78,8 @@ export interface WeaponHooks {
 	offhandMod: ((i: Ent) => boolean)[];
 	notes: ((i: Ent) => Note | null)[];
 	unarmed: {dice: string; src: Src; when?: string; type?: string}[];
+	/** Added to the attack and damage of Unarmed Strikes, and to the DC of grapples and shoves. */
+	fists: Part[];
 	/** Another ability that may be used for attack and damage rolls. With `when`, only for some attacks, so it is listed apart. */
 	ability: ((i: Ent | "unarmed") => {use: Ability; src: Src; when?: string} | null)[];
 	/** A bigger damage die that may replace the weapon's own, such as a Monk's. */
@@ -85,7 +87,7 @@ export interface WeaponHooks {
 	/** Weapons a feature creates, such as Psychic Blades or a Thunder Gauntlet. */
 	extra: Ent[];
 }
-export const newHooks = (): WeaponHooks => ({hit: [], damage: [], offhandMod: [], notes: [], unarmed: [], ability: [], die: [], extra: []});
+export const newHooks = (): WeaponHooks => ({hit: [], damage: [], offhandMod: [], notes: [], unarmed: [], fists: [], ability: [], die: [], extra: []});
 
 export function attacks (b: Build, gear: GearItem[], hooks: WeaponHooks): Attack[] {
 	const out: Attack[] = [];
@@ -193,11 +195,11 @@ function unarmed (b: Build, hooks: WeaponHooks): Attack {
 	const src: Src = {label: "Unarmed Strike", kind: "variantrule", uid: "unarmed strike|xphb"};
 	const others = hooks.ability.map(h => h("unarmed")).filter(x => x != null && !x.when).map(x => x!.use);
 	const ability = (["str", ...others] as Ability[]).reduce((x, y) => (b.mod(y) > b.mod(x) ? y : x));
-	const hit = sum([b.modPart(ability), {label: "Proficiency Bonus", value: b.pb}]);
+	const hit = sum([b.modPart(ability), {label: "Proficiency Bonus", value: b.pb}, ...hooks.fists]), more = hooks.fists.reduce((t, p) => t + p.value, 0);
 	const damage: Damage[] = [];
-	for (const u of hooks.unarmed) damage.push({label: "Hit", dice: u.dice, bonus: sum([b.modPart(ability)]), type: u.type ?? "Bludgeoning", when: u.when});
-	if (!damage.length) damage.push({label: "Hit", dice: "", bonus: sum([{label: "Base", value: 1, src}, b.modPart(ability)]), type: "Bludgeoning"});
-	return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", reach: 5, hit, damage, properties: [], notes: [{on: "attack", text: `Or grapple or shove instead: the target saves against DC ${b.dc(b.flags.has("grapple with other ability") ? ability : "str").value}`, from: src}], trained: true};
+	for (const u of hooks.unarmed) damage.push({label: "Hit", dice: u.dice, bonus: sum([b.modPart(ability), ...hooks.fists]), type: u.type ?? "Bludgeoning", when: u.when});
+	if (!damage.length) damage.push({label: "Hit", dice: "", bonus: sum([{label: "Base", value: 1, src}, b.modPart(ability), ...hooks.fists]), type: "Bludgeoning"});
+	return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", reach: 5, hit, damage, properties: [], notes: [{on: "attack", text: `Or grapple or shove instead: the target saves against DC ${b.dc(b.flags.has("grapple with other ability") ? ability : "str").value + more}`, from: src}], trained: true};
 }
 
 export const damageText = (d: Damage): string => `${d.dice}${d.dice ? (d.bonus.value ? ` ${signed(d.bonus.value).replace(/^([+−])/, "$1 ")}` : "") : Math.max(0, d.bonus.value)}`;

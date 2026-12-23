@@ -1,13 +1,13 @@
 // Every creature that comes with the hero: companions, familiars, animal shapes, and what the hero's spells can call.
 import type {Ent} from "../loader/copy.ts";
-import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Caster, type Character, type Companion, type Option, type Sheet, type Src} from "../model.ts";
+import {ABILITIES, ABILITY_NAME, cap, modOf, num, sum, type Ability, type Caster, type Character, type Companion, type Option, type Sheet, type Src} from "../model.ts";
 import type {Build, Owner} from "./build.ts";
-import {canFly, canSwim, creatureLine, crOf, crText, isSwarm, kindOf, statBlock, type Master, type StatBlock} from "./creature.ts";
+import {canFly, canSwim, creatureLine, crOf, crText, isSwarm, kindOf, statBlock, type Growth, type Master, type StatBlock} from "./creature.ts";
 
 /** Entries whose text only names a creature, as an example, a foe or a neighbour. `tests/creatures.test.ts` checks that every other mention shows up on the sheet. */
 export const ONLY_NAMED = [
 	/^classFeature:favored enemy\|/, /^subclassFeature:(?:wild surge|wild magic surge|the genie|winter walker)\|/, /^background:/, /^species:vampire/, /^charoption:spy\|/,
-	/^reward:(?:charm of (?:air bubbles|biting cold|bounty|cold resistance|instant tools|snowball strike|the black rose|the ice troll|the mirage|the snow walker|the traveler's haven|the water bearer)|time of the dragon|ancient seal|innocent blood)\|/,
+	/^reward:(?:charm of (?:air bubbles|biting cold|bounty|cold resistance|instant tools|snowball strike|the black rose|the ice troll|the mirage|the snow walker|the traveler's haven|the water bearer)|blessing of unearned riches|time of the dragon|ancient seal|innocent blood)\|/,
 	/^spell:(?:locate creature|major image|maze|sequester|wish|mass polymorph)\|/,
 	// These change the familiar, which has its own place on the sheet
 	/^optionalfeature:(?:pact of the chain|pact of the legion|call of the void)\|/, /^feat:(?:strixhaven mascot|servo crafting)\|/, /^subclassFeature:necromancy spellbook\|/, /^spell:find familiar\|/,
@@ -77,7 +77,7 @@ export function rangersCompanion (b: Build, o: Owner): void {
 export function primalCompanion (b: Build, o: Owner): void {
 	const forms = b.pick({id: `${o.id}:beast`, kind: "creature", title: "Primal Companion", ask: "Choose the stat block of your primal beast.", count: 1, options: creatureOptions(b, creaturesIn(o.ent.entries, b).map(u => b.db.need("creature", u)), () => undefined), owner: o,
 		swap: {count: 1, when: "rest", quote: o.ent.source === "XPHB" ? "Whenever you finish a Long Rest, you can summon a different primal beast" : "When you finish a long rest, you can summon a different primal beast."}});
-	b.companions.push({id: "beast", group: "companion", title: "Primal Companion", from: o.src, forms, choice: `${o.id}:beast`, cls: o.cls});
+	b.companions.push({id: "primal", group: "companion", title: "Primal Companion", from: o.src, forms, choice: `${o.id}:beast`, cls: o.cls});
 }
 
 /** A form for the familiar, once the hero can cast Find Familiar. Nothing has to be chosen, since the spell lets the form change every time. */
@@ -95,6 +95,9 @@ function familiar (b: Build, casters: Caster[]): void {
 		...creatureOptions(b, normal.filter(u => !more.includes(u)).map(u => b.db.need("creature", u)), () => undefined).map(x => ({...x, group: "The spell's own list"})),
 		...creatureOptions(b, wide.filter(e => !more.includes(e._uid)), () => undefined).map(x => ({...x, group: b.edition === "2024" ? "Other Beasts with a Challenge Rating of 0" : "Only if your DM agrees"})),
 	];
+	// "When you cast the spell in this way, your familiar always takes the form of a pseudodragon."
+	const dragon = special.find(f => f.uid.startsWith("draconic familiar|"));
+	if (dragon && special.length === 1 && (!spell || spell.from.uid === dragon.uid)) return void b.companions.push({id: "familiar", group: "familiar", title: "Familiar", from: {label: dragon.name, kind: dragon.kind, uid: dragon.uid}, forms: more, caster: casters[0]?.id});
 	const forms = b.pick({id: "familiar:form", kind: "creature", title: "Your familiar", ask: "Choose the form it usually takes. You can change it whenever you cast the spell again.", count: 1, options, owner: o, optional: true});
 	b.companions.push({id: "familiar", group: "familiar", title: "Familiar", from: spell?.from.kind !== "class" && spell ? spell.from : src, forms, choice: "familiar:form", caster: spell?.caster ?? casters[0]?.id});
 }
@@ -102,11 +105,13 @@ function familiar (b: Build, casters: Caster[]): void {
 /** Collects what the sheet lists under companions, once spells and spellcasting numbers are known. */
 export function companions (b: Build, casters: Caster[], slots: Sheet["slotNums"]): Companion[] {
 	familiar(b, casters);
+	// A companion with a choice of its own already covers everything its feature names
+	const own = new Set(b.companions.filter(c => c.choice).map(c => `${c.from.kind}:${c.from.uid}`));
 	const seen = new Set(b.companions.flatMap(c => c.forms));
 	const only = (kind: string, uid: string): boolean => ONLY_NAMED.some(r => r.test(`${kind}:${uid}`));
 	const classId = (e: Ent): string | undefined => (e.className ? `${e.className}|${e.classSource}`.toLowerCase() : undefined);
 	for (const f of b.features) {
-		if (f.quiet || only(f.kind, f.uid)) continue;
+		if (f.quiet || only(f.kind, f.uid) || own.has(`${f.kind}:${f.uid.split("#")[0]}`)) continue;
 		const forms = creaturesIn(f.entries, b).filter(u => !seen.has(u) && !b.companions.some(c => c.of === u));
 		if (!forms.length) continue;
 		forms.forEach(u => seen.add(u));
@@ -123,6 +128,7 @@ export function companions (b: Build, casters: Caster[], slots: Sheet["slotNums"
 		const caster = casters.find(c => c.id === s.caster);
 		b.companions.push({id: `spell:${s.uid}`, group: "summon", title: s.ent.name, from: {label: s.ent.name, kind: "spell", uid: s.uid}, forms, caster: caster?.id, ability: s.ability ?? undefined, slot: {min: s.ent.level, max: Math.max(s.ent.level, top(caster))}});
 	}
+	for (const c of b.companions) { const mine = b.petBonus.filter(p => p.who(c)); if (mine.length) c.bonus = mine; }
 	return b.companions;
 }
 
@@ -142,12 +148,18 @@ export function masterOf (s: Sheet, c: Companion, slot?: number): Master {
 /** A companion's stat block as it stands on this hero's sheet. */
 export function companionBlock (db: Build["db"], char: Character, s: Sheet, c: Companion, uid: string, slot?: number): StatBlock {
 	const m = masterOf(s, c, slot);
+	if (c.group === "self") return statBlock(db.need("creature", uid), null, db, {self: {growth: growthOf(char, db.need("creature", uid), m.mod, s.pb.value), sheet: s}});
 	const newer = !!c.from.uid?.endsWith("xphb") || (!c.from.uid && char.edition === "2024");
 	return statBlock(db.need("creature", uid), m, db, {
-		dm: char.dm?.num ?? {},
+		dm: char.dm?.num ?? {}, bonus: c.bonus,
 		trained: c.trained ? {pb: s.pb.value, hp: 4 * (m.classes.ranger ?? 0)} : undefined,
 		shape: c.group === "shape" ? {edition: newer ? "2024" : "2014", sheet: s, ac: c.moon && newer ? sum([{label: "Circle Forms", value: 13, src: c.from}, {label: "Wisdom modifier", value: m.mod.wis}]) : undefined} : undefined,
 	});
+}
+
+/** How far a sidekick has come from its printed stat block. */
+export function growthOf (char: Character, e: Ent, now: Record<Ability, number>, pb: number): Growth {
+	return {up: pb - 2, was: Object.fromEntries(ABILITIES.map(a => [a, modOf(e[a])])) as Record<Ability, number>, now, hit: char.picks["warrior sidekick|tce:L1:martial role:role"]?.[0] === "attacker" ? 2 : 0};
 }
 
 // ---------------------------------------------------------------- sidekicks
@@ -162,7 +174,7 @@ const pool = new WeakMap<object, Ent[]>();
 export function askSidekick (b: Build, cls: Ent): Sidekick | null {
 	const o: Owner = {id: cls._uid, src: {label: cls.name, kind: "class", uid: cls._uid}, ent: cls, step: "class", level: 1, from: cls.name, cls: cls._uid};
 	let all = pool.get(b.db);
-	if (!all) pool.set(b.db, all = b.db.all("creature").filter(e => !e._versionBase && !e.isNamedCreature && !e.summonedByClass && !e.summonedBySpell && crOf(e) <= 1 / 2 && /d\d+/.test(e.hp?.formula ?? "")).sort((x, y) => x.name.localeCompare(y.name)));
+	if (!all) pool.set(b.db, all = b.db.all("creature").filter(e => !e._versionBase && !e.isNamedCreature && !e.summonedByClass && !e.summonedBySpell && !isSwarm(e) && crOf(e) <= 1 / 2 && /d\d+/.test(e.hp?.formula ?? "")).sort((x, y) => x.name.localeCompare(y.name)));
 	const talk = !/^Warrior/.test(cls.name);
 	const got = b.pick({
 		id: `${cls._uid}:creature`, kind: "creature", title: "Who is your sidekick?", ask: "Choose the creature that becomes your sidekick. Its stat block is where it starts.", count: 1, owner: o,

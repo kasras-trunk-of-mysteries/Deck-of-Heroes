@@ -4,7 +4,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import Statblock from "../text/Statblock.svelte";
 	const s = $derived(game.sheet!), db = game.db!;
-	const GROUPS: [Companion["group"], string][] = [["self", "What your sidekick was before"], ["companion", "At your side"], ["familiar", "Your familiar"], ["shape", "Shapes you can take"], ["summon", "Called by your spells"]];
+	const GROUPS: [Companion["group"], string][] = [["self", "Its stat block"], ["companion", "At your side"], ["familiar", "Your familiar"], ["shape", "Shapes you can take"], ["summon", "Called by your spells"]];
 	let open = $state<Record<string, boolean>>({});
 	const change = (c: Companion) => { const x = s.choices.find(y => y.id === c.choice); if (!x) return; if (x.swap?.when === "rest" && x.picked.length) game.takeRest(x); else game.edit(x.id); };
 	const short = (c: Companion, uid: string): string => { if (c.group === "self") return ""; const b = companionBlock(db, game.hero!, s, c, uid), n = (x: typeof b.ac) => (typeof x === "string" ? /^\d+/.exec(x)?.[0] : String(x.value)); return [n(b.ac) && `AC ${n(b.ac)}`, n(b.hp) && `HP ${n(b.hp)}`].filter(Boolean).join(", "); };

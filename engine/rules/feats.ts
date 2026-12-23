@@ -94,6 +94,23 @@ export const FEATS_OLDER: Rule[] = [
 	feat("scion of the outer planes|sato", ["Choose a type of plane listed in the Planar Infusion table.", "Your choice gives you resistance to a damage type and the ability to cast a cantrip, as specified in the table."], {
 		gain: (b, o) => { const got = b.char.picks[`${o.id}:spells`]?.[0]; const row = table(o.ent.entries, "Plane").find(r => r[0].toLowerCase() === got); if (row) b.addResist(row[1], o.src); },
 	}),
+	feat("enclave magic|frhof", ["You have Advantage on ability checks when taking the Influence action with Beasts."], {gain: (b, o) => b.note("checks", "Advantage when taking the Influence action with Beasts", o.src)}),
+	feat("order's resilience|frhof", ["If you are within 5 feet of an ally that doesn't have the Incapacitated condition, you and that ally have Advantage on Strength saving throws."], {gain: (b, o) => b.note("save:str", "Advantage while an ally is within 5 feet", o.src)}),
+	feat("potent dragonmark|efa", ["You always have the spells on your Spells of the Mark list (if any) prepared.", "You have one extra spell slot to cast the spells granted by your Dragonmark feat.", "The spell slot's level is half your level (round up), to a maximum of level 5.", "You regain the expended slot when you finish a Short or Long Rest."], {
+		// The score it raises is the one the dragonmark's spells use, so it isn't asked again
+		replaces: ["ability"],
+		gain: (b, o) => {
+			const marks = new Set(b.feats.filter(f => b.db.get("feat", f)?.category === "D"));
+			const ability = b.spells.find(s => s.ability && s.from.kind === "feat" && marks.has(s.from.uid ?? ""))?.ability ?? null;
+			if (ability) b.raise(ability, 1, 20, o.src);
+			b.defer(39, () => {
+				const top = Math.max(Math.min(5, Math.ceil(b.level / 2)), ...b.casters.map(c => c.maxSpellLevel));
+				if (b.casters.length) for (const x of b.expanded) if (x.uid && x.from.kind === "feat" && marks.has(x.from.uid ?? "") && x.slot <= top) b.addSpell({uid: x.uid, how: "always", ability, from: o.src});
+			});
+		},
+		uses: () => [{name: "Dragonmark spell slot", max: num(1, "One extra spell slot"), back: SHORT}],
+		finish: (b, o) => b.show(o, {label: "Level of the extra slot", num: num(Math.min(5, Math.ceil(b.level / 2)), `Half of level ${b.level}, rounded up`)}),
+	}),
 	feat("cold caster|frhof", ["You learn the Ray of Frost cantrip.", "If you already know it, you learn a different Wizard cantrip of your choice."], {replaces: ["additionalSpells"], gain: cantripOr("ray of frost|xphb", "wizard")}),
 	feat("light bringer|abh", ["You learn the Light spell and can cast it without Material components.", "If you already know that cantrip, you learn a different Cleric cantrip of your choice."], {replaces: ["additionalSpells"], gain: cantripOr("light|xphb", "cleric")}),
 	feat("cult of the dragon initiate|frhof", ["You know Draconic.", "If you already know Draconic when you select this feat, you instead learn one language of your choice from the language tables in the Player's Handbook or Chapter 2 of this book."], {
