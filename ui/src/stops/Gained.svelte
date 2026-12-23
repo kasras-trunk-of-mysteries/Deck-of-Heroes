@@ -19,7 +19,9 @@
 	{#if chosen.length}<article class="entry"><h3>You chose</h3><ul>{#each chosen as c}<li>{c}</li>{/each}</ul></article>{/if}
 	{#if !fresh.length && !chosen.length}<article class="entry"><p>Your Hit Point maximum is now {sheet.hp.value}.</p></article>{/if}
 </div>
-<Foot label={game.openChoices.length ? "Choose what is still open" : "Back to the sheet"} onact={() => (game.openChoices.length ? game.go(game.openChoices[0].id) : game.finish())} />
+<Foot label="Back to the sheet" onact={() => game.finish()}>
+	{#snippet right()}{#if game.openChoices.length}<button class="words" onclick={() => game.edit(game.openChoices[0].id)}>Choose what is still open</button>{/if}{/snippet}
+</Foot>
 
 <style>
 	.leaf { flex: 0 1 auto; min-height: 0; width: min(720px, 100%); margin: auto; padding: 26px 40px; border-radius: 5px; box-shadow: var(--shadow), inset 0 0 50px rgb(120 84 34 / .3); }

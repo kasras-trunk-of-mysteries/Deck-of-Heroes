@@ -9,6 +9,18 @@
 	const note = $derived(game.notes.at(-1));
 	const go = $derived({y: 22, duration: game.still ? 0 : 200});
 	let credits = $state(false);
+	/** Set while the Dungeon Master's number is being typed. */
+	let tuning = $state(false);
+	$effect(() => { if (!game.sum) tuning = false; });
+	/** The new total is stored as a difference, so the hero still grows with every level. */
+	function tune (to: number): void {
+		const s = game.sum!, own = s.num.parts.filter(p => !p.dm);
+		const rules = s.num.value - s.num.parts.filter(p => p.dm).reduce((t, p) => t + p.value, 0);
+		const by = Math.round((to - rules) * 100) / 100;
+		game.tune(s.num.id!, by);
+		tuning = true;
+		game.sum = {...s, num: {...s.num, value: Math.round(to * 100) / 100, parts: by ? [...own, {label: "DM override", value: by, dm: true}] : own}};
+	}
 	const close = () => { if (game.sum) game.sum = null; else if (game.notes.length) game.notes = []; else game.drawer = false; };
 	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && (game.sum || game.notes.length || game.drawer)) { e.stopPropagation(); close(); } };
 	const books = $derived(game.db ? [...new Set((["class", "subclass", "species", "background", "feat", "spell", "item"] as const).flatMap(k => game.db!.all(k).map(e => e.source)))].map(s => game.db!.bookName(s)).sort() : []);
@@ -57,6 +69,18 @@
 					<tr><td>{p.label}{#if src?.kind && src.uid && game.db!.get(src.kind, src.uid)}<button class="link small" onclick={() => { game.sum = null; game.read_(src.kind!, src.uid!); }}>{src.label === p.label ? "read the rule" : src.label}</button>{:else if src && src.label !== p.label}<span class="small">{src.label}</span>{/if}</td><td class="n">{i || s.plus ? signed(p.value) : p.value}</td></tr>
 				{/each}
 			</tbody><tfoot><tr><td>Total</td><td class="n">{s.plus ? signed(s.num.value) : s.num.value}</td></tr></tfoot></table>
+			{#if s.num.id && game.hero}
+				{@const by = s.num.parts.filter(p => p.dm).reduce((t, p) => t + p.value, 0)}
+				{@const rules = Math.round((s.num.value - by) * 100) / 100}
+				{#if tuning || by}
+					<div class="dm"><span>Your DM says</span>
+						<button aria-label="One less" onclick={() => tune(s.num.value - 1)}>−</button>
+						<input type="number" step="any" aria-label="The number your DM gives" value={s.num.value} onchange={e => { const n = e.currentTarget.valueAsNumber; if (Number.isFinite(n)) tune(n); else e.currentTarget.value = String(s.num.value); }}>
+						<button aria-label="One more" onclick={() => tune(s.num.value + 1)}>+</button>
+						{#if by}<button class="link" onclick={() => tune(rules)}>Back to {s.plus ? signed(rules) : rules}</button>{/if}
+					</div>
+				{:else}<button class="words quiet" onclick={() => (tuning = true)}>DM override</button>{/if}
+			{/if}
 			<div class="ends"><button class="words" onclick={() => (game.sum = null)}>Close</button></div>
 		</div>
 	</div>
@@ -70,6 +94,13 @@
 	.over { position: fixed; inset: 0; z-index: 100; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: rgb(8 4 2 / .58); padding: 30px; }
 	.sheet { width: min(620px, 100%); max-height: 100%; padding: 30px 38px 20px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(0 0 0 / .7), inset 0 0 60px rgb(120 84 34 / .3); }
 	.in { min-height: 0; margin-right: -20px; padding-right: 20px; }
+	.quiet { align-self: flex-start; font-size: 14.5px; opacity: .8; padding-left: 0; }
+	.dm { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-style: italic; color: var(--ink-soft); }
+	.dm button:not(.link) { width: 26px; height: 26px; border-radius: 50%; text-align: center; border: 1px solid var(--ink-faint); line-height: 1; }
+	.dm button:not(.link):hover { color: var(--deep); border-color: var(--deep); }
+	.dm input { width: 74px; height: auto; text-align: center; background: rgb(255 248 230 / .4); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 3px 4px; font-weight: 700; color: var(--ink); appearance: textfield; }
+	.dm input::-webkit-inner-spin-button { display: none; }
+	.dm .link { margin-left: 8px; }
 	.sum { width: min(460px, 100%); }
 	h2 { font: 700 32px/1.05 var(--title); color: var(--deep); margin-bottom: 12px; }
 	h3 { font: 700 20px/1.2 var(--title); color: var(--deep); margin: 16px 0 2px; }

@@ -21,7 +21,7 @@ export function multiclassNeeds (cls: Ent, score: (a: Ability) => number): strin
 const check = (b: Build): void => {
 	for (const uid of b.classLevels.keys()) {
 		const c = b.db.need("class", uid), need = multiclassNeeds(c, a => b.score(a));
-		if (need) b.warnings.push({text: `Having more than one class asks for ${need} to be a ${c.name}.`});
+		if (need && !b.char.dm?.allow?.includes(`class>${uid}`)) b.warnings.push({text: `Having more than one class asks for ${need} to be a ${c.name}.`});
 	}
 };
 

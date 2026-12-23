@@ -1,12 +1,14 @@
 <script lang="ts">
 	// Longer lists open as a book: what can be picked on the left page, its full text on the right.
-	import type {Choice, Option} from "../../../engine/index.ts";
+	import {crText, type Choice, type Option} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {spellLine} from "../lib/facts.ts";
+	import {countNum} from "../lib/dm.ts";
 	import {about} from "../lib/look.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Entries from "../text/Entries.svelte";
+	import Tap from "../text/Tap.svelte";
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
 
@@ -22,6 +24,8 @@
 	const enough = $derived(choice.optional || choice.picked.length >= Math.min(choice.count, choice.options.length));
 
 	function group (o: Option): string {
+		if (o.group) return o.group;
+		if (choice.kind === "creature") return `Challenge Rating ${crText(db.need("creature", o.uid!))}`;
 		if (choice.kind === "spell" || choice.kind === "cantrip") { const s = db.need("spell", o.uid!); return s.level ? `Level ${s.level}` : "Cantrips"; }
 		if (choice.kind === "feat") return o.note ?? "";
 		if (choice.kind === "mastery") { const i = db.need("item", o.uid!); return `${i.weaponCategory === "simple" ? "Simple" : "Martial"} ${/^R/.test(i.type) ? "ranged" : "melee"} weapons`; }
@@ -80,16 +84,17 @@
 	<div class="leaf paper right">
 		<div class="scroll text">
 			{#if see?.kind && see.uid}
-				{#if see.blocked && !choice.picked.includes(see.id)}<p class="stop">{see.blocked}</p>{/if}
+				{#if see.blocked && !choice.picked.includes(see.id)}<p class="stop">{see.blocked} <button class="words dm" onclick={() => { game.allow(choice.id, see.id); why = ""; }}>DM override: allow it</button></p>
+				{:else if see.allowed}<p class="stop">Your DM allows this. {see.allowed} <button class="words dm" onclick={() => game.allow(choice.id, see.id)}>Take that back</button></p>{/if}
 				<Reading kind={see.kind} uid={see.uid} part={see.part} small mine />
 			{:else if source?.entries && (see || lim.locked || (choice.from.kind !== "background" && choice.from.kind !== "species"))}<article class="entry"><h3>{choice.from.label}</h3><Entries entries={source.entries} depth={1} mine refs="skip" /></article>
 			{:else}<p class="none">Point at a name to read about it.</p>{/if}
 		</div>
 	</div>
 </div>
-<Foot label={label ?? "Next"} ready={!!enough} onact={onnext}>
+<Foot label={label ?? "Next"} ready={!!enough} open={!enough} onact={onnext}>
 	{#snippet right()}
-		<span class="count" class:bad={!!why}>{why || (lim.locked && choice.swap && lim.left && enough ? `You may change ${lim.left === 1 ? "one" : lim.left} of these.` : left > 0 ? (choice.optional ? "This one is up to you." : `${left} more to choose`) : "")}</span>
+		<span class="count" class:bad={!!why}>{why || (lim.locked && choice.swap && lim.left && enough ? `You may change ${lim.left === 1 ? "one" : lim.left} of these.` : "")}{#if !why && !(lim.locked && choice.swap && lim.left && enough)}<Tap num={countNum(choice)} title={choice.title} text={left > 0 ? (choice.optional ? "This one is up to you" : `${left} more to choose`) : `${choice.picked.length} chosen`} />{/if}</span>
 	{/snippet}
 </Foot>
 
@@ -104,6 +109,7 @@
 	.find::placeholder { color: var(--ink-faint); }
 	.find:focus { outline: none; border-color: var(--deep); }
 	h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 14px 0 3px 8px; }
+	.dm { font-size: 14.5px; }
 	.list > h3:first-child { margin-top: 2px; }
 	.row { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 9px; width: 100%; padding: 5px 8px 6px; border-radius: 4px; color: var(--ink); }
 	.row.see { background: rgb(122 90 34 / .15); }

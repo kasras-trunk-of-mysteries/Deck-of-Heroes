@@ -30,6 +30,8 @@ class Game {
 	notes = $state.raw<{kind: Kind; uid: string}[]>([]);
 	sum = $state.raw<{title: string; num: Num; plus?: boolean} | null>(null);
 	drawer = $state(false);
+	/** The list of things a Dungeon Master can give. */
+	gifts = $state(false);
 	/** A short line at the bottom, with an optional way back. */
 	word = $state.raw<{text: string; undo?: () => void} | null>(null);
 	private wordTimer: ReturnType<typeof setTimeout> | undefined;
@@ -92,9 +94,10 @@ class Game {
 	take (c: Character): void {
 		this.hero = c;
 		this.past = []; this.future = []; this.rise = null;
-		const open = this.path.find(p => !p.done);
-		this.at = open?.id ?? "class";
-		this.stage = open ? "build" : "sheet";
+		const open = this.path.find(p => this.waits(p));
+		this.at = open?.id ?? "finish";
+		// A sealed hero opens as a sheet, even with things left for later
+		this.stage = c.sealed?.includes("hero") || !open ? "sheet" : "build";
 	}
 	async toTable (): Promise<void> {
 		await this.saveNow();
@@ -139,7 +142,7 @@ class Game {
 	async saveNow (): Promise<void> {
 		clearTimeout(this.saveTimer);
 		const c = this.hero;
-		if (!c || (!c.levels.length && !c.species && !c.name)) return;
+		if (!c || (!c.levels.length && !c.species && !c.background && !c.name && !c.later?.length)) return;
 		this.heroes = [c, ...this.heroes.filter(h => h.id !== c.id)];
 		try { await bridge.save(c.id, c.name, JSON.stringify(c, null, "\t")); } catch (e) { this.say(`This hero couldn't be saved: ${(e as Error).message}`); }
 	}
@@ -183,6 +186,12 @@ class Game {
 		this.change(c => { c.picks[choice.id] = next; });
 		return null;
 	}
+	/** The Dungeon Master's change to a number: how much is added to what the rules say. */
+	tune (id: string, by: number): void { this.change(c => { const {[id]: _, ...num} = c.dm?.num ?? {}; c.dm = {...c.dm, num: by ? {...num, [id]: by} : num}; }); }
+	/** The Dungeon Master allows an option the rules forbid, or takes that back. */
+	allow (choice: string, option: string): void { const key = `${choice}>${option}`; this.change(c => { const a = c.dm?.allow ?? []; c.dm = {...c.dm, allow: a.includes(key) ? a.filter(x => x !== key) : [...a, key]}; }); }
+	/** Adds something the Dungeon Master gave beyond the rules, or takes it back. */
+	give (key: string): void { this.change(c => { const e = c.extras ?? []; c.extras = e.includes(key) ? e.filter(k => k !== key) : [...e, key]; }); }
 	/** Attunes to a magic item, or lets go of it. */
 	attune (uid: string): void { this.change(c => { c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid]; }); }
 	points (choice: Choice, picked: string[]): void { this.change(c => { c.picks[choice.id] = picked; }); }
@@ -191,10 +200,20 @@ class Game {
 	// ------------------------------------------------------------ moving along the path
 
 	go (id: string): void { this.at = id; }
+	/** Still undecided, and not put off for later. */
+	private waits (p: Stop): boolean { return !p.done && !this.hero?.later?.includes(p.id); }
+	/** Everything still undecided, put off or not. The name is up to the player. */
+	todo = $derived(this.path.filter(p => !p.done && !["finish", "gained", "level", "shop", "hp"].includes(p.id)));
+	/** Leaves this one for later and moves on. */
+	skip (): void {
+		const id = this.stop?.id;
+		if (id && !this.hero!.later?.includes(id)) this.change(c => { c.later = [...(c.later ?? []), id]; });
+		this.next();
+	}
 	next (): void {
 		const here = this.path.findIndex(p => p.id === this.stop?.id);
 		const later = this.path.slice(here + 1);
-		const open = later.find(p => !p.done) ?? this.path.find((p, i) => !p.done && i !== here);
+		const open = later.find(p => this.waits(p)) ?? this.path.find((p, i) => this.waits(p) && i !== here);
 		// While changing a finished hero, "Next" stays within the part being changed and then returns to the sheet
 		const near = later[0]?.group === this.path[here]?.group || this.rise ? later[0] : undefined;
 		if (open) this.at = open.id;
@@ -221,6 +240,7 @@ class Game {
 	levelUp (): void {
 		const s = this.sheet!;
 		if (s.level >= 20) return;
+		if (!s.level) { this.edit("class"); return; }
 		const rise: Rise = {from: s.level, before: Object.fromEntries(s.choices.map(c => [c.id, [...c.picked]])), counts: Object.fromEntries(s.choices.map(c => [c.id, c.count]))};
 		this.change(c => { c.levels.push({cls: c.levels.at(-1)!.cls}); });
 		this.rise = rise;

@@ -2,11 +2,12 @@
 import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {
-	ABILITIES, ABILITY_NAME, cap, modOf, num, sum,
-	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
+	ABILITIES, ABILITY_NAME, cap, DM, modOf, num, sum,
+	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
 } from "../model.ts";
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain} from "../text.ts";
+import type {Sidekick} from "./companions.ts";
 import {readDcs, readUses} from "./autonumbers.ts";
 import {readable} from "./readers.ts";
 
@@ -131,6 +132,10 @@ export class Build {
 	flags = new Map<string, Src>();
 	features: Feature[] = [];
 	resources: Resource[] = [];
+	companions: Companion[] = [];
+	/** The creature a sidekick started as, and the magic its role gives. */
+	side: Sidekick | null = null;
+	sideCasts: {ability: Ability; lists: SpellFilter} | null = null;
 	spells: GrantedSpell[] = [];
 	casters: Caster[] = [];
 	feats: string[] = [];
@@ -173,13 +178,22 @@ export class Build {
 		this.rules = rules;
 		this.allowed = allowed;
 		this.level = Math.max(1, char.levels.length);
+		// These two are felt everywhere, so the Dungeon Master's change is in from the start
+		this.pbMore.push(...this.dm("pb"));
+		this.passiveBonus.push(...this.dm("passive"));
 	}
 
 	// ------------------------------------------------------------ numbers
 
 	get pb (): number { return Math.floor((this.level + 7) / 4) + this.pbMore.reduce((t, p) => t + p.value, 0); }
 	pbNum (label = "Proficiency Bonus"): Num { return sum([{label, value: Math.floor((this.level + 7) / 4), src: {label: `Level ${this.level}`, kind: "variantrule", uid: "proficiency|xphb"}}, ...this.pbMore]); }
-	score (a: Ability): number { return this.scores[a].reduce((t, p) => t + p.value, 0); }
+	/** What the Dungeon Master adds to a number, as one more line of its sum. */
+	dm (id: string): Part[] { const v = this.char.dm?.num?.[id]; return v ? [{label: DM, value: v, dm: true}] : []; }
+	/** The finished number with the Dungeon Master's change, if there is one. */
+	tuned (id: string, n: Num): Num { const p = this.dm(id); return p.length ? {value: n.value + p[0].value, parts: [...n.parts, ...p], id} : {...n, id}; }
+	/** A score as the rules give it, without the Dungeon Master's change. */
+	private plainScore (a: Ability): number { return this.scores[a].reduce((t, p) => t + p.value, 0); }
+	score (a: Ability): number { return this.plainScore(a) + (this.scores[a].length ? this.char.dm?.num?.[`score:${a}`] ?? 0 : 0); }
 	mod (a: Ability): number { return modOf(this.score(a) || 10); }
 	modPart (a: Ability): Part { return {label: `${ABILITY_NAME[a]} modifier`, value: this.mod(a)}; }
 	dc (a: Ability): Num { return sum([{label: "Base", value: 8}, this.modPart(a), {label: "Proficiency Bonus", value: this.pb}]); }
@@ -187,7 +201,7 @@ export class Build {
 
 	/** Raises a score, never past the limit the rule states. */
 	raise (a: Ability, by: number, max: number, src: Src): void {
-		const now = this.score(a);
+		const now = this.plainScore(a);
 		const gain = Math.max(0, Math.min(by, max - now));
 		if (gain) this.scores[a].push({label: src.label, value: gain, src});
 	}
@@ -212,7 +226,10 @@ export class Build {
 	/** Registers a choice and returns the saved picks that are still legal. */
 	pick (r: PickRequest): string[] {
 		const saved = this.char.picks[r.id] ?? r.fallback ?? [];
-		const byId = new Map(r.options.map(o => [o.id, o]));
+		const allow = this.char.dm?.allow?.filter(x => x.startsWith(`${r.id}>`)).map(x => x.slice(r.id.length + 1));
+		const options = allow?.length ? r.options.map(o => (o.blocked && allow.includes(o.id) ? {...o, blocked: undefined, allowed: o.blocked} : o)) : r.options;
+		const count = Math.max(0, r.count + (this.char.dm?.num?.[`count:${r.id}`] ?? 0));
+		const byId = new Map(options.map(o => [o.id, o]));
 		const picked: string[] = [];
 		const lost: Choice["lost"] = [];
 		for (const id of saved) {
@@ -221,11 +238,11 @@ export class Build {
 			if (!o) lost.push({id, why: "is no longer one of the options"});
 			else if (o.blocked) lost.push({id, why: o.blocked});
 			else if (r.kind === "points" ? same >= (r.each ?? 1) : same > 0) lost.push({id, why: "was picked twice"});
-			else if (picked.length >= r.count) lost.push({id, why: "is one more than you can take"});
+			else if (picked.length >= count) lost.push({id, why: "is one more than you can take"});
 			else picked.push(id);
 		}
 		this.choices.push({
-			id: r.id, kind: r.kind, title: r.title, ask: r.ask, count: r.count, options: r.options, picked, lost, each: r.each, optional: r.optional,
+			id: r.id, kind: r.kind, title: r.title, ask: r.ask, count, given: r.count, options, picked, lost, each: r.each, optional: r.optional,
 			swap: r.swap, step: r.step ?? r.owner.step, level: r.owner.level, from: r.owner.src,
 		});
 		return picked;

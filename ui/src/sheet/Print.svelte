@@ -6,6 +6,7 @@
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
 	import Fight from "./Fight.svelte";
+	import Statblock from "../text/Statblock.svelte";
 	import Stats from "./Stats.svelte";
 	let {who, features}: {who: string; features: Feature[]} = $props();
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
@@ -21,7 +22,7 @@
 			{#if s.tools.length}<p class="line"><strong>Tools.</strong> {names(s.tools)}</p>{/if}
 			<p class="line"><strong>Languages.</strong> {names(s.languages)}</p>
 			<p class="line"><strong>Gear.</strong> {s.gear.map(g => `${g.qty > 1 ? `${g.qty} × ` : ""}${g.name}`).join(", ")}. {coins(s.coins)}.</p>
-			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack +{c.attack.value}. Slots: {c.slots.map((n, i) => (n ? `level ${i + 1} ${"□".repeat(n)}` : "")).filter(Boolean).join("  ")}</p>{/each}
+			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack +{c.attack.value}. {#if s.slotNums.some(x => x.pact === !!c.pact)}Slots: {s.slotNums.filter(x => x.pact === !!c.pact).map(x => `level ${x.level} ${"□".repeat(x.num.value)}`).join("  ")}{/if}</p>{/each}
 		</div></div>
 	</div>
 	<div class="rules">
@@ -35,6 +36,10 @@
 				<Entries entries={p.ent.entries} depth={2} mine />{#if p.ent.entriesHigherLevel}<Entries entries={p.ent.entriesHigherLevel} depth={2} mine />{/if}</article>
 		{/each}</div>
 	{/if}
+	{#if s.companions.some(c => c.forms.length && c.group !== "self")}<div class="rules">
+		<h2>Companions</h2>
+		{#each s.companions.filter(c => c.group !== "self") as c}{#each c.forms.slice(0, 12) as uid}<article class="entry"><h3>{game.db!.need("creature", uid).name} <small>{c.title}</small></h3><Statblock {uid} comp={c} mine /></article>{/each}{/each}
+	</div>{/if}
 	{#if hero.details.looks || hero.details.story || hero.details.trinket}<div class="rules">
 		<h2>Story</h2>
 		{#each [["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line"><strong>{k}.</strong> {v}</p>{/if}{/each}

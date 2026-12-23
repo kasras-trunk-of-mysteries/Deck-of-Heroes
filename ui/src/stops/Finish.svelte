@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Name, portrait and the parts of a hero no rule decides. Only the name is needed.
+	import {extraName} from "../../../engine/index.ts";
 	import {artOf, pictures} from "../cards/deck.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -13,15 +14,14 @@
 	let choosing = $state(false);
 	const set = (k: "alignment" | "looks" | "story" | "trinket" | "portrait", v: string) => game.change(c => { if (v) c.details[k] = v; else delete c.details[k]; });
 	const alignment = $derived(game.book!.alignments.find(a => a.name === d.alignment));
-	const left = $derived(game.path.filter(p => !p.done && p.id !== "finish"));
+	const left = $derived(game.todo);
 	function seal (): void {
-		if (left.length) { game.go(left[0].id); return; }
 		stamped = true;
 		setTimeout(() => game.stamp(), game.still ? 0 : 620);
 	}
 </script>
 
-<Heading title="Who is this hero?" ask={left.length ? "" : "Everything is chosen. Give your hero a name and seal the sheet."} />
+<Heading title="Who is this hero?" ask={left.length ? "Seal the sheet whenever you like. What is still open can wait." : "Everything is chosen. Give your hero a name and seal the sheet."} />
 <div class="page">
 	<button class="face" onclick={() => (choosing = !choosing)} aria-label="Choose a portrait"><img src={face} alt=""><span>{choosing ? "Done" : "Choose a portrait"}</span></button>
 	<div class="paper leaf scroll">
@@ -30,6 +30,8 @@
 		{:else}
 			<!-- svelte-ignore a11y_autofocus -->
 			<input class="name" type="text" placeholder="Name" maxlength="60" autofocus={!hero.name} value={hero.name} onchange={e => game.change(c => { c.name = e.currentTarget.value.trim(); })} oninput={e => { if (!hero.name && e.currentTarget.value.trim()) game.change(c => { c.name = e.currentTarget.value; }); }} aria-label="Name">
+			{#if left.length}<p class="line wait"><strong>Still open:</strong> {#each left as l, i}{i ? ", " : ""}<button class="link" onclick={() => game.go(l.id)}>{l.title}</button>{/each}.</p>{/if}
+			<p class="line gift">{#if hero.extras?.length}From your DM: {hero.extras.map(k => extraName(game.db!, k)).join(", ")}. {/if}<button class="link" onclick={() => (game.gifts = true)}>{hero.extras?.length ? "Change" : "Did your DM give you something extra?"}</button></p>
 			<div class="line"><h3>Alignment</h3>
 				<div class="nine">{#each game.book!.alignments as a}<button class:on={a.name === d.alignment} onclick={() => set("alignment", a.name === d.alignment ? "" : a.name)}>{a.name}</button>{/each}</div>
 				{#if alignment}<p class="say">{alignment.text}</p>{/if}
@@ -41,9 +43,7 @@
 	</div>
 	{#if stamped}<svg class="stamp" viewBox="0 0 100 100" aria-hidden="true"><path class="wax" d="M50 3c9-2 14 4 22 6s16 6 19 14-1 13 2 21 5 15-1 22-6 13-13 19-15 4-22 8-15 6-23 1-15-3-21-10-4-14-8-21-4-16 1-23 3-15 10-21 14-4 20-9 7-6 14-7z" /><path class="cut" d="M50 22 74 36v28L50 78 26 64V36zM50 22 37 57h26zM26 36l11 21 13 21 13-21 11-21" /></svg>{/if}
 </div>
-<Foot label={left.length ? `Go to: ${left[0].title}` : "Seal the hero"} ready={!!left.length || (!!hero.name.trim() && !stamped)} onact={seal}>
-	{#snippet right()}{#if left.length}<span class="todo">{left.length} {left.length === 1 ? "thing is" : "things are"} still open.</span>{/if}{/snippet}
-</Foot>
+<Foot label="Seal the hero" ready={!stamped} open={false} onact={seal} />
 
 <style>
 	.page { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 620px); justify-content: center; align-items: stretch; gap: 26px; }
@@ -57,6 +57,7 @@
 	.name:focus, textarea:focus { outline: none; border-color: var(--deep); }
 	.line { display: block; margin-top: 18px; }
 	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); }
+	.gift { font-style: italic; color: var(--ink-soft); }
 	.nine { display: grid; grid-template-columns: repeat(3, auto); gap: 2px 18px; margin-top: 3px; justify-content: start; }
 	.nine button { color: var(--ink-soft); border-bottom: 1.5px solid transparent; justify-self: start; }
 	.nine button:hover { color: var(--deep); }
@@ -67,7 +68,7 @@
 	.wall button { border-radius: 7px; overflow: hidden; box-shadow: 0 4px 8px rgb(60 36 10 / .5); }
 	.wall img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 	.wall .on { outline: 3px solid var(--deep); }
-	.todo { font-style: italic; color: var(--chalk-soft); }
+	.wait { font-style: italic; }
 	.stamp { position: absolute; right: calc(50% - 430px); bottom: 24px; width: 168px; animation: stamp .42s cubic-bezier(.3, 0, .2, 1); filter: drop-shadow(0 6px 8px rgb(0 0 0 / .5)); }
 	.wax { fill: #8d221c; stroke: #5b110d; stroke-width: 2; }
 	.cut { fill: none; stroke: #5b110d; stroke-width: 2.4; stroke-linejoin: round; }

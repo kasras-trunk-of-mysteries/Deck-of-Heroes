@@ -1,18 +1,21 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
-	import {coins, plain, signed, speciesName, type Feature} from "../../../engine/index.ts";
+	import {coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
 	import {spellLine} from "../lib/facts.ts";
+	import {allowedLabel, labelOf} from "../lib/dm.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
 	import Tap from "../text/Tap.svelte";
+	import {kin} from "../lib/look.ts";
+	import Companions from "./Companions.svelte";
 	import Fight from "./Fight.svelte";
 	import Print from "./Print.svelte";
 	import Stats from "./Stats.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
-	const who = $derived([s.species && speciesName(s.species), s.classes.map(c => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass.name})` : ""}`).join(", ")].filter(Boolean).join(" "));
-	type Page = "Combat" | "Features" | "Spells" | "Gear" | "Story";
-	const pages = $derived<Page[]>(["Combat", "Features", ...(s.spells.length ? ["Spells" as Page] : []), "Gear", "Story"]);
+	const who = $derived([kin(s), s.classes.map(c => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass.name})` : ""}`).join(", ")].filter(Boolean).join(" "));
+	type Page = "Combat" | "Features" | "Spells" | "Companions" | "Gear" | "Story";
+	const pages = $derived<Page[]>(["Combat", "Features", ...(s.spells.length ? ["Spells" as Page] : []), ...(s.companions.length ? ["Companions" as Page] : []), "Gear", "Story"]);
 	let page = $state<Page>("Combat");
 	const ORDER = ["Class", "Subclass", "Species", "Background", "Feats", "Other"];
 	const features = $derived(s.features.filter(f => !f.quiet).toSorted((a, b) => ORDER.indexOf(sort(a)) - ORDER.indexOf(sort(b))));
@@ -25,6 +28,8 @@
 		if (f.parent) { const p = s.features.find(x => x.uid === f.parent); if (p) return sort(p); }
 		return f.kind === "classFeature" || f.kind === "optionalfeature" || f.kind === "psionic" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "background" ? "Background" : f.kind === "feat" ? "Feats" : "Other";
 	}
+	const changed = $derived(Object.entries(hero.dm?.num ?? {}));
+	const allowed = $derived((hero.dm?.allow ?? []).filter(k => !k.startsWith("class>")));
 	const rests = $derived(s.choices.filter(c => c.swap?.when === "rest" && c.picked.length));
 	/** Spells that lie in the book and are prepared as well are listed once, as prepared. */
 	const spells = $derived(s.spells.filter(p => p.how !== "book" || !s.spells.some(x => x.uid === p.uid && x.how !== "book")));
@@ -63,7 +68,7 @@
 			<div class="scroll in">
 				{#if page === "Combat"}
 					{#each lost as l}<p class="warn">{l.title}: {l.why} <button class="link" onclick={() => game.edit(l.id)}>Choose again</button></p>{/each}
-					{#each game.openChoices as c}<p class="warn">{c.title} is still open. <button class="link" onclick={() => game.edit(c.id)}>Choose</button></p>{/each}
+					{#if game.todo.length}<p class="warn">Still open: {#each game.todo as t, i}{i ? ", " : ""}<button class="link" onclick={() => game.edit(t.id)}>{t.title}</button>{/each}.</p>{/if}
 					{#each s.warnings as w}<p class="warn">{w.text}</p>{/each}
 					<Fight />
 					{#if open.length}<details class="open"><summary>Rules to keep in mind <small>{open.reduce((n, o) => n + o.lines.length, 0)} the numbers above don't include</small></summary>
@@ -71,11 +76,16 @@
 					</details>{/if}
 				{:else if page === "Features"}
 					{#each from as g}<h2>{g}</h2>{#each [...top, ...orphans].filter(f => sort(f) === g) as f (f.uid + (f.parent ?? ""))}{@render feature(f)}{/each}{/each}
+					{#if changed.length || allowed.length}<h2>Changed by your DM</h2>
+						{#each changed as [id, by]}<p class="line">{labelOf(s, id)}: {signed(by)}. <button class="link" onclick={() => game.tune(id, 0)}>Back to the rules</button></p>{/each}
+						{#each allowed as key}<p class="line">{allowedLabel(s, key)}: allowed. <button class="link" onclick={() => { const at = key.lastIndexOf(">"); game.allow(key.slice(0, at), key.slice(at + 1)); }}>Back to the rules</button></p>{/each}{/if}
+					{#if hero.extras?.length}<h2>Given by your DM</h2>{#each hero.extras as key}<p class="line">{extraName(game.db!, key)}. <button class="link" onclick={() => game.give(key)}>Take back</button></p>{/each}{/if}
 					{#if rests.length}<h2>After a Long Rest</h2>{#each rests as c}<p class="line">You may change your {c.title}: {c.picked.map(p => c.options.find(o => o.id === p)?.label).join(", ")}. <button class="link" onclick={() => game.takeRest(c)}>Change</button></p>{/each}{/if}
+					<p class="line more"><button class="link" onclick={() => (game.gifts = true)}>Add something your DM gave you</button></p>
 				{:else if page === "Spells"}
 					{#each s.casters as c (c.id)}
 						<h2>{c.name}</h2>
-						<p class="line">Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} {c.pact ? "Pact Magic slots" : "Slots"}: {(c.pact || s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length < 2 ? c.slots : s.slots).map((n, i) => (n ? `${n} of level ${i + 1}` : "")).filter(Boolean).join(", ")}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
+						<p class="line">Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} {c.pact ? "Pact Magic slots" : "Slots"}: {#each s.slotNums.filter(x => x.pact === !!c.pact) as x, i}{i ? ", " : ""}<Tap num={x.num} title="Level {x.level} spell slots" text="{x.num.value} of level {x.level}" />{/each}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
 					{/each}
 					{#each byLevel as l}
 						<h2>{l ? `Level ${l}` : "Cantrips"}</h2>
@@ -83,6 +93,7 @@
 							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
 						{/each}
 					{/each}
+				{:else if page === "Companions"}<Companions />
 				{:else if page === "Gear"}
 					<h2>Pack</h2>
 					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class="link" onclick={() => game.read_("item", g.uid)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.uid)}{@const a = s.attunement.items.find(x => x.uid === g.uid)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.uid)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
@@ -101,7 +112,7 @@
 	</div>
 	<div class="foot">
 		<button class="words end" onclick={() => game.edit()}>Change a choice</button>
-		{#if s.level < 20}<button class="plate" disabled={!!game.openChoices.length} onclick={() => game.levelUp()}>Level up to {s.level + 1}</button>{:else}<span class="peak">The height of power</span>{/if}
+		{#if s.level < 20}<button class="plate" onclick={() => game.levelUp()}>{s.level ? `Level up to ${s.level + 1}` : "Choose a class"}</button>{:else}<span class="peak">The height of power</span>{/if}
 		<button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button>
 	</div>
 </div>
@@ -145,6 +156,7 @@
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 	.line { display: block; font-size: 16.5px; line-height: 1.38; margin-top: 6px; }
 	.pre { white-space: pre-line; }
+	.more { margin-top: 20px; font-style: italic; color: var(--ink-soft); }
 	textarea { width: 100%; margin-top: 4px; resize: none; background: rgb(255 248 230 / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 6px 8px; color: var(--ink); }
 	.warn { font-style: italic; color: var(--deep); margin-bottom: 8px; line-height: 1.3; }
 	.foot { padding: 16px 0 2px; }

@@ -1,11 +1,12 @@
 <script lang="ts">
 	// The parchment beside the table. It fills in with every choice, and shows only the essentials.
 	import {fade} from "svelte/transition";
-	import {ABILITIES, ABILITY_NAME, signed, speciesName, type Sheet} from "../../../engine/index.ts";
+	import {ABILITIES, ABILITY_NAME, signed, type Sheet} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {kin} from "../lib/look.ts";
 	import Tap from "../text/Tap.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
-	const who = $derived([s.species && speciesName(s.species), s.classes.map(c => `${c.name} ${c.level}`).join(", ")].filter(Boolean).join(" "));
+	const who = $derived([kin(s), s.classes.map(c => `${c.name} ${c.level}`).join(", ")].filter(Boolean).join(" "));
 
 	/** Everything the hero has, by name, so the newest arrivals can be pointed out. */
 	const has = (x: Sheet): Map<string, string> => new Map([
@@ -39,13 +40,13 @@
 		<div><span>Armor Class</span><b>{#if s.abilities.dex.set}<Tap num={s.ac} title="Armor Class" />{:else}<i>–</i>{/if}</b></div>
 		<div><span>Hit Points</span><b>{#if s.level && s.abilities.con.set}<Tap num={s.hp} title="Hit Points" />{:else}<i>–</i>{/if}</b></div>
 		<div><span>Initiative</span><b>{#if s.abilities.dex.set}<Tap num={s.initiative} title="Initiative" plus />{:else}<i>–</i>{/if}</b></div>
-		<div><span>Speed</span><b>{#if s.species}<Tap num={s.speed} title="Speed" />{:else}<i>–</i>{/if}</b></div>
+		<div><span>Speed</span><b>{#if s.species || s.sidekick}<Tap num={s.speed} title="Speed" />{:else}<i>–</i>{/if}</b></div>
 	</div>
 	{#key fresh}<div class="new" in:fade={{duration: game.still ? 0 : 350}}>
 		{#if fresh.length}<h3>Just gained</h3><ul>{#each fresh.slice(0, 7) as f}<li>{f}</li>{/each}{#if fresh.length > 7}<li class="more">and {fresh.length - 7} more</li>{/if}</ul>{/if}
 	</div>{/key}
 	{#each s.warnings as w}<p class="warn">{w.text}</p>{/each}
-	{#if s.classes.length && s.species}<button class="words whole" onclick={() => game.finish()}>See the whole sheet</button>{/if}
+	{#if s.classes.length || s.species || s.background}<button class="words whole" onclick={() => game.finish()}>See the whole sheet</button>{/if}
 </aside>
 
 <style>

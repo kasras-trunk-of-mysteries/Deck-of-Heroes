@@ -2,6 +2,8 @@
 // Follows the behaviour of 5etools' DataUtil.generic (MIT licence, (c) TheGiddyLimit and contributors).
 // tests/loader-parity.test.ts compares the result with 5etools' own code, entry by entry.
 
+import {ALL_ENTRIES, creatureMod, fillBlanks, PRESERVE_ONLY_CREATURE, useTemplates} from "./creatures.ts";
+
 export type Ent = Record<string, any>;
 
 export const clone = <T>(v: T): T => (v === undefined ? v : structuredClone(v));
@@ -77,6 +79,7 @@ function applyMod (to: Ent, prop: string, mod: any, where: string): void {
 	if (mod === "remove") return deleteAt(to, path);
 	if (typeof mod === "string") throw new Error(`${where}: unknown edit "${mod}"`);
 
+	if (creatureMod(to, prop === "_" ? null : path, mod, where)) return;
 	const existing = getAt(to, path);
 	const items = mod.items === undefined ? [] : asArray(mod.items);
 
@@ -142,7 +145,7 @@ function applyMod (to: Ent, prop: string, mod: any, where: string): void {
 				e.name = r.with;
 			}
 			return;
-		case "setProp": return setAt(to, [...(prop === "*" ? [] : path), ...(mod.prop ? mod.prop.split(".") : [])], clone(mod.value));
+		case "setProp": return setAt(to, [...(prop === "*" || prop === "_" ? [] : path), ...(mod.prop ? mod.prop.split(".") : [])], clone(mod.value));
 		case "scalarAddProp":
 		case "scalarMultProp": {
 			if (!existing) return;
@@ -158,26 +161,29 @@ function applyMod (to: Ent, prop: string, mod: any, where: string): void {
 }
 
 /** Fills `to` from `from`, then applies `to._copy._mod`. Mutates and returns `to`. */
-export function applyCopy (kind: string, from: Ent, to: Ent): Ent {
+export function applyCopy (kind: string, from: Ent, to: Ent, templates: Ent[] = []): Ent {
 	const meta = to._copy || {};
-	if (meta._templates?.length) throw new Error(`${to.name}: templates are only supported for creatures`);
+	const own = new Set(Object.keys(to));
+	const roots = meta._templates?.length ? useTemplates(to, templates) : [];
 	const base = clone(from);
 	const keep = meta._preserve || {};
 
 	for (const k of Object.keys(base)) {
 		if (to[k] === null) { delete to[k]; continue; }
 		if (to[k] !== undefined) continue;
-		if ((PRESERVE_ONLY.has(k) || (ITEM_KINDS.has(kind) && PRESERVE_ONLY_ITEM.has(k))) && !keep["*"] && !keep[k]) continue;
+		if ((PRESERVE_ONLY.has(k) || (ITEM_KINDS.has(kind) && PRESERVE_ONLY_ITEM.has(k)) || (kind === "creature" && PRESERVE_ONLY_CREATURE.has(k))) && !keep["*"] && !keep[k]) continue;
 		to[k] = base[k];
 	}
 
+	for (const r of roots) for (const [k, v] of Object.entries(r)) if (!own.has(k)) to[k] = v;
+
 	if (meta._mod) {
 		const where = `${kind} ${to.name} (${to.source})`;
-		const mods = mapStrings(clone(meta._mod), s => s.replace(/<\$name\$>/g, () => to.name));
+		const mods = kind === "creature" ? fillBlanks(clone(meta._mod), to) : mapStrings(clone(meta._mod), s => s.replace(/<\$name\$>/g, () => to.name));
 		// Catch-all edits run last, as in 5etools
 		const rank = (p: string) => ["_", "*"].indexOf(p);
 		for (const prop of Object.keys(mods).sort((a, b) => rank(a) - rank(b))) {
-			for (const m of asArray(mods[prop])) applyMod(to, prop, m, where);
+			for (const p of prop === "*" && kind === "creature" ? ALL_ENTRIES : [prop]) for (const m of asArray(mods[prop])) applyMod(to, p, m, where);
 		}
 	}
 	delete to._copy;
@@ -186,7 +192,7 @@ export function applyCopy (kind: string, from: Ent, to: Ent): Ent {
 }
 
 /** Resolves every `_copy` in `list`, in place. `pool` is where originals are looked up (defaults to the list). */
-export function resolveCopies (kind: string, list: Ent[], pool: Ent[] = list): void {
+export function resolveCopies (kind: string, list: Ent[], pool: Ent[] = list, templates: Ent[] = []): void {
 	const index = new Map<string, Ent>();
 	for (const e of pool) {
 		const id = identity(kind, e);
@@ -199,15 +205,15 @@ export function resolveCopies (kind: string, list: Ent[], pool: Ent[] = list): v
 		const parent = index.get(identity(kind, e._copy));
 		if (!parent) throw new Error(`${kind} ${e.name} (${e.source}): original "${identity(kind, e._copy)}" not found`);
 		resolve(parent, trail);
-		applyCopy(kind, parent, e);
+		applyCopy(kind, parent, e, templates);
 	};
 	for (const e of list) resolve(e, new Set());
 }
 
 /** Expands `_versions` (lineages, feat variants) into full entries. The parent itself is not included. */
-export function getVersions (kind: string, parent: Ent): Ent[] {
+export function getVersions (kind: string, parent: Ent, templates: Ent[] = []): Ent[] {
 	const toCopyShape = (e: Ent) => {
-		e._copy = {_mod: e._mod, _preserve: e._preserve || {"*": true}};
+		e._copy = {_mod: e._mod, _templates: e._templates, _preserve: e._preserve || {"*": true}};
 		delete e._mod;
 		delete e._preserve;
 		return e;
@@ -229,7 +235,7 @@ export function getVersions (kind: string, parent: Ent): Ent[] {
 			if (base[k]?.length) base[k] = base[k].filter((s: any) => s.source !== ver.source);
 			if (!base[k]?.length) delete base[k];
 		}
-		applyCopy(kind, base, ver);
+		applyCopy(kind, base, ver, templates);
 		ver._versionBase = {name: parent.name, source: parent.source};
 		return ver;
 	});

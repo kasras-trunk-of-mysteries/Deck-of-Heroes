@@ -7,6 +7,7 @@
 	import ClassTable from "./ClassTable.svelte";
 	import Entries from "./Entries.svelte";
 	import Rich from "./Rich.svelte";
+	import Statblock from "./Statblock.svelte";
 	import SubclassTable from "./SubclassTable.svelte";
 
 	let {kind, uid, part, mine = false, small = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean} = $props();
@@ -41,6 +42,9 @@
 
 	{#if part}
 		<Entries entries={block?.entries ?? block?.entry ?? []} depth={1} {mine} />
+	{:else if kind === "creature"}
+		<Statblock {uid} {mine} />
+		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
 	{:else if kind === "psionic"}
 		<Entries entries={psi} depth={1} {mine} />
 	{:else if kind === "class"}

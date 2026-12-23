@@ -3,6 +3,7 @@
 import {clone, getVersions, identity, mapStrings, resolveCopies, type Ent} from "./copy.ts";
 import {createVariants, selfInherit} from "./items.ts";
 import {mergeSubraces} from "./species.ts";
+import {withVariantVersions} from "./creatures.ts";
 
 export type {Ent} from "./copy.ts";
 export type ReadJson = (path: string) => Promise<any>;
@@ -30,7 +31,7 @@ export const shelfOf = (source: string): Shelf =>
 export type Kind =
 	| "class" | "subclass" | "classFeature" | "subclassFeature" | "species" | "background" | "feat" | "optionalfeature"
 	| "spell" | "item" | "itemType" | "itemProperty" | "itemMastery" | "language" | "deity" | "charoption" | "reward"
-	| "psionic" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule";
+	| "psionic" | "creature" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule";
 
 export class Db {
 	books = new Map<string, Book>();
@@ -111,7 +112,8 @@ function fillSharedText (db: Db, item: Ent): void {
 export interface LoadOptions { onProgress?: (done: number, total: number) => void }
 
 export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promise<Db> {
-	const [classIndex, spellIndex, classFluffIndex] = await Promise.all([read("class/index.json"), read("spells/index.json"), read("class/fluff-index.json")]);
+	const [classIndex, spellIndex, classFluffIndex, creatureIndex] = await Promise.all([read("class/index.json"), read("spells/index.json"), read("class/fluff-index.json"), read("bestiary/index.json")]);
+	const creatureFiles = Object.values<string>(creatureIndex).map(f => `bestiary/${f}`);
 	const classFiles = Object.values<string>(classIndex).map(f => `class/${f}`);
 	const spellFiles = Object.values<string>(spellIndex).map(f => `spells/${f}`);
 	const classFluffFiles = Object.values<string>(classFluffIndex).map(f => `class/${f}`);
@@ -120,8 +122,9 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		"items.json", "items-base.json", "magicvariants.json", "languages.json", "deities.json", "charcreationoptions.json",
 		"rewards.json", "skills.json", "senses.json", "conditionsdiseases.json", "actions.json", "variantrules.json", "psionics.json",
 		"fluff-races.json", "fluff-backgrounds.json", "generated/gendata-spell-source-lookup.json",
+		"bestiary/template.json",
 	];
-	const wanted = [...single, ...classFiles, ...spellFiles, ...classFluffFiles];
+	const wanted = [...single, ...classFiles, ...spellFiles, ...classFluffFiles, ...creatureFiles];
 	let done = 0;
 	const raw = new Map<string, any>();
 	await Promise.all(wanted.map(async f => {
@@ -205,6 +208,13 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 	db.add("item", [...itemFile.item, ...base.baseitem, ...itemFile.itemGroup, ...createVariants(base.baseitem, plain), ...variants]);
 
 	for (const i of db.all("item")) fillSharedText(db, i);
+
+	// Creatures: companions, familiars, animal shapes and everything a spell can summon
+	const templates: Ent[] = file("bestiary/template.json").monsterTemplate;
+	resolveCopies("template", templates);
+	const creatures = gather(creatureFiles, "monster");
+	resolveCopies("creature", creatures, creatures, templates);
+	db.add("creature", creatures.flatMap(m => [m, ...getVersions("creature", withVariantVersions(m), templates)]));
 
 	// Introductory lines for the cards
 	const addFluff = (kind: string, list: Ent[], idKind: string) => {

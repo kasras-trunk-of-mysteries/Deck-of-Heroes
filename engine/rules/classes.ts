@@ -2,6 +2,7 @@
 import {ABILITY_NAME, num, sum, type Ability} from "../model.ts";
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
 import {adv, cls, column, columnText, die, hooks, isMelee, least1, level, levelPart, plus, prop, steps} from "./kit.ts";
+import {wildShape} from "../derive/companions.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest", BOTH = "Long Rest, one on a Short Rest";
 const ONE_BACK = "You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.";
@@ -121,12 +122,14 @@ export const CLASSES: Rule[] = [
 	cls("cleric|xphb", 1, "thaumaturge", ["You know one extra cantrip from the Cleric spell list.", "gives you a bonus to your Intelligence (Arcana or Religion) checks.", "The bonus equals your Wisdom modifier (minimum of +1)."], {gain: scholarly("cleric", ["arcana", "religion"])}),
 
 	// ------------------------------------------------------------------ Druid
-	cls("druid|phb", 2, "wild shape", ["You can use this feature twice.", "You regain expended uses when you finish a short or long rest.", "Your druid level determines the beasts you can transform into, as shown in the Beast Shapes table.", "You can stay in a beast shape for a number of hours equal to half your druid level (rounded down)."], {
+	cls("druid|phb", 2, "wild shape", ["You can use this feature twice.", "You regain expended uses when you finish a short or long rest.", "Your druid level determines the beasts you can transform into, as shown in the Beast Shapes table.", "You can stay in a beast shape for a number of hours equal to half your druid level (rounded down).", "At 2nd level, for example, you can transform into any beast that has a challenge rating of 1/4 or lower that doesn't have a flying or swimming speed."], {
+		gain: wildShape,
 		uses: (b, o) => [{max: steps(b, o, [[2, 2], [20, 99]]), back: SHORT}],
 		finish: (b, o) => { b.show(o, {label: "Hours in beast shape", num: num(Math.floor(level(b, o) / 2), "Half your Druid level")}); },
 	}),
 	cls("druid|phb", 20, "archdruid", ["you can use your Wild Shape an unlimited number of times."], {by: "Wild Shape shows it"}),
-	cls("druid|xphb", 2, "wild shape", ["You can use Wild Shape twice.", ONE_BACK, "You gain additional uses when you reach certain Druid levels, as shown in the Wild Shape column of the Druid Features table.", "You stay in that form for a number of hours equal to half your Druid level", "When you assume a Wild Shape form, you gain a number of Temporary Hit Points equal to your Druid level."], {
+	cls("druid|xphb", 2, "wild shape", ["You can use Wild Shape twice.", ONE_BACK, "You gain additional uses when you reach certain Druid levels, as shown in the Wild Shape column of the Druid Features table.", "You stay in that form for a number of hours equal to half your Druid level", "When you assume a Wild Shape form, you gain a number of Temporary Hit Points equal to your Druid level.", "You know four Beast forms for this feature, chosen from among Beast stat blocks that have a maximum Challenge Rating of 1/4 and that lack a Fly Speed", "The Rat, Riding Horse, Spider, and Wolf are recommended.", "Whenever you finish a Long Rest, you can replace one of your known forms with another eligible form.", "your number of known forms and the maximum Challenge Rating for those forms increases, as shown in the Beast Shapes table.", "starting at level 8, you can adopt a form that has a Fly Speed."], {
+		gain: wildShape,
 		uses: (b, o) => [{max: column(b, o, "Wild Shape"), back: BOTH}],
 		finish: (b, o) => { b.show(o, {label: "Hours in a form", num: num(Math.floor(level(b, o) / 2), "Half your Druid level")}); b.show(o, {label: "Temporary Hit Points", num: sum([levelPart(b, o)])}); },
 	}),

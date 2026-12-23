@@ -1,0 +1,82 @@
+// Things a Dungeon Master gives beyond the rules: charms, blessings, dark gifts, an extra feat, a skill, a spell.
+import type {Db, Kind} from "../loader/load.ts";
+import type {Ent} from "../loader/copy.ts";
+import {ABILITIES, ABILITY_NAME, cap, type Ability, type Option, type Src} from "../model.ts";
+import {gainOption} from "./classes.ts";
+import {gainFeat, printed} from "./feats.ts";
+import {SKILLS, type Build, type Owner} from "./build.ts";
+import {DAMAGE_TYPES} from "./readers.ts";
+
+/** What can be given, with the heading it is listed under. */
+export const EXTRA_KINDS: [kind: string, title: string][] = [
+	["reward", "Charms, blessings and boons"], ["charoption", "Supernatural gifts and secrets"], ["feat", "Feats"], ["optionalfeature", "Class options"], ["spell", "Spells"],
+	["skill", "Skills"], ["expert", "Expertise"], ["save", "Saving throws"], ["tool", "Tools"], ["language", "Languages"], ["armor", "Armor training"], ["weapon", "Weapons"], ["resist", "Resistances"],
+];
+const ARMOR: Record<string, string> = {light: "Light armor", medium: "Medium armor", heavy: "Heavy armor", shield: "Shields"};
+const WEAPON: Record<string, string> = {simple: "Simple weapons", martial: "Martial weapons", firearms: "Firearms"};
+const split = (key: string): [string, string] => [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+
+export function extraName (db: Db, key: string): string {
+	const [kind, id] = split(key);
+	switch (kind) {
+		case "skill": return `${cap(id)} proficiency`;
+		case "expert": return `Expertise in ${cap(id)}`;
+		case "save": return `${ABILITY_NAME[id as Ability]} saving throws`;
+		case "armor": return ARMOR[id];
+		case "weapon": return WEAPON[id];
+		case "resist": return `Resistance to ${id}`;
+		case "tool": return db.get("item", id)?.name ?? cap(id.split("|")[0]);
+		default: { const e = db.get(kind as Kind, id); return e ? printed(e) : cap(id.split("|")[0]); }
+	}
+}
+/** Everything that can be given of one kind. Its id is what `Character.extras` stores. */
+export function extraList (db: Db, kind: string, shut: (e: Ent) => boolean, newer: boolean): Option[] {
+	const plainly = (ids: string[]): Option[] => ids.map(i => ({id: `${kind}:${i}`, label: extraName(db, `${kind}:${i}`)}));
+	const entries = (k: Kind, list = db.all(k), id = (e: Ent) => e._uid): Option[] => list.filter(e => !shut(e)).map(e => ({id: `${kind}:${id(e)}`, label: printed(e), kind: k, uid: e._uid, book: db.bookName(e.source)})).sort((x, y) => x.label.localeCompare(y.label));
+	const core = newer ? "XPHB" : "PHB";
+	switch (kind) {
+		case "skill": case "expert": return Object.keys(SKILLS).map(s => ({id: `${kind}:${s}`, label: cap(s), kind: "skill" as const, uid: `${s}|${core}`.toLowerCase()}));
+		case "save": return plainly(ABILITIES);
+		case "armor": return plainly(Object.keys(ARMOR));
+		case "weapon": return plainly(Object.keys(WEAPON));
+		case "resist": return plainly(DAMAGE_TYPES.map(cap));
+		case "tool": return entries("item", db.all("item").filter(i => i.source === core && !i._isGroup && /^(AT|INS|GS|T)(\||$)/.test(i.type || "")));
+		default: return entries(kind as Kind);
+	}
+}
+
+const GIVER = "Given by your DM";
+export function gainExtras (b: Build): void {
+	for (const key of b.char.extras ?? []) {
+		const [kind, id] = split(key);
+		const at = {id: `dm:${key}`, step: "features" as const, level: b.level, cls: undefined, from: GIVER};
+		const src = (label: string, k?: Kind): Src => ({label, kind: k, uid: k ? id : undefined});
+		const given: Src = {label: GIVER};
+		switch (kind) {
+			case "feat": if (b.db.get("feat", id)) gainFeat(b, id, at); break;
+			case "optionalfeature": if (b.db.get("optionalfeature", id)) gainOption(b, id, at, GIVER); break;
+			case "reward": case "charoption": {
+				const e = b.db.get(kind, id);
+				if (!e) break;
+				const o: Owner = {...at, ent: e, src: src(e.name, kind)};
+				const rule = b.rules.get(`${kind}:${id}`);
+				b.feature({uid: id, kind, name: e.name, ent: e, from: GIVER, level: b.level, entries: e.entries ?? []});
+				b.fields(e, o, rule?.replaces);
+				const read = b.read(o, e, e.entries, rule);
+				rule?.gain?.(b, o);
+				read.gain();
+				b.onFinish(() => b.finishOwner(o, rule));
+				break;
+			}
+			case "spell": { const s = b.db.get("spell", id); if (s) b.onFinish(() => b.addSpell({uid: id, how: s.level ? "always" : "cantrip", ability: b.casters[0]?.ability ?? null, caster: b.casters[0]?.id, from: given})); break; }
+			case "skill": b.trainSkill(id, given); break;
+			case "expert": b.trainSkill(id, given); b.defer(1, () => b.expertSkill(id, given)); break;
+			case "save": b.saves.set(id as Ability, b.saves.get(id as Ability) ?? given); break;
+			case "tool": b.trainTool(id, given); break;
+			case "language": { const l = b.db.get("language", id); if (l) b.addLanguage(l.name, given); break; }
+			case "armor": b.trainArmor(id, given); break;
+			case "weapon": b.trainWeapon(id, WEAPON[id] ?? cap(id), given); break;
+			case "resist": b.addResist(id, given); break;
+		}
+	}
+}

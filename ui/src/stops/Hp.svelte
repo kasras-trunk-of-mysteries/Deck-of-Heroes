@@ -7,7 +7,7 @@
 	import Heading from "./Heading.svelte";
 	const sheet = $derived(game.sheet!), hero = $derived(game.hero!);
 	const last = $derived(hero.levels.at(-1)!);
-	const faces = $derived(game.db!.need("class", last.cls).hd.faces as number);
+	const faces = $derived((game.db!.need("class", last.cls).hd?.faces ?? sheet.hitDice[0]?.faces ?? 8) as number);
 	const con = $derived(sheet.abilities.con.mod);
 	let turn = $state(0);
 	let other = $state(false);
@@ -24,7 +24,7 @@
 	{#key turn}<div class="gem" class:thrown={turn > 0}><small>{last.hp ? "Rolled" : "Fixed"}</small><b>{base}</b></div>{/key}
 	<p>{base} {con < 0 ? "−" : "+"} {Math.abs(con)} from Constitution{base + con < 1 ? ", and never less than 1" : ""}: <strong>{gain} Hit {gain === 1 ? "Point" : "Points"}</strong></p>
 	<div class="ways"><button class:on={!last.hp} onclick={fixed}>Take the fixed {faces / 2 + 1}</button><button class:on={!!last.hp} onclick={roll}>{last.hp ? "Roll again" : `Roll the D${faces}`}</button></div>
-	<button class="words" onclick={() => (other = true)}>Take this level in another class</button>
+	{#if !sheet.sidekick}<button class="words" onclick={() => (other = true)}>Take this level in another class</button>{/if}
 </div>
 {#if other}<Classes onpick={into} onclose={() => (other = false)} />{/if}
 <Foot onact={() => { game.seal(`hp${sheet.level}`); game.next(); }} />

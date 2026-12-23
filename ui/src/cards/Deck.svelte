@@ -8,7 +8,7 @@
 	import Card from "./Card.svelte";
 	import type {DeckItem} from "./deck.ts";
 
-	let {items, chosen, verb = "Choose", away = 0, onchoose}: {items: DeckItem[]; chosen?: string; verb?: string; /** Older printings and the other edition's cards that are put away. */ away?: number; onchoose: (id: string) => void} = $props();
+	let {items, chosen, verb = "Choose", away = 0, onchoose, onlater}: {items: DeckItem[]; chosen?: string; verb?: string; /** Older printings and the other edition's cards that are put away. */ away?: number; onchoose: (id: string) => void; /** Moves on without choosing. */ onlater?: () => void} = $props();
 	// Starts on the card already chosen, or on the first one that suits the class
 	// svelte-ignore state_referenced_locally
 	let at = $state(Math.max(0, chosen ? items.findIndex(i => i.id === chosen) : items.findIndex(i => i.star)));
@@ -115,7 +115,7 @@
 		{#if canRead && !open && !index}<button class="words side" onclick={() => (open = true)}>Read the whole card</button>{:else}<span class="side"></span>{/if}
 		{#if index}<button class="plate" disabled={!find || !shown.length || !!shown[0]?.blocked} onclick={() => go(shown[0])}>{find && shown[0] ? `Go to ${shown[0].title}` : "Pick a name"}</button>
 		{:else}<button class="plate" disabled={!now || !!now.blocked} onclick={choose}>{verb} {now?.title}</button>{/if}
-		<span class="side"></span>
+		{#if onlater && !chosen && !index}<button class="words later" onclick={onlater}>Decide later</button>{:else}<span class="side"></span>{/if}
 	</div>
 </div>
 
@@ -163,4 +163,5 @@
 	.seek input:focus { outline: none; border-color: var(--brass-light); }
 	.foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 14px 0 4px; }
 	.side { justify-self: end; margin-right: 26px; }
+	.later { justify-self: start; margin-left: 26px; }
 </style>

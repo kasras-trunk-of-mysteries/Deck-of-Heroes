@@ -59,7 +59,7 @@
 	{:else if /^ref/.test(e.type ?? "")}
 		{#if refs === "open"}{@const f = ref(e)}<div><h4>{f.name}</h4><Self entries={f.entries} depth={depth + 1} {mine} {refs} /></div>{/if}
 	{:else if e.type === "statblock"}
-		{@const uid = `${e.name}|${e.source}`.toLowerCase()}
+		{@const uid = `${e.name}|${e.source ?? "mm"}`.toLowerCase()}
 		<p>{#if game.db!.get(e.tag, uid)}<button class="link" onclick={() => game.read_(e.tag, uid)}>{e.name}</button>{:else}{e.name}{/if}</p>
 	{:else if e.type === "item"}
 		<p><span class="run">{run(e.name)}</span> {#if isFlat(e.entry)}<Rich text={String(e.entry)} {mine} />{/if}</p>

@@ -19,7 +19,8 @@
 <nav class="seals" aria-label="Parts of the character">
 	{#each groups as {g, stops}}
 		{@const done = stops.every(s => s.done)}
-		<button class:done class:here={g === here} aria-current={g === here ? "step" : undefined} onclick={() => game.part(stops)}>
+		{@const later = !done && stops.every(s => s.done || game.hero!.later?.includes(s.id))}
+		<button class:done class:later class:here={g === here} title={later ? "Left for later" : undefined} aria-current={g === here ? "step" : undefined} onclick={() => game.part(stops)}>
 			<svg viewBox="-4 -4 32 32" aria-hidden="true">
 				{#if done}<path class="wax" d="M12-2.600c3-.6 4.300 1.500 6.700 2.200s4.700 2 5.700 4.500-.3 4.200.5 6.700 1.500 4.700-.4 7-4.200 1.800-6.200 3.800-4 4.300-7 4-4-2.300-6.500-3.300-5.300-1-6.300-4 .7-4.300 0-7-1.400-5 .6-7.200 4-1.700 6-3.500S9-2.200 12-2.600z" />{:else}<circle cx="12" cy="12" r="13" />{/if}
 				<path class="icon" transform="translate(3 3) scale(.75)" d={ICON[g]} />
@@ -39,6 +40,7 @@
 	.wax { fill: #8d221c; stroke: #54100c; stroke-width: .8; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .6)); }
 	.icon { fill: none; stroke: #a5854c; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 	.here .icon { stroke: var(--brass-light); }
+	.later { opacity: .62; }
 	.done .icon { stroke: #4e0d0a; }
 	.done.here .icon { stroke: #f3c9a6; }
 	span { font: 500 14px/1 var(--caps); color: var(--chalk-soft); }

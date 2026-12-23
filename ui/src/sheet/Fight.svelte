@@ -23,7 +23,7 @@
 	<div><b><Tap num={s.speed} title="Speed" /></b><span>Speed</span></div>
 </div>
 <p class="also">
-	Proficiency Bonus <Tap num={s.pb} title="Proficiency Bonus" plus />. Hit Dice {s.hitDice.map(h => `${h.count}d${h.faces}`).join(", ")}. Passive Perception <Tap num={s.passivePerception} title="Passive Perception" />.
+	Proficiency Bonus <Tap num={s.pb} title="Proficiency Bonus" plus />.{#if s.hitDice.length} Hit Dice {s.hitDice.map(h => `${h.count}d${h.faces}`).join(", ")}.{/if} Passive Perception <Tap num={s.passivePerception} title="Passive Perception" />.
 	{#each s.acOther as o} Armor Class <Tap num={o.num} title="Armor Class, {o.label}" /> {o.label}.{/each}
 	{#each s.speeds as v} {v.name} <Tap num={v.num} title={v.name} /> feet.{/each}
 	{#each s.senses as v} {v.name} <Tap num={v.num} title={v.name} /> feet.{/each}

@@ -18,7 +18,7 @@
 			{@const v = s.abilities[a]}
 			{@const save = s.saves.find(x => x.ability === a)!}
 			<section>
-				<div class="head"><b><Tap num={{value: v.mod, parts: [{label: `${ABILITY_NAME[a]} ${v.score.value}`, value: v.mod}]}} title="{ABILITY_NAME[a]} modifier" plus /></b><div><h3>{ABILITY_NAME[a]}</h3><Tap num={v.score} title={ABILITY_NAME[a]} /></div></div>
+				<div class="head"><b>{#if v.set}<Tap num={{value: v.mod, parts: [{label: `${ABILITY_NAME[a]} ${v.score.value}`, value: v.mod}]}} title="{ABILITY_NAME[a]} modifier" plus />{:else}–{/if}</b><div><h3>{ABILITY_NAME[a]}</h3>{#if v.set}<Tap num={v.score} title={ABILITY_NAME[a]} />{/if}</div></div>
 				<p class={mark(save.trained)}><i></i><span>Saving throw{#if save.notes.length}<em>*</em>{/if}</span><Tap num={save.num} title="{ABILITY_NAME[a]} saving throw" plus /></p>
 				{#each s.skills.filter(k => k.ability === a) as k}
 					<p class={mark(k.trained, k.expert)}><i></i><span>{k.name}{#if k.notes.length}<em>*</em>{/if}</span><Tap num={k.num} title={k.name} plus /></p>

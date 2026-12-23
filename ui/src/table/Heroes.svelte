@@ -5,7 +5,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
 	const db = game.db!;
-	const who = (c: Character) => { const e = c.species && db.get("species", c.picks["sp:lineage"]?.[0] ?? c.species); return e && speciesName(e); };
+	const who = (c: Character) => { const e = c.species && db.get("species", c.picks["sp:lineage"]?.[0] ?? c.species), beast = db.get("creature", c.picks[`${c.levels[0]?.cls}:creature`]?.[0] ?? ""); return beast?.name ?? (e && speciesName(e)); };
 	const line = (c: Character) => [who(c), c.levels[0] && `${db.get("class", c.levels[0].cls)?.name} ${c.levels.length}`].filter(Boolean).join(" ") || "Just begun";
 	let held = $state<string | null>(null);
 	const tilt = (i: number) => [-1.6, 1.1, -.5, 1.8, -1.2, .7][i % 6];

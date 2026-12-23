@@ -6,6 +6,7 @@
 	import Edition from "./table/Edition.svelte";
 	import Heroes from "./table/Heroes.svelte";
 	import Opening from "./table/Opening.svelte";
+	import Gifts from "./table/Gifts.svelte";
 	import Over from "./table/Over.svelte";
 
 	/** One deep colour per class, used for ink accents and card fronts. */
@@ -38,6 +39,7 @@
 			{:else}<Build />{/if}
 		</div>
 	{/key}
+	{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
 	<div class="noprint"><Over /></div>
 </div>
 

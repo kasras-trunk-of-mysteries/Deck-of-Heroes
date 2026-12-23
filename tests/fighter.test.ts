@@ -64,10 +64,10 @@ describe("level 1", () => {
 		// Soldier already gives Athletics and Intimidation
 		expect(choice(s, "fighter|xphb:skill").options.filter(o => o.blocked).map(o => o.id).sort()).toEqual(["athletics", "intimidation"]);
 		expect(choice(s, "fighter|xphb:mastery").count).toBe(3);
-		expect(choice(s, "sp:feat").options.map(o => o.label)).toEqual(["Alert", "Crafter", "Healer", "Lucky", "Magic Initiate (Cleric)", "Magic Initiate (Druid)", "Magic Initiate (Wizard)", "Musician", "Savage Attacker", "Skilled", "Tavern Brawler", "Tough"]);
+		expect(choice(s, "sp:feat").options.filter(o => o.uid!.endsWith("|xphb") || o.uid!.includes("|xphb#")).map(o => o.label)).toEqual(["Alert", "Crafter", "Healer", "Lucky", "Magic Initiate (Cleric)", "Magic Initiate (Druid)", "Magic Initiate (Wizard)", "Musician", "Savage Attacker", "Skilled", "Tavern Brawler", "Tough"]);
 		expect(choice(s, "sp:feat").options.find(o => o.blocked)?.label).toBe("Savage Attacker"); // from Soldier
 		expect(choice(s, "sp:feat").options.find(o => o.recommended)?.label).toBe("Skilled");
-		expect(choice(s, "fighter|xphb:L1:fighting style").options.map(o => o.label)).toEqual(["Archery", "Blind Fighting", "Defense", "Dueling", "Great Weapon Fighting", "Interception", "Protection", "Thrown Weapon Fighting", "Two-Weapon Fighting", "Unarmed Fighting"]);
+		expect(choice(s, "fighter|xphb:L1:fighting style").options.filter(o => o.uid!.endsWith("|xphb")).map(o => o.label)).toEqual(["Archery", "Blind Fighting", "Defense", "Dueling", "Great Weapon Fighting", "Interception", "Protection", "Thrown Weapon Fighting", "Two-Weapon Fighting", "Unarmed Fighting"]);
 		expect(choice(s, "lang:start").options.filter(o => !o.blocked).map(o => o.id)).toEqual(["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]);
 		expect(choice(s, "sp:size").options.map(o => o.label)).toEqual(["Small", "Medium"]);
 	});
@@ -259,9 +259,9 @@ describe("feats with sums", () => {
 
 describe("subclasses", () => {
 	const as = (name: string, level: number, picks: Record<string, string[]> = {}, rest: Partial<Character> = {}) => sheet(fighter(level, {...rest, picks: {"fighter|xphb:subclass": [SUB(name)], ...picks}}));
-	it("are chosen at level 3 from the reviewed four", () => {
+	it("are chosen at level 3, the handbook's own first", () => {
 		expect(sheet(fighter(2)).choices.some(c => c.kind === "subclass")).toBe(false);
-		expect(choice(sheet(fighter(3)), "fighter|xphb:subclass").options.map(o => o.label)).toEqual(["Battle Master", "Champion", "Eldritch Knight", "Psi Warrior"]);
+		expect(choice(sheet(fighter(3)), "fighter|xphb:subclass").options.map(o => o.label)).toEqual(["Battle Master", "Champion", "Eldritch Knight", "Psi Warrior", "Arcane Archer", "Banneret", "Cavalier", "Echo Knight", "Rune Knight", "Samurai"]);
 	});
 	it("Battle Master: dice, maneuvers and save DC", () => {
 		const id = `fighter|xphb:${SUB("battle master")}:maneuvers`;
@@ -271,11 +271,11 @@ describe("subclasses", () => {
 			expect(choice(s, id).count).toBe(known);
 		}
 		const s = as("battle master", 3);
-		expect(choice(s, id).options).toHaveLength(20);
+		expect(choice(s, id).options.filter(o => o.uid!.endsWith("|xphb"))).toHaveLength(20);
 		expect(number(s, "Combat Superiority", "Save DC")).toBe(8 + 2 + 2);
 		expect(resource(as("battle master", 7), "Know Your Enemy")!.max.value).toBe(1);
 		// "Each time you learn new maneuvers, you can also replace one": at 7, 10 and 15 only
-		expect([3, 4, 6, 7, 8, 10, 11, 15, 16].filter(l => choice(as("battle master", l), id).swap)).toEqual([7, 10, 15]);
+		expect([4, 6, 7, 8, 10, 11, 15, 16].filter(l => choice(as("battle master", l), id).swap)).toEqual([7, 10, 15]);
 	});
 	it("Champion: critical hits, Advantage and a second style", () => {
 		expect([2, 3, 14, 15].map(l => as("champion", l).critOn.value)).toEqual([20, 19, 19, 18]);

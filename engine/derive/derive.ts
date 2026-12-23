@@ -9,6 +9,9 @@ import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
 import {featField} from "./feats.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
 import {attunements, wearMagic} from "./magic.ts";
+import {askSidekick, companions, gainSidekick} from "./companions.ts";
+import {gainExtras} from "./extras.ts";
+import {kindOf} from "./creature.ts";
 import {byText} from "../ledger/packages.ts";
 
 export interface Book {
@@ -104,7 +107,12 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	hooksOf.set(b, hooks);
 	const bag = new Bag(b);
 	const set = new Set<Ability>();
-	for (const a of ABILITIES) {
+	// A sidekick starts as a creature, which stands in for species, background and scores
+	const first = char.levels.length ? db.get("class", char.levels[0].cls) : undefined;
+	if (first?.isSidekick) {
+		b.side = askSidekick(b, first);
+		if (b.side) { gainSidekick(b, b.side); ABILITIES.forEach(a => set.add(a)); }
+	} else for (const a of ABILITIES) {
 		const v = char.abilities.scores[a];
 		if (v == null) continue;
 		set.add(a);
@@ -112,9 +120,9 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	}
 
 	// Level 1: origin first, so class choices can see what the hero already has
-	const kin = speciesFor(b);
+	const kin = first?.isSidekick ? null : speciesFor(b);
 	const species = kin?.ent ?? null;
-	const background = char.background ? db.get("background", char.background) ?? null : null;
+	const background = char.background && !first?.isSidekick ? db.get("background", char.background) ?? null : null;
 	b.species = species;
 	b.background = background;
 	const old = b.rules.get("variantrule:older-books");
@@ -134,7 +142,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		}
 	}
 	if (kin) gainSpecies(b, kin.ent, kin.wait, older(kin.ent));
-	b.rules.get(`variantrule:languages-${char.edition}`)?.gain?.(b, {id: "lang", src: {label: "Languages"}, ent: {name: "Languages"}, step: "languages", level: 1, from: "Character creation"});
+	if (!first?.isSidekick) b.rules.get(`variantrule:languages-${char.edition}`)?.gain?.(b, {id: "lang", src: {label: "Languages"}, ent: {name: "Languages"}, step: "languages", level: 1, from: "Character creation"});
 
 	const classes: ClassState[] = [];
 	const hpParts: Part[] = [];
@@ -146,12 +154,15 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		c.level++;
 		b.classLevels.set(c.uid, c.level);
 		gainClassLevel(b, c);
-		const faces = ent.hd.faces;
+		const faces = ent.hd?.faces ?? b.side?.faces ?? 8;
 		const src: Src = {label: ent.name, kind: "class", uid: ent._uid};
-		if (i === 0) hpParts.push({label: `${ent.name} 1: highest roll of d${faces}`, value: faces, src});
+		if (i === 0 && ent.isSidekick) hpParts.push({label: b.side ? `${b.side.ent.name}'s stat block` : "No creature chosen yet", value: b.side?.ent.hp.average ?? 0, src: b.side ? {label: b.side.ent.name, kind: "creature", uid: b.side.ent._uid} : undefined});
+		else if (i === 0) hpParts.push({label: `${ent.name} 1: highest roll of d${faces}`, value: faces, src});
 		else hpParts.push({label: `${ent.name} ${c.level}: ${lv.hp ? "rolled" : "fixed"}`, value: lv.hp ?? fixedHp(faces), src});
 		b.settle();
 	}
+	b.settle();
+	gainExtras(b);
 	b.settle();
 	for (const c of classes) finishClass(b, c);
 	b.settle(true);
@@ -166,21 +177,25 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		askPackage(b, bag, bgOwner, byText(db, background, fix ? fix(background.startingEquipment) : background.startingEquipment), "bg:gear");
 	}
 	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid});
-	bag.coins += (char.coins ?? 0) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0);
+	bag.coins += (char.coins ?? 0) + Math.round((char.dm?.num?.coins ?? 0) * 100) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0);
 
 	wearMagic(b, bag.items);
 	const attunement = attunements(b, bag.items);
 	b.finish();
 	if (classes.length > 1) b.rules.get(`variantrule:multiclassing-${char.edition}`)?.finish?.(b, {id: "multiclass", src: {label: "Multiclassing"}, ent: {name: "Multiclassing"}, step: "class", level: 1, from: "Multiclassing"});
 	for (const c of b.casters) { if (b.spellAttack.length) c.attack = sum([...c.attack.parts, ...b.spellAttack]); if (b.spellDc.length) c.dc = sum([...c.dc.parts, ...b.spellDc]); }
+	b.attuneMax = b.tuned("attune", b.attuneMax);
 	const onNow = attunement.filter(a => a.on).length;
 	if (onNow > b.attuneMax.value) b.warnings.push({text: `You are attuned to ${onNow} magic items, but can only be attuned to ${b.attuneMax.value} at a time.`});
 
 	// Hit Points: each level's roll plus Constitution counts for at least 1
 	const con = b.mod("con");
-	const hp: Part[] = hpParts.map(p => (p.value + con < 1 ? {...p, label: `${p.label} (at least 1)`, value: 1 - con} : p));
-	if (hpParts.length) hp.push({label: `Constitution modifier × ${hpParts.length}`, value: con * hpParts.length});
-	hp.push(...b.hp);
+	const hp: Part[] = hpParts.map((p, i) => (p.value + con < 1 && !(b.side && !i) ? {...p, label: `${p.label} (at least 1)`, value: 1 - con} : p));
+	// A sidekick's stat block already counts its Constitution, so only a later raise adds to those Hit Dice
+	const conWas = b.side ? Math.floor((b.side.ent.con - 10) / 2) : con, times = first?.isSidekick ? hpParts.length - 1 : hpParts.length;
+	if (times > 0) hp.push({label: `Constitution modifier × ${times}`, value: con * times});
+	if (b.side && con !== conWas) hp.push({label: `Constitution raised, × ${b.side.dice} Hit Dice`, value: (con - conWas) * b.side.dice});
+	hp.push(...b.hp, ...b.dm("hp"));
 
 	const {ac, other, worn} = armorClass(b, bag.items, b.warnings);
 	for (const s of b.speedIf) {
@@ -199,12 +214,12 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		const half = have ? undefined : b.halfSkill.filter(x => x.on(s, a)).sort((x, y) => Number(y.up) - Number(x.up))[0];
 		if (half) parts.push({label: "Half your Proficiency Bonus", value: half.up ? Math.ceil(b.pb / 2) : Math.floor(b.pb / 2), src: half.src});
 		parts.push(...b.skillBonus.filter(x => x.on(s, a)).map(x => x.part()));
-		return {name: cap(s), ability: a, num: sum(parts), trained: have?.trained ?? null, expert: have?.expert ?? null, notes: notes(`skill:${s}`)};
+		return {name: cap(s), ability: a, num: b.tuned(`skill:${s}`, sum(parts)), trained: have?.trained ?? null, expert: have?.expert ?? null, notes: notes(`skill:${s}`)};
 	});
 	const perception = skills.find(s => s.name === "Perception")!;
-	const speed = sum(b.speed.length ? b.speed : [{label: "No species chosen yet", value: 0}]);
+	const speed = b.tuned("speed", sum(b.speed.length ? b.speed : [{label: "No species chosen yet", value: 0}]));
 
-	const sizes: string[] = b.sizeNow ? [b.sizeNow] : species?.size || [];
+	const sizes: string[] = b.side ? [b.side.ent.size[0]] : b.sizeNow ? [b.sizeNow] : species?.size || [];
 	const size = sizes.length > 1 ? b.pick({
 		id: "sp:size", kind: "size", title: "Size", ask: "Choose your size.", count: 1, options: sizes.map(s => ({id: s, label: SIZE[s], lines: tall(species!, SIZE[s])})),
 		owner: {id: "sp", src: {label: species!._versionBase?.name ?? species!.name, kind: "species", uid: species!._uid}, ent: species!, step: "species", level: 1, from: species!.name},
@@ -212,31 +227,37 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 
 	const casters = b.casters;
 	const weight = bag.items.reduce((t, g) => t + g.weight, 0) + bag.coins / 100 / 50;
-	const carry = carrying(b, size ?? "M");
+	const carry = b.tuned("carry", carrying(b, size ?? "M"));
+	for (const c of casters) { c.dc = b.tuned(`dc:${c.id}`, c.dc); c.attack = b.tuned(`attack:${c.id}`, c.attack); }
+	for (const r of b.resources) r.max = b.tuned(`uses:${r.id}`, r.max);
+	for (const f of b.features) for (const n of f.numbers) n.num = b.tuned(`number:${f.uid}:${n.label}`, n.num);
 	if (carry.value && weight > carry.value) b.warnings.push({text: `Your gear weighs ${Math.round(weight)} lb., more than the ${carry.value} lb. you can carry.`, from: {label: "Carrying Capacity", kind: "variantrule", uid: "carrying capacity|xphb"}});
 
+	const magic = slotsOf(b, casters);
+	const pets = companions(b, casters, magic.slotNums);
 	const order: Record<string, number> = {class: 0, species: 1, background: 2, abilities: 3, languages: 4, features: 5, spells: 6, gear: 7};
+	const parts = (a: Ability): Num => ({...sum([...b.scores[a], ...(b.scores[a].length ? b.dm(`score:${a}`) : [])]), id: `score:${a}`});
 	return {
 		level: char.levels.length,
 		classes: classes.map(c => ({uid: c.uid, name: c.ent.name, level: c.level, subclass: c.subclass ? {uid: c.subclass._uid, name: c.subclass.name} : undefined})),
-		species, background, size: size ? SIZE[size] : null, creatureType: b.creatureNow ?? (species ? cap([species.creatureTypes ?? ["humanoid"]].flat().map((t: any) => (typeof t === "string" ? t : t.choose?.join(" or "))).join(", ")) : null),
-		pb: b.pbNum(),
-		abilities: Object.fromEntries(ABILITIES.map(a => [a, {score: sum(b.scores[a]), mod: b.mod(a), set: set.has(a)}])) as Sheet["abilities"],
-		saves, skills,
+		species, background, size: size ? SIZE[size] : null, creatureType: b.side ? cap(kindOf(b.side.ent)) : b.creatureNow ?? (species ? cap([species.creatureTypes ?? ["humanoid"]].flat().map((t: any) => (typeof t === "string" ? t : t.choose?.join(" or "))).join(", ")) : null),
+		pb: {...b.pbNum(), id: "pb"},
+		abilities: Object.fromEntries(ABILITIES.map(a => [a, {score: parts(a), mod: b.mod(a), set: set.has(a)}])) as Sheet["abilities"],
+		saves: saves.map(s => ({...s, num: b.tuned(`save:${s.ability}`, s.num)})), skills,
 		tools: [...b.tools.values()].sort((x, y) => x.name.localeCompare(y.name)),
 		languages: [...b.languages.values()],
 		armor: [...b.armor].map(([k, from]) => ({name: k === "shield" ? "Shields" : `${cap(k)} armor`, from})),
 		weapons: [...b.weapons.values()],
-		hp: sum(hp), hitDice: hitDice(classes),
+		hp: {...sum(hp), id: "hp"}, hitDice: hitDice(classes, b),
 		ac, acOther: other,
-		initiative: sum([b.modPart("dex"), ...b.initiative]),
-		speed, speeds: speeds(b, speed.value, worn.armor?.ent ?? null),
-		senses: [...b.senses].map(([name, x]) => ({name, num: x.num})),
-		passivePerception: sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]),
+		initiative: b.tuned("initiative", sum([b.modPart("dex"), ...b.initiative])),
+		speed, speeds: speeds(b, speed.value, worn.armor?.ent ?? null).map(x => ({...x, num: b.tuned(`speed:${x.name}`, x.num)})),
+		senses: [...b.senses].map(([name, x]) => ({name, num: b.tuned(`sense:${name}`, x.num)})),
+		passivePerception: {...sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]), id: "passive"},
 		resist: b.resist, defenses: b.defenses, notes: b.notes,
 		unfinished: b.unfinished, classNumbers: classNumbers(classes),
-		attacks: attacks(b, bag.items, hooks), attacksPerAction: b.attackCount, critOn: b.critOn, masteries: b.masteries,
-		casters, spells: b.spells, ...slotsOf(b, casters),
+		attacks: attacks(b, bag.items, hooks), attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
+		casters, spells: b.spells, ...magic, companions: pets, sidekick: b.side?.ent ?? null,
 		features: b.features.filter(f => !f.quiet), resources: b.resources,
 		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),
@@ -278,7 +299,15 @@ export function cell (v: any): string {
 }
 
 /** Spell slots. With more than one spellcasting class they are combined, and Pact Magic always stays apart. */
-function slotsOf (b: Build, casters: Caster[]): {slots: number[]; pactSlots?: number[]} {
+function slotsOf (b: Build, casters: Caster[]): Pick<Sheet, "slots" | "pactSlots" | "slotNums"> {
+	const own = rawSlots(b, casters);
+	const nums = (list: number[], pact: boolean): Sheet["slotNums"] => Array.from({length: Math.max(list.length, 9)}, (_, i) => ({pact, level: i + 1, num: b.tuned(`slot:${pact ? "pact:" : ""}${i + 1}`, num(list[i] ?? 0, pact ? "Pact Magic slots" : "Spell slots"))})).filter(x => x.num.value > 0);
+	const onlyPact = casters.some(c => c.pact) && !casters.some(c => !c.pact && c.slots.some(Boolean));
+	const slotNums = [...nums(own.slots, onlyPact), ...nums(own.pactSlots ?? [], true)];
+	const flat = (pact: boolean): number[] => { const l = slotNums.filter(x => x.pact === pact), out = Array(Math.max((pact && !onlyPact ? own.pactSlots : own.slots)?.length ?? 0, ...l.map(x => x.level))).fill(0); for (const x of l) out[x.level - 1] = x.num.value; return out; };
+	return {slots: flat(onlyPact), ...(own.pactSlots ? {pactSlots: flat(true)} : {}), slotNums};
+}
+function rawSlots (b: Build, casters: Caster[]): {slots: number[]; pactSlots?: number[]} {
 	const pact = casters.find(c => c.pact), rest = casters.filter(c => !c.pact && c.slots.some(Boolean));
 	if (!rest.length) return {slots: pact?.slots ?? []};
 	let slots = rest[0].slots;
@@ -291,9 +320,10 @@ function slotsOf (b: Build, casters: Caster[]): {slots: number[]; pactSlots?: nu
 	return {slots, pactSlots: pact?.slots};
 }
 
-function hitDice (classes: ClassState[]): Sheet["hitDice"] {
+function hitDice (classes: ClassState[], b: Build): Sheet["hitDice"] {
+	if (b.side) return [{faces: b.side.faces, count: b.side.dice + b.level - 1}];
 	const by = new Map<number, number>();
-	for (const c of classes) by.set(c.ent.hd.faces, (by.get(c.ent.hd.faces) || 0) + c.level);
+	for (const c of classes) if (c.ent.hd) by.set(c.ent.hd.faces, (by.get(c.ent.hd.faces) || 0) + c.level);
 	return [...by].map(([faces, count]) => ({faces, count})).sort((x, y) => y.faces - x.faces);
 }
 

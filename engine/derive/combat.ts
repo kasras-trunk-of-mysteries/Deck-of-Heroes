@@ -50,6 +50,7 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 		else warnings.push({text: "You aren't trained with Shields, so yours adds nothing to your Armor Class.", from: {label: "Armor Training", kind: "variantrule", uid: "armor training|xphb"}});
 	}
 	for (const x of b.acBonus) if (x.when(state)) add.push({label: x.src.label, value: x.value, src: x.src});
+	add.push(...b.dm("ac"));
 	const totals = base.map(x => ({label: x.label, num: sum([...x.num.parts, ...add])})).sort((x, y) => y.num.value - x.num.value);
 
 	if (armor && !b.armor.has(armorKind(armor.ent!))) {
@@ -62,7 +63,8 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 	}
 	if (armor?.ent?.stealth && !(b.flags.has("quiet medium armor") && armorKind(armor.ent) === "medium")) b.note("skill:stealth", `Disadvantage while wearing ${armor.name}`, srcOf(armor.ent));
 	const sometimes = b.acSometimes.map(x => ({label: x.label, num: sum([...totals[0].num.parts, x.part()])}));
-	return {ac: totals[0].num, other: [...sometimes, ...totals.slice(1)], worn: {armor, shield}};
+	const same = <T extends {num: Num}>(x: T): T => ({...x, num: {...x.num, id: "ac"}});
+	return {ac: same(totals[0]).num, other: [...sometimes, ...totals.slice(1)].map(same), worn: {armor, shield}};
 }
 
 // ---------------------------------------------------------------- attacks
@@ -96,6 +98,10 @@ export function attacks (b: Build, gear: GearItem[], hooks: WeaponHooks): Attack
 		out.push(weapon(b, i, hooks, lights));
 	}
 	out.push(unarmed(b, hooks));
+	for (const a of out) {
+		a.hit = b.tuned(`hit:${a.id}`, a.hit);
+		a.damage = a.damage.map(d => ({...d, bonus: b.tuned(`damage:${a.id}`, d.bonus)}));
+	}
 	return out;
 }
 

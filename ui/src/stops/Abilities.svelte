@@ -4,6 +4,8 @@
 	import {ABILITIES, ABILITY_NAME, signed, type Ability, type Choice, type Scores} from "../../../engine/index.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {countNum} from "../lib/dm.ts";
+	import Tap from "../text/Tap.svelte";
 	import Die from "./Die.svelte";
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
@@ -17,6 +19,7 @@
 	const lay = (values: number[]): Scores => { const v = [...values].sort((x, y) => y - x); return Object.fromEntries(order.map((a, i) => [a, v[i]])); };
 	const COST: Record<number, number> = {8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9};
 	const method = $derived(hero.abilities.method);
+	const budget = $derived(27 + (hero.dm?.num?.["points:buy"] ?? 0));
 	const spent = $derived(ABILITIES.reduce((n, a) => n + (COST[hero.abilities.scores[a] ?? 8] ?? 0), 0));
 	const set = $derived(ABILITIES.every(a => hero.abilities.scores[a] != null));
 	const dice = $derived(hero.abilities.dice);
@@ -27,7 +30,7 @@
 		held = null;
 		if (m === method && set) return;
 		game.change(c => {
-			c.abilities = m === "dice" ? {method: m, scores: {}} : {method: m, scores: spread ? {...spread} : lay([15, 14, 13, 12, 10, 8])};
+			c.abilities = m === "dice" ? {method: m, scores: {}} : {method: m, scores: spread ? {...spread} : lay([15, 14, 13, 12, 10, 8]), auto: true};
 		});
 	};
 	// The suggested spread is dealt out the first time, so a newcomer can simply go on
@@ -43,11 +46,11 @@
 	function tap (a: Ability): void {
 		if (raise || method === "points" || !set) return;
 		if (!held) { held = a; return; }
-		if (held !== a) { const b = held; game.change(c => { const s = c.abilities.scores; [s[a], s[b]] = [s[b], s[a]]; }); }
+		if (held !== a) { const b = held; game.change(c => { const s = c.abilities.scores; [s[a], s[b]] = [s[b], s[a]]; delete c.abilities.auto; }); }
 		held = null;
 	}
-	const step = (a: Ability, by: number) => game.change(c => { c.abilities.scores[a] = (c.abilities.scores[a] ?? 8) + by; });
-	const canStep = (a: Ability, by: number) => { const v = hero.abilities.scores[a] ?? 8, to = v + by; return to in COST && spent - COST[v] + COST[to] <= 27; };
+	const step = (a: Ability, by: number) => game.change(c => { c.abilities.scores[a] = (c.abilities.scores[a] ?? 8) + by; delete c.abilities.auto; });
+	const canStep = (a: Ability, by: number) => { const v = hero.abilities.scores[a] ?? 8, to = v + by; return to in COST && spent - COST[v] + COST[to] <= budget; };
 
 	// Raising scores
 	const count = (a: string) => raise?.picked.filter(p => p === a).length ?? 0;
@@ -62,7 +65,7 @@
 {#if raise}
 	<Heading title={raise.title} ask={raise.ask} />
 {:else}
-	<Heading title="Ability scores" ask={method === "points" ? "You have 27 points. Higher scores cost more." : method === "dice" ? "Roll four dice six times. The lowest die of each roll is set aside." : cls ? `The book suggests this spread for a ${cls.name}. Tap two abilities to swap their numbers.` : "Tap two abilities to swap their numbers."} />
+	<Heading title="Ability scores" ask={method === "points" ? `You have ${budget} points. Higher scores cost more.` : method === "dice" ? "Roll four dice six times. The lowest die of each roll is set aside." : cls ? `The book suggests this spread for a ${cls.name}. Tap two abilities to swap their numbers.` : "Tap two abilities to swap their numbers."} />
 	<div class="ways">
 		{#each [["array", "Standard array"], ["points", "Point buy"], ["dice", "Roll dice"]] as const as [m, name]}<button class:on={method === m} onclick={() => use(m)}>{name}</button>{/each}
 	</div>
@@ -96,11 +99,11 @@
 </div>
 
 {#if raise}
-	<Foot ready={left === 0} onact={() => game.next()}>{#snippet right()}<span class="say">{left ? `${left} ${left === 1 ? "point" : "points"} left` : ""}</span>{/snippet}</Foot>
+	<Foot ready={left <= 0} onact={() => game.next()}>{#snippet right()}<span class="say"><Tap num={countNum(raise)} title={raise.title} text={left > 0 ? `${left} ${left === 1 ? "point" : "points"} left` : "All points spent"} /></span>{/snippet}</Foot>
 {:else}
-	<Foot ready={set || method === "dice"} label={method === "dice" && !set ? "Roll the dice" : "Next"} onact={() => (method === "dice" && !set ? roll() : game.next())}>
+	<Foot ready={set || method === "dice"} open={!set} label={method === "dice" && !set ? "Roll the dice" : "Next"} onact={() => (method === "dice" && !set ? roll() : game.next())}>
 		{#snippet right()}
-			{#if method === "points"}<span class="say">{27 - spent} points left</span>
+			{#if method === "points"}<span class="say"><Tap title="Points to spend" text="{budget - spent} points left" num={{id: "points:buy", value: budget, parts: [{label: "The rules give you", value: 27}, ...(budget === 27 ? [] : [{label: "DM override", value: budget - 27, dm: true}])]}} /></span>
 			{:else if method === "dice" && set}<button class="words" onclick={roll}>Roll all again</button>
 			{:else if primary}<span class="say">A {cls.name} relies on {primary}.</span>{/if}
 		{/snippet}

@@ -8,6 +8,16 @@ const SHOW_FIRST = new Set([
 ]);
 const SHOW_AT: Record<string, number> = {classFeature: 5, subclassFeature: 7, deity: 3, card: 3, quickref: 4};
 
+/** "mw,rw" stands for "Melee or Ranged Weapon". */
+function attackWords (codes: string): string {
+	const seen = new Set<string>();
+	const groups = codes.toLowerCase().split(",").map(g => [...g.trim()]).filter(g => g.length).reverse().map(g => g.filter(c => !seen.has(c) && seen.add(c))).reverse();
+	const has = (g: string[], words: Record<string, string>) => Object.entries(words).find(([k]) => g.includes(k))?.[1] ?? "";
+	return groups.map(g => [has(g, {m: "Melee", r: "Ranged", g: "Magical", a: "Area"}), has(g, {w: "Weapon", s: "Spell", p: "Power"})].filter(Boolean).join(" ")).filter(Boolean).join(" or ");
+}
+const ABILITY_WORD: Record<string, string> = {str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma"};
+const NTH: Record<string, string> = {1: "First ", 2: "Second ", 3: "Third "};
+
 /** The words a tag shows on the page. */
 export function tagText (tag: string, body: string): string {
 	const p = body.split("|");
@@ -20,7 +30,19 @@ export function tagText (tag: string, body: string): string {
 		case "coinflip": return p[0] || "flip a coin";
 		case "h": return "Hit: ";
 		case "recharge": return `(Recharge ${p[0] || 6}${p[0] && p[0] !== "6" ? "–6" : ""})`;
-		case "atk": return "Attack:";
+		case "m": return "Miss: ";
+		case "hom": return "Hit or Miss: ";
+		case "atk": return `${attackWords(p[0])} Attack:`.trim();
+		case "atkr": return `${attackWords(p[0])} Attack Roll:`.trim();
+		case "actSave": return `${ABILITY_WORD[p[0]] ?? p[0]} Saving Throw:`;
+		case "actSaveSuccess": return "Success:";
+		case "actSaveFail": return `${NTH[p[0]] ?? ""}Failure:`;
+		case "actSaveFailBy": return `Failure by ${p[0]} or More:`;
+		case "actSaveSuccessOrFail": return "Failure or Success:";
+		case "actTrigger": return "Trigger:";
+		case "actResponse": return p[0].includes("d") ? "Response—" : "Response:";
+		case "dcYourSpellSave": return p[0] || "your spell save DC";
+		case "hitYourSpellAttack": return p[0] || "your spell attack modifier";
 	}
 	if (SHOW_FIRST.has(tag)) return p[0];
 	return p[SHOW_AT[tag] ?? 2] || p[0];

@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, cap, coins, DAMAGE, plain, SIZE, type Ability, type Db, type Ent} from "../../../engine/index.ts";
+import {ABILITY_NAME, cap, coins, creatureLine, DAMAGE, plain, SIZE, type Ability, type Db, type Ent} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -122,14 +122,18 @@ export function facts (db: Db, e: Ent): Fact[] {
 			add("Speed", `${typeof e.speed === "number" ? e.speed : e.speed.walk} feet`);
 			break;
 		case "language": add("", e.type === "rare" ? "Rare language" : "Standard language"); add("Origin", e.origin && plain(e.origin)); add("Speakers", e.typicalSpeakers?.map(plain).join(", ")); add("Dialects", e.dialects?.join(", ")); add("Script", e.script); break;
+		case "creature": add("", `${creatureLine(e).split(", CR")[0]}. ${db.bookName(e.source)}`); break;
+		case "reward": add("", e.type === "Other" ? "Gift" : e.type); add("Rarity", e.rarity && cap(e.rarity)); break;
+		case "charoption": add("", [e.optionType].flat().map((t: string) => GIFT_KIND[t] ?? "").filter(Boolean).join(", ")); add("Prerequisite", prerequisite(e)); break;
 		case "skill": add("Ability", ABILITY_NAME[e.ability as Ability]); break;
 		case "optionalfeature": add("Prerequisite", prerequisite(e)); break;
 	}
 	return out;
 }
 
+const GIFT_KIND: Record<string, string> = {CS: "Character Secret", SG: "Supernatural Gift", "RF:B": "Background feature", DG: "Dark Gift"};
 const NOUN: Partial<Record<string, string>> = {
 	spell: "Spell", feat: "Feat", item: "Gear", species: "Species", background: "Background", class: "Class", subclass: "Subclass", language: "Language", skill: "Skill", optionalfeature: "Option",
-	condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
+	creature: "Creature", reward: "Gift", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
 };
 export const noun = (kind: string): string => NOUN[kind] ?? "Rule";

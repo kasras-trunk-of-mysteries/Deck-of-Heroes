@@ -7,6 +7,7 @@
 	import {about} from "../lib/look.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
+	import Tap from "../text/Tap.svelte";
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
 
@@ -61,7 +62,7 @@
 <Heading title="Gear" ask="This is what your hero carries. Buy more from the book's price list if you like." />
 <div class="book">
 	<div class="leaf paper">
-		<p class="purse"><span>Purse</span><b>{coins(sheet.coins)}</b></p>
+		<p class="purse"><span>Purse</span><b><Tap num={{id: "coins", value: sheet.coins / 100, parts: [{label: "Gold pieces by the rules", value: sheet.coins / 100 - (hero.dm?.num?.coins ?? 0)}, ...(hero.dm?.num?.coins ? [{label: "DM override", value: hero.dm.num.coins, dm: true}] : [])]}} title="Purse" text={coins(sheet.coins)} /></b></p>
 		<div class="scroll list">
 			{#if start}
 				<div class="higher"><p>For starting at level {sheet.level}, the book's guide for the Dungeon Master is: {start.money.replace(/ GP/gi, " GP")}. Magic items: {start.magic}.</p>

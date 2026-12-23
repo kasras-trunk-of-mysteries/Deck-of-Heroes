@@ -5,7 +5,7 @@ export type Piece = {text: string} | {em: "i" | "b" | "note"; kids: Piece[]} | {
 
 const KIND: Record<string, Kind> = {
 	spell: "spell", item: "item", condition: "condition", status: "status", disease: "disease", feat: "feat", skill: "skill", sense: "sense", action: "action", variantrule: "variantrule",
-	language: "language", itemMastery: "itemMastery", itemProperty: "itemProperty", optfeature: "optionalfeature", background: "background", race: "species", class: "class", psionic: "psionic",
+	language: "language", itemMastery: "itemMastery", itemProperty: "itemProperty", optfeature: "optionalfeature", background: "background", race: "species", class: "class", psionic: "psionic", creature: "creature", reward: "reward", charoption: "charoption",
 };
 const EM: Record<string, "i" | "b" | "note"> = {i: "i", italic: "i", b: "b", bold: "b", note: "note"};
 
@@ -38,7 +38,7 @@ export function pieces (s: string, db: Db): Piece[] {
 /** The entry a tag points at. References that leave out the book mean the 2014 one, and some 2024 names moved. */
 function find (db: Db, kind: Kind, body: string): string | undefined {
 	const [name, src] = body.split("|").map(x => x.trim().toLowerCase());
-	for (const s of [src, "phb", "dmg", "xphb", "xdmg"]) if (s && db.get(kind, `${name}|${s}`)) return `${name}|${s}`;
+	for (const s of [src, "phb", "dmg", "mm", "xphb", "xdmg", "xmm"]) if (s && db.get(kind, `${name}|${s}`)) return `${name}|${s}`;
 	return undefined;
 }
 

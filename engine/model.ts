@@ -21,7 +21,8 @@ export interface Character {
 	levels: {cls: string; hp?: number}[];
 	species?: string;
 	background?: string;
-	abilities: {method: "array" | "points" | "dice"; scores: Scores; dice?: number[][]};
+	/** `auto`: still the suggested spread, so it follows the class until the player moves something. */
+	abilities: {method: "array" | "points" | "dice"; scores: Scores; dice?: number[][]; auto?: boolean};
 	/** Every other decision, by choice id. */
 	picks: Record<string, string[]>;
 	/** Gear added by hand. `paid` is what it cost in copper; a gift has none. */
@@ -33,6 +34,12 @@ export interface Character {
 	/** Magic items the hero is attuned to. */
 	attuned?: string[];
 	details: {alignment?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
+	/** Choices put off for later, by the id of their screen. */
+	later?: string[];
+	/** What the Dungeon Master changed: numbers by id (what is added to the rules' own), and options allowed although the rules forbid them ("choice>option"). */
+	dm?: {num?: Record<string, number>; allow?: string[]};
+	/** Things the Dungeon Master gave beyond the rules: a feat, a charm, a skill, a spell. Each is "kind:uid". */
+	extras?: string[];
 	/** Table rules switched on for this character. */
 	table?: {mixed?: boolean; books?: string[]};
 	/** Which steps the player has confirmed, for the wax seals. */
@@ -47,15 +54,17 @@ export function newCharacter (edition: Edition, id: string, now: string): Charac
 
 /** Where something comes from: tap it to read the rule. */
 export interface Src { label: string; kind?: Kind; uid?: string }
-export interface Part { label: string; value: number; src?: Src }
-/** A number that can show its working. */
-export interface Num { value: number; parts: Part[] }
+export interface Part { label: string; value: number; src?: Src; /** Added by the Dungeon Master, not by a rule. */ dm?: boolean }
+/** A number that can show its working. With an `id`, the Dungeon Master may change it. */
+export interface Num { value: number; parts: Part[]; id?: string }
 
 export type ChoiceKind =
 	| "subclass" | "lineage" | "size" | "feat" | "skill" | "tool" | "language" | "skillOrTool" | "expertise" | "ability" | "points"
-	| "spell" | "cantrip" | "option" | "gear" | "mastery" | "damage" | "save" | "list";
+	| "spell" | "cantrip" | "option" | "creature" | "gear" | "mastery" | "damage" | "save" | "list";
 
 export interface Option {
+	/** The heading it is listed under. */
+	group?: string;
 	id: string;
 	label: string;
 	note?: string;
@@ -69,6 +78,8 @@ export interface Option {
 	part?: string;
 	/** Why it can't be taken. Shown on a face-down card. */
 	blocked?: string;
+	/** The rules forbid it for this reason, but the Dungeon Master allows it. */
+	allowed?: string;
 	/** The rules text itself recommends it. */
 	recommended?: boolean;
 }
@@ -82,6 +93,8 @@ export interface Choice {
 	ask: string;
 	/** How many to take. For "points", how many points to spread. */
 	count: number;
+	/** How many the rules give, before the Dungeon Master changed it. */
+	given: number;
 	options: Option[];
 	picked: string[];
 	/** Saved picks that no longer fit, with the reason. */
@@ -172,6 +185,30 @@ export interface Caster {
 	from: Src;
 }
 
+/** A creature that comes with the hero, or a group of them to choose from. */
+export interface Companion {
+	id: string;
+	group: "self" | "companion" | "familiar" | "shape" | "summon";
+	title: string;
+	from: Src;
+	/** Stat blocks, by id. Empty while the form is still open. */
+	forms: string[];
+	/** The one creature all forms are versions of. */
+	of?: string;
+	/** The choice that decides the form. */
+	choice?: string;
+	/** Whose level and spellcasting it uses. */
+	cls?: string;
+	caster?: string;
+	ability?: Ability;
+	/** Spell levels it can be called with. */
+	slot?: {min: number; max: number};
+	/** The 2014 Beast Master's companion adds the Proficiency Bonus everywhere. */
+	trained?: boolean;
+	/** Circle of the Moon forms use the druid's own Armor Class if it is better. */
+	moon?: boolean;
+}
+
 export interface GearItem { id: string; uid: string; ent: Ent | null; name: string; qty: number; from: string; paid?: number; weight: number; contents?: {name: string; qty: number; uid: string}[] }
 
 export interface Sheet {
@@ -214,8 +251,14 @@ export interface Sheet {
 	slots: number[];
 	/** Pact Magic slots, when the hero has other spell slots as well. */
 	pactSlots?: number[];
+	/** The same slots as numbers that show their working, by spell level. */
+	slotNums: {pact: boolean; level: number; num: Num}[];
 	features: Feature[];
 	resources: Resource[];
+	/** Companions, familiars, animal shapes, and creatures the hero's spells can call. */
+	companions: Companion[];
+	/** For a sidekick: the creature it was before it took a class. */
+	sidekick: Ent | null;
 	gear: GearItem[];
 	/** Everything carried that needs attunement, and how many can be attuned at once. */
 	attunement: {items: {id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string}[]; max: Num};
@@ -230,6 +273,8 @@ export interface Sheet {
 
 export const num = (value: number, label: string, src?: Src): Num => ({value, parts: [{label, value, src}]});
 export const sum = (parts: Part[]): Num => ({value: parts.reduce((a, p) => a + p.value, 0), parts});
+/** The line a Dungeon Master's change adds to a sum. */
+export const DM = "DM override";
 export const modOf = (score: number): number => Math.floor((score - 10) / 2);
 export const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 export const cap = (s: string): string => s.replace(/(^|[\s(-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(Of|The|And|Or|With|To|In|From)\b/g, (w, _g, i) => (i ? w.toLowerCase() : w));

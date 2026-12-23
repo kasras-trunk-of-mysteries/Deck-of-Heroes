@@ -6,7 +6,9 @@ import {getDb, RULES_DIR} from "./read-node.ts";
 
 const db = await getDb();
 
-const js = f => import(pathToFileURL(path.join(RULES_DIR, f)).href);
+const js = f => import(pathToFileURL(path.join(CODE, f)).href);
+// 5etools' own code may lie elsewhere: DOH_5E_JS names the folder that holds js/ and node/
+const CODE = process.env.DOH_5E_JS || RULES_DIR;
 process.chdir(RULES_DIR);
 const ut = await js("node/util.js");
 for (const f of ["parser", "utils", "utils-config", "utils-ui", "filter", "filter-spells", "utils-dataloader", "utils-brew", "render", "render-dice", "hist"]) await js(`js/${f}.js`);
@@ -72,6 +74,9 @@ const races = withVersions("race", (await DataUtil.race.loadJSON()).race);
 compare("species", db.all("species"), races, ns, {ignore: ["raceName", "raceSource"]});
 for (const k of ["background", "feat", "optionalfeature", "charoption", "reward", "condition"]) compare(k, db.all(k), withVersions(k, (await DataUtil[k].loadJSON())[k]), ns);
 compare("languages", db.all("language"), (await DataUtil.language.loadJSON()).language, ns);
+
+const mon = await DataUtil.monster.pLoadAll();
+compare("creatures", db.all("creature"), withVersions("monster", mon), ns);
 
 const spells = await DataLoader.pCacheAndGetAllSite("spell");
 const SPELL_LISTS = ["classes", "races", "backgrounds", "feats", "optionalfeatures", "rewards"];

@@ -8,7 +8,8 @@
 	import Heading from "./Heading.svelte";
 	const hero = $derived(game.hero!);
 	const cls = $derived(game.db!.need("class", hero.levels[0].cls));
-	const faces = $derived(cls.hd.faces as number);
+	/** A sidekick rolls the Hit Dice of the creature it is. */
+	const faces = $derived((cls.hd?.faces ?? game.sheet!.hitDice[0]?.faces ?? 8) as number);
 	const n = $derived(hero.levels.length);
 	const rolled = $derived(hero.levels.some(l => l.hp));
 	const set = (to: number) => game.change(c => {
@@ -16,7 +17,7 @@
 		while (c.levels.length < to) c.levels.push(rolled ? {cls: last, hp: rollDie(die(last))} : {cls: last});
 		c.levels.length = to;
 	});
-	const die = (uid: string) => game.db!.need("class", uid).hd.faces as number;
+	const die = (uid: string) => (game.db!.need("class", uid).hd?.faces ?? faces) as number;
 	const roll = () => game.change(c => { c.levels.forEach((l, i) => { if (i) l.hp = rollDie(die(l.cls)); }); });
 	/** The classes in the order they were first taken, with how many levels each has. */
 	const parts = $derived([...Map.groupBy(hero.levels, l => l.cls)].map(([uid, l]) => ({uid, name: game.db!.need("class", uid).name, n: l.length})));
@@ -50,7 +51,7 @@
 			{#if rolled}<p class="rolls">{#each hero.levels.slice(1) as l, i}<span title="Level {i + 2}">{l.hp}</span>{/each}</p>{/if}
 		</div>
 	{/if}
-	{#if n > 1}<button class="words" onclick={() => (adding = true)}>{parts.length > 1 ? "Add another class" : "Split the levels between two classes"}</button>{/if}
+	{#if n > 1 && !cls.isSidekick}<button class="words" onclick={() => (adding = true)}>{parts.length > 1 ? "Add another class" : "Split the levels between two classes"}</button>{/if}
 </div>
 {#if adding}<Classes onpick={uid => { adding = false; if (hero.levels.some(l => l.cls === uid) && uid === hero.levels[0].cls) return; give(uid); }} onclose={() => (adding = false)} />{/if}
 <Foot onact={() => { game.seal("level"); game.next(); }} />

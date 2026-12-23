@@ -28,9 +28,9 @@ export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: str
 	return edition(db, c, "class").map(e => {
 		const l = likes?.get(e.name.toLowerCase());
 		return {
-			id: e._uid, title: e.name, kind: "class" as Kind, uid: e._uid, art: artFor("class", e.name), blocked: e.hd ? undefined : "Sidekicks follow another hero. They are still being built", book: book(db, c, e),
+			id: e._uid, title: e.name, kind: "class" as Kind, uid: e._uid, art: artFor("class", e.name), book: book(db, c, e),
 			line: firstLine(db.fluff.get(`class:${e._uid}`)),
-			facts: l ? [`Likes ${l.likes.toLowerCase()}`, l.primary, `Complexity: ${l.complexity.toLowerCase()}`] : undefined,
+			facts: l ? [`Likes ${l.likes.toLowerCase()}`, l.primary, `Complexity: ${l.complexity.toLowerCase()}`] : e.isSidekick ? ["Follows another hero", "Starts from any creature's stat block"] : undefined,
 		};
 	}).sort(openFirst);
 }

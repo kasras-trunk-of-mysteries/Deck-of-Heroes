@@ -30,7 +30,7 @@ function startClass (b: Build, c: ClassState): void {
 	const o = classOwner(c, b, c.ent, "class", c.ent.name, b.now, c.uid);
 	o.step = "class";
 	const p = c.first ? c.ent.startingProficiencies : c.ent.multiclassing?.proficienciesGained;
-	if (c.first) for (const a of c.ent.proficiency as Ability[]) b.saves.set(a, o.src);
+	if (c.first) for (const a of (c.ent.proficiency ?? []) as Ability[]) b.saves.set(a, o.src);
 	if (!p) return;
 	for (const g of p.armorProficiencies || []) for (const k of Object.keys(g)) b.trainArmor(k, o.src);
 	if (p.weaponProficiencies) b.weaponField(p.weaponProficiencies, o);
@@ -62,6 +62,9 @@ export function gainClassLevel (b: Build, c: ClassState): void {
 			// Some classes are another class in different dress, and take its subclasses as well
 			const from = [c.uid, ...(c.ent.includeSubclassesFrom ?? []).map((u: string) => u.toLowerCase())];
 			const own = b.db.all("subclass").filter(s => from.includes(`${s.className}|${s.classSource}`.toLowerCase()) && b.allowed(s));
+			// The rulebook's own come first
+			const rank = (s: Ent) => (s.source.toLowerCase() === b.coreSource ? 0 : 1);
+			own.sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name));
 			const twice = new Set(own.map(s => s.name).filter((x, i, all) => all.indexOf(x) !== i));
 			const options = own.map(s => ({id: s._uid, label: twice.has(s.name) ? `${s.name} (${b.db.bookName(s.source)})` : s.name, kind: "subclass" as const, uid: s._uid, note: b.db.bookName(s.source)}));
 			const got = b.pick({id: o.id, kind: "subclass", title: c.ent.subclassTitle, ask: `Choose your ${c.ent.name}'s path.`, count: 1, options, owner: o});
@@ -309,6 +312,7 @@ export function finishClass (b: Build, c: ClassState): void {
 			b.askMastery(o.id, progression(e.itemMasteriesProgression, c.level), o, b.swap(e, "Weapon Mastery") ?? (quote ? {count: /change one/.test(quote) ? 1 : 99, when: "rest", quote} : undefined));
 		}
 		if (e.casterProgression && e.spellcastingAbility) addCaster(b, c, e, id, kind);
+		else if (e.casterProgression && e.isSidekick && b.sideCasts) addCaster(b, c, {...e, spellcastingAbility: b.sideCasts.ability}, id, kind);
 	}
 	for (const [e, id, kind] of own) {
 		const rule = b.rules.get(`${kind}:${e._uid}`);
@@ -369,7 +373,7 @@ export function spellSwap (features: any[], what: "cantrips" | "spells"): Choice
 function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): void {
 	const groups = e.subclassTableGroups || e.classTableGroups || [];
 	const pact = e.casterProgression === "pact";
-	let slots: number[] = groups.find((g: any) => g.rowsSpellProgression)?.rowsSpellProgression[c.level - 1] || [];
+	let slots: number[] = (groups.find((g: any) => g.rowsSpellProgression)?.rowsSpellProgression ?? groups.find((g: any) => g.title === "Spell Slots per Spell Level")?.rows)?.[c.level - 1] || [];
 	if (pact) {
 		const level = Number(/\d/.exec(plain(String(tableValue(groups, /^Slot Level$/, c.level))))![0]);
 		slots = Array.from({length: level}, (_, i) => (i === level - 1 ? Number(tableValue(groups, /^Spell Slots$/, c.level)) : 0));
@@ -387,7 +391,7 @@ function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): vo
 	const count = less ? num(Math.max(0, full.value - less), "Without those a feature chooses") : full;
 	const mine = b.features.filter(f => (f.name === "Spellcasting" || f.name === "Pact Magic") && f.ent.className === c.ent.name || f.name === "Spellcasting" && f.kind === "subclassFeature");
 	const features = (kind === "class" ? b.features.filter(f => (f.name === "Spellcasting" || f.name === "Pact Magic") && f.kind === "classFeature" && f.from.startsWith(c.ent.name)) : mine).map(f => f.entries);
-	const own: SpellFilter[] = kind === "class" ? [{classes: [spellList(c.ent)], own: c.ent.source}]
+	const own: SpellFilter[] = e.isSidekick && b.sideCasts ? [b.sideCasts.lists] : kind === "class" ? [{classes: [spellList(c.ent)], own: c.ent.source}]
 		: (e.additionalSpells || []).flatMap((g: any) => Object.values<any>(g.expanded || {}).flat()).filter((x: any) => x.all).map((x: any) => parseSpellFilter(x.all));
 	const caster: Caster = {
 		id, name: e.name, ability, dc: num(0, ""), attack: num(0, ""), cantrips, prepared: count.value, slots, maxSpellLevel: top, from: o.src, pact,
@@ -395,7 +399,7 @@ function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): vo
 	};
 	b.casters.push(caster);
 	const taken = (uid: string) => { const s = b.spells.find(x => x.uid === uid && x.how !== "book"); return s ? `You already have this from ${s.from.label}` : undefined; };
-	const rule = (what: string) => b.swap(e, what) ?? spellSwap(features, what as "cantrips" | "spells");
+	const rule = (what: string) => b.swap(e, what) ?? b.features.filter(f => e.isSidekick && f.name === "Spellcasting").map(f => b.rules.get(`classFeature:${f.uid}`)?.swaps?.[what])[0] ?? spellSwap(features, what as "cantrips" | "spells");
 	/** Everything on this caster's list, with what a patron, a dragonmark or a feature adds. */
 	const lists = (ok: (s: Ent) => boolean): Ent[] => {
 		const more = kind === "class" ? b.expanded.filter(x => (!x.cls || x.cls === c.uid) && x.slot <= top) : [];

@@ -21,6 +21,15 @@ const stopFor = (c: Choice, group: Group): Stop => ({id: c.id, group, view: view
 export function buildPath (c: Character, s: Sheet): Stop[] {
 	const out: Stop[] = [{id: "class", group: "Class", view: "class", title: "Class", done: c.levels.length > 0}];
 	if (c.levels.length) out.push({id: "level", group: "Class", view: "level", title: "Level", done: !!c.sealed?.includes("level")});
+	const side = s.choices.find(x => x.id.endsWith("sidekick|tce:creature"));
+	if (side) {
+		// A sidekick is a creature already, so nobody asks for its species, background or scores. The creature comes first, since its Hit Dice decide the rest
+		out.splice(1, 0, stopFor(side, "Class"));
+		const rest = (x: Choice["step"]) => s.choices.filter(c => c.step === x && c !== side).map(c => stopFor(c, GROUP_OF[x]));
+		for (const x of ["class", "features", "languages", "spells", "gear", "species", "background"] as const) out.push(...rest(x));
+		out.push({id: "shop", group: "Gear", view: "shop", title: "Gear", done: !!c.sealed?.includes("shop")}, {id: "finish", group: "Name", view: "finish", title: "Name", done: !!c.name.trim()});
+		return out;
+	}
 	const boost = s.choices.filter(x => x.id === "bg:ability");
 	const of = (step: Choice["step"]) => s.choices.filter(x => x.step === step && !boost.includes(x)).map(x => stopFor(x, GROUP_OF[step]));
 	out.push({id: "species", group: "Species", view: "species", title: "Species", done: !!s.species}, ...of("species"));

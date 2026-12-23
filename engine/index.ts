@@ -1,5 +1,6 @@
 // What the app needs from the rules engine.
 import type {Ent} from "./loader/copy.ts";
+import {extraList} from "./derive/extras.ts";
 import type {Db} from "./loader/load.ts";
 import type {Character, Sheet} from "./model.ts";
 import type {Rule} from "./derive/build.ts";
@@ -14,6 +15,7 @@ import {FEATS_OLDER, OPTIONS} from "./rules/feats.ts";
 import {SPECIES} from "./rules/species.ts";
 import {ODD} from "./rules/odd.ts";
 import {MULTICLASS} from "./rules/multiclass.ts";
+import {CREATURES} from "./rules/creatures.ts";
 import {Ledger} from "./ledger/open.ts";
 
 export * from "./model.ts";
@@ -24,11 +26,14 @@ export {damageText, isArmor, isShield, armorKind, DAMAGE} from "./derive/combat.
 export {SKILLS} from "./derive/build.ts";
 export {multiclassNeeds} from "./rules/multiclass.ts";
 export {isMagic} from "./derive/magic.ts";
+export {companionBlock, creaturesIn, masterOf, ONLY_NAMED} from "./derive/companions.ts";
+export {crOf, crText, creatureLine, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
+export {EXTRA_KINDS, extraName} from "./derive/extras.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...FIGHTER_2024];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...FIGHTER_2024];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;
@@ -77,3 +82,6 @@ export const derive = (char: Character, db: Db): Sheet => {
 	const book: Book = {rules: ruleMap, allowed: e => !closed(db, e, char), open: openSentences, edition: e => editionOf(db, e.source)};
 	return deriveWith(char, db, book);
 };
+
+/** What the Dungeon Master could give this hero of one kind. */
+export const extraOptions = (db: Db, char: Character, kind: string): import("./model.ts").Option[] => extraList(db, kind, e => !!closed(db, e, char), char.edition === "2024");
