@@ -1,0 +1,117 @@
+<script lang="ts">
+	// Longer lists open as a book: what she can pick on the left page, its full text on the right.
+	import type {Choice, Option} from "../../../engine/index.ts";
+	import {game} from "../lib/game.svelte.ts";
+	import {spellLine} from "../lib/facts.ts";
+	import Reading from "../text/Reading.svelte";
+	import Entries from "../text/Entries.svelte";
+	import Foot from "./Foot.svelte";
+	import Heading from "./Heading.svelte";
+
+	let {choice, onnext, label}: {choice: Choice; onnext: () => void; label?: string} = $props();
+	const db = game.db!;
+	let find = $state("");
+	let shown = $state<string | null>(null);
+	let closedOpen = $state(false);
+	let why = $state("");
+	const lim = $derived(game.limits(choice));
+	const left = $derived(choice.count - choice.picked.length);
+	const see = $derived(choice.options.find(o => o.id === shown) ?? choice.options.find(o => o.id === choice.picked.at(-1)));
+	const enough = $derived(choice.optional || choice.picked.length >= Math.min(choice.count, choice.options.length));
+
+	function group (o: Option): string {
+		if (choice.kind === "spell" || choice.kind === "cantrip") { const s = db.need("spell", o.uid!); return s.level ? `Level ${s.level}` : "Cantrips"; }
+		if (choice.kind === "feat") return o.note ?? "";
+		if (choice.kind === "mastery") { const i = db.need("item", o.uid!); return `${i.weaponCategory === "simple" ? "Simple" : "Martial"} ${/^R/.test(i.type) ? "ranged" : "melee"} weapons`; }
+		return "";
+	}
+	const note = (o: Option): string => {
+		if (choice.kind === "spell" || choice.kind === "cantrip") { const s = db.need("spell", o.uid!); return `${spellLine(s).replace(/^Level \d /, "").replace(" Cantrip", "")}${s.meta?.ritual ? ", ritual" : ""}`; }
+		return choice.kind === "feat" ? "" : o.note ?? "";
+	};
+	const hit = (o: Option) => !find || o.label.toLowerCase().includes(find.toLowerCase());
+	const free = $derived(choice.options.filter(o => (!o.blocked || choice.picked.includes(o.id)) && hit(o)));
+	const shut = $derived(choice.options.filter(o => o.blocked && !choice.picked.includes(o.id) && hit(o)));
+	const groups = $derived.by(() => {
+		const m = new Map<string, Option[]>();
+		for (const o of free) { const g = group(o); m.set(g, [...(m.get(g) ?? []), o]); }
+		return [...m].sort(([a], [b]) => (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
+	});
+	/** With nothing picked yet, the right page shows the rule that grants this choice. */
+	const source = $derived(choice.from.kind && choice.from.uid ? db.get(choice.from.kind, choice.from.uid) : undefined);
+
+	function tap (o: Option): void {
+		shown = o.id;
+		why = game.toggle(choice, o.id) ?? "";
+	}
+	$effect(() => { void choice.id; find = ""; shown = null; why = ""; closedOpen = false; });
+</script>
+
+<Heading title={choice.title} ask={choice.ask} />
+<div class="book">
+	<div class="leaf paper">
+		{#if choice.options.length > 14}<input class="find" type="text" placeholder="Find by name" bind:value={find} aria-label="Find by name">{/if}
+		<div class="scroll list">
+			{#each groups as [name, options] (name)}
+				{#if name && groups.length > 1}<h3>{name}</h3>{/if}
+				{#each options as o (o.id)}
+					{@const on = choice.picked.includes(o.id)}
+					<button class="row" class:on class:see={see?.id === o.id} aria-pressed={on} onmouseenter={() => (shown = o.id)} onfocus={() => (shown = o.id)} onclick={() => tap(o)}>
+						<span class="mark" aria-hidden="true"></span>
+						<span class="name">{o.label}{#if o.recommended}<em>the book suggests this</em>{/if}</span>
+						<span class="note">{note(o)}</span>
+					</button>
+				{/each}
+			{:else}<p class="none">Nothing here by that name.</p>{/each}
+			{#if shut.length}
+				<button class="words shut" onclick={() => (closedOpen = !closedOpen)}>{closedOpen ? "Hide" : "Show"} {shut.length} you can't take</button>
+				{#if closedOpen}{#each shut as o (o.id)}
+					<button class="row off" class:see={see?.id === o.id} onmouseenter={() => (shown = o.id)} onclick={() => tap(o)}><span class="mark"></span><span class="name">{o.label}</span><span class="note">{o.blocked}</span></button>
+				{/each}{/if}
+			{/if}
+		</div>
+	</div>
+	<div class="leaf paper right">
+		<div class="scroll text">
+			{#if see?.kind && see.uid}
+				{#if see.blocked && !choice.picked.includes(see.id)}<p class="stop">{see.blocked}</p>{/if}
+				<Reading kind={see.kind} uid={see.uid} small mine />
+			{:else if source?.entries && (see || lim.locked || (choice.from.kind !== "background" && choice.from.kind !== "species"))}<article class="entry"><h3>{choice.from.label}</h3><Entries entries={source.entries} depth={1} mine refs="skip" /></article>
+			{:else}<p class="none">Point at a name to read about it.</p>{/if}
+		</div>
+	</div>
+</div>
+<Foot label={label ?? "Next"} ready={!!enough} onact={onnext}>
+	{#snippet right()}
+		<span class="count" class:bad={!!why}>{why || (lim.locked && choice.swap && lim.left && enough ? `You may change ${lim.left === 1 ? "one" : lim.left} of these.` : left > 0 ? (choice.optional ? "This one is up to you." : `${left} more to choose`) : "")}</span>
+	{/snippet}
+</Foot>
+
+<style>
+	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 5fr) 6fr; filter: drop-shadow(0 20px 26px rgb(0 0 0 / .55)); max-width: 1020px; width: 100%; margin: 0 auto; }
+	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 18px 0 12px; border-radius: 5px 0 0 5px; box-shadow: inset -26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.right { border-radius: 0 5px 5px 0; box-shadow: inset 26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.scroll { flex: 1; min-height: 0; }
+	.list { padding: 0 18px 8px 16px; }
+	.text { padding: 6px 30px 18px 34px; }
+	.find { margin: 0 22px 10px; padding: 5px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
+	.find::placeholder { color: var(--ink-faint); }
+	.find:focus { outline: none; border-color: var(--deep); }
+	h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 14px 0 3px 8px; }
+	.list > h3:first-child { margin-top: 2px; }
+	.row { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 9px; width: 100%; padding: 5px 8px 6px; border-radius: 4px; color: var(--ink); }
+	.row.see { background: rgb(122 90 34 / .15); }
+	.name { font-weight: 500; font-size: 18px; line-height: 1.25; }
+	.name em { margin-left: 8px; font-size: 14px; color: var(--deep); }
+	.note { font-size: 14.5px; font-style: italic; color: var(--ink-soft); text-align: right; line-height: 1.2; max-width: 190px; }
+	.mark { align-self: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--ink-faint); transition: background var(--quick), border-color var(--quick), scale var(--quick); }
+	.on .mark { border-color: var(--deep-dark); background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--deep), #fff 32%), var(--deep) 55%, var(--deep-dark)); scale: 1.12; box-shadow: 0 1px 2px rgb(0 0 0 / .4); }
+	.on .name { font-weight: 700; }
+	.off { opacity: .62; }
+	.off .mark { border-style: dashed; }
+	.shut { margin: 12px 0 4px 32px; }
+	.stop { font-style: italic; font-weight: 700; color: var(--deep); margin-bottom: 10px; }
+	.none { color: var(--ink-soft); font-style: italic; padding: 12px; }
+	.count { font-style: italic; color: var(--chalk-soft); }
+	.bad { color: #f0b48a; }
+</style>

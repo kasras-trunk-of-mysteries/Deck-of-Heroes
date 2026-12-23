@@ -4,6 +4,9 @@ import {ABILITY_NAME, cap, type Ability, type Option} from "../model.ts";
 import {plain} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
 
+/** The book writes "Magic Initiate (Cleric)" where the data has "Magic Initiate; Cleric". */
+export const printed = (e: Ent): string => e.name.replace(/^(.+); (.+)$/, "$1 ($2)");
+
 export const FEAT_CATEGORY: Record<string, string> = {O: "Origin feat", G: "General feat", FS: "Fighting Style feat", "FS:P": "Fighting Style feat", "FS:R": "Fighting Style feat", EB: "Epic Boon feat"};
 
 /** Why one prerequisite isn't met, or nothing if it is. */
@@ -59,7 +62,7 @@ export function featOptions (b: Build, wanted: (f: Ent) => boolean, recommended:
 	const all = b.db.all("feat").filter(f => b.allowed(f));
 	const split = new Set(all.filter(f => f._versionBase).map(f => `${f._versionBase.name}|${f._versionBase.source}`.toLowerCase()));
 	return all.filter(f => wanted(f) && !split.has(f._uid)).map(f => ({
-		id: f._uid, label: f.name.replace("; ", ": "), kind: "feat" as const, uid: f._uid, note: FEAT_CATEGORY[f.category] ?? "Feat",
+		id: f._uid, label: printed(f), kind: "feat" as const, uid: f._uid, note: FEAT_CATEGORY[f.category] ?? "Feat",
 		blocked: featBlocked(b, f), recommended: recommended.includes(f._uid) || undefined,
 	})).sort((x, y) => x.label.localeCompare(y.label));
 }
@@ -67,13 +70,13 @@ export function featOptions (b: Build, wanted: (f: Ent) => boolean, recommended:
 /** Takes a feat: applies its fields and any hand-written rule, and adds it to the sheet. */
 export function gainFeat (b: Build, uid: string, o: Omit<Owner, "ent" | "src">): void {
 	const f = b.db.need("feat", uid);
-	const owner: Owner = {...o, ent: f, src: {label: f.name.replace("; ", ": "), kind: "feat", uid: f._uid}};
+	const owner: Owner = {...o, ent: f, src: {label: printed(f), kind: "feat", uid: f._uid}};
 	const base = f._versionBase ? `${f._versionBase.name}|${f._versionBase.source}`.toLowerCase() : null;
 	b.feats.push(f._uid);
 	if (base) b.feats.push(base);
 	const rule = b.rules.get(`feat:${f._uid}`) ?? (base ? b.rules.get(`feat:${base}`) : undefined);
 	b.fields(f, owner, rule?.replaces);
-	b.feature({uid: f._uid, kind: "feat", name: f.name.replace("; ", ": "), ent: f, from: o.from, level: o.level, entries: f.entries || []});
+	b.feature({uid: f._uid, kind: "feat", name: printed(f), ent: f, from: o.from, level: o.level, entries: f.entries || []});
 	rule?.gain?.(b, owner);
 	b.onFinish(() => b.finishOwner(owner, rule));
 }

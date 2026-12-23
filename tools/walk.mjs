@@ -1,0 +1,53 @@
+// Builds a hero by clicking through the real interface and photographs every screen.
+// node tools/walk.mjs <folder> [width] [height] [level]     (needs the interface running, see "npm run dev")
+import fs from "node:fs";
+import path from "node:path";
+import {chromium} from "@playwright/test";
+const [out, w = "1366", h = "768", level = "1"] = process.argv.slice(2);
+const url = process.env.DOH_URL || "http://localhost:5317/";
+fs.mkdirSync(out, {recursive: true});
+const browser = await chromium.launch({channel: "msedge"});
+const p = await browser.newPage({viewport: {width: Number(w), height: Number(h)}});
+const trouble = [];
+p.on("console", m => { if (m.type() === "error" && !/404/.test(m.text())) trouble.push(m.text()); });
+p.on("pageerror", e => trouble.push(e.stack ?? e.message));
+let n = 0;
+const shot = async name => { await p.waitForTimeout(420); await p.screenshot({path: path.join(out, `${String(n++).padStart(2, "0")}-${name.replace(/[^\w-]+/g, "-").toLowerCase()}.png`)}); };
+const plate = () => p.locator(".plate").last();
+
+await p.goto(url);
+await p.waitForSelector(".new, .opening .plate", {timeout: 15000}).catch(() => {});
+if (!await p.locator(".new").count()) { await shot("stuck"); console.log((await p.locator("body").innerText()).slice(0, 600)); console.log(trouble.join("\n").slice(0, 3000)); await browser.close(); process.exit(1); }
+await shot("table");
+await p.click(".new");
+await shot("edition");
+await plate().click();
+const sheet = p.locator(".screen .book");
+for (let i = 0; i < 60; i++) {
+	await p.waitForTimeout(300);
+	if (await sheet.count()) break;
+	const title = (await p.locator("h1").first().innerText()).trim();
+	if (/seasoned/.test(title)) for (let l = 1; l < Number(level); l++) await p.click('[aria-label="One level higher"]');
+	// Take the first free options until the main button lights up
+	for (let k = 0; k < 40 && await plate().isDisabled(); k++) {
+		const point = p.locator('.steps button[aria-label^="Add"]:not([disabled])').first();
+		const row = p.locator(".row[aria-pressed=false]").nth(k);
+		const name = p.locator("input.name");
+		if (await name.count()) { await name.fill("Brannoch the Steady"); await name.blur(); } else if (await point.count()) await point.click();
+		else if (await row.count()) await row.click();
+		else { trouble.push(`Stuck at: ${title}`); break; }
+		await p.waitForTimeout(40);
+	}
+	await shot(title);
+	if (await plate().isDisabled()) break;
+	await plate().click();
+	await p.waitForTimeout(/Who is/.test(title) ? 900 : 60);
+}
+if (await sheet.count()) {
+	for (const page of await p.locator("nav button").allInnerTexts()) { await p.locator("nav button", {hasText: page}).click(); await shot(`sheet ${page}`); }
+	await p.locator(".tap").nth(4).click();
+	await shot("sum");
+}
+await browser.close();
+console.log(`${n} pictures in ${out}`);
+if (trouble.length) { console.log([...new Set(trouble)].join("\n")); process.exitCode = 1; }

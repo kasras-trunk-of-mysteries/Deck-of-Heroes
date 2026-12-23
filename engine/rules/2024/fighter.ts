@@ -69,8 +69,8 @@ export const FIGHTER_2024: Rule[] = [
 	], {
 		uses: (b, o) => [{name: "Superiority Dice", max: byLevel(b, [[3, 4], [7, 5], [15, 6]], o), back: "Short or Long Rest", die: lvl(b) >= 18 ? "d12" : lvl(b) >= 10 ? "d10" : "d8"}],
 	}),
-	sub("battle master", "improved combat superiority", 10, ["Your Superiority Die becomes a d10."]),
-	sub("battle master", "ultimate combat superiority", 18, ["Your Superiority Die becomes a d12."]),
+	sub("battle master", "improved combat superiority", 10, ["Your Superiority Die becomes a d10."], {by: "Combat Superiority sets the die"}),
+	sub("battle master", "ultimate combat superiority", 18, ["Your Superiority Die becomes a d12."], {by: "Combat Superiority sets the die"}),
 	sub("battle master", "student of war", 3, ["You gain proficiency with one type of Artisan's Tools of your choice, and you gain proficiency in one skill of your choice from the skills available to Fighters at level 1."], {
 		gain: (b, o) => {
 			b.askProf(`${o.id}:tool`, "tool", b.toolList("AT").map(i => i.name.toLowerCase()), 1, o);
@@ -105,7 +105,7 @@ export const FIGHTER_2024: Rule[] = [
 	sub("eldritch knight", "spellcasting", 3, [
 		"You know two cantrips of your choice from the Wizard spell list", "To start, choose three level 1 spells from the Wizard spell list.", "You regain all expended slots when you finish a Long Rest.",
 		"Whenever that number increases, choose additional spells from the Wizard spell list until the number of spells on your list matches the number on the table.",
-		"The chosen spells must be of a level for which you have spell slots.", "Intelligence is your spellcasting ability for your Wizard spells.", "When you reach Fighter level 10, you learn another Wizard cantrip of your choice."]),
+		"The chosen spells must be of a level for which you have spell slots.", "Intelligence is your spellcasting ability for your Wizard spells.", "When you reach Fighter level 10, you learn another Wizard cantrip of your choice."], {by: "The spell choices follow the subclass's own table and the Wizard list"}),
 
 	// Psi Warrior
 	{kind: "subclass", uid: `psi warrior|${F}|xphb`, quotes: [], replaces: ["additionalSpells"]},

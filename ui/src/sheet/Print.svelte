@@ -1,0 +1,68 @@
+<script lang="ts">
+	// The same hero on paper: one page of numbers, then every rule in full, then a card for each spell.
+	import {coins, plain, type Feature} from "../../../engine/index.ts";
+	import {spellDuration, spellLine, spellParts, spellRange, spellTime} from "../lib/facts.ts";
+	import {game} from "../lib/game.svelte.ts";
+	import {portrait} from "../lib/portrait.ts";
+	import Entries from "../text/Entries.svelte";
+	import Fight from "./Fight.svelte";
+	import Stats from "./Stats.svelte";
+	let {who, features}: {who: string; features: Feature[]} = $props();
+	const s = $derived(game.sheet!), hero = $derived(game.hero!);
+	const names = (l: {name: string}[]) => l.map(x => x.name).join(", ");
+</script>
+
+<div class="print">
+	<div class="first">
+		<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}</p><p>{[s.background?.name, hero.details.alignment, s.size].filter(Boolean).join(", ")}</p></div></header>
+		<div class="two"><div><Stats /></div><div><Fight />
+			<p class="line"><strong>Armor training.</strong> {names(s.armor) || "None"}</p>
+			<p class="line"><strong>Weapons.</strong> {names(s.weapons)}</p>
+			{#if s.tools.length}<p class="line"><strong>Tools.</strong> {names(s.tools)}</p>{/if}
+			<p class="line"><strong>Languages.</strong> {names(s.languages)}</p>
+			<p class="line"><strong>Gear.</strong> {s.gear.map(g => `${g.qty > 1 ? `${g.qty} × ` : ""}${g.name}`).join(", ")}. {coins(s.coins)}.</p>
+			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack +{c.attack.value}. Slots: {c.slots.map((n, i) => (n ? `level ${i + 1} ${"□".repeat(n)}` : "")).filter(Boolean).join("  ")}</p>{/each}
+		</div></div>
+	</div>
+	<div class="rules">
+		<h2>Features</h2>
+		{#each features as f (f.uid + (f.parent ?? ""))}<article class="entry"><h3>{f.name} <small>{f.from}</small></h3>{#if f.numbers.length}<p class="nums">{f.numbers.map(n => `${n.label} ${n.plus && n.num.value >= 0 ? "+" : ""}${n.num.value}${n.unit ?? ""}`).join(", ")}</p>{/if}<Entries entries={f.entries} depth={2} mine refs="skip" /></article>{/each}
+	</div>
+	{#if s.spells.length}
+		<div class="cards">{#each s.spells as p (p.uid + p.from.label)}
+			<article class="entry"><h3>{p.ent.name}</h3><p class="kind">{spellLine(p.ent)}. {p.from.label}</p>
+				<p class="meta"><b>Casting time</b> {spellTime(p.ent)}<br><b>Range</b> {spellRange(p.ent)}<br><b>Components</b> {spellParts(p.ent)}<br><b>Duration</b> {spellDuration(p.ent)}</p>
+				<Entries entries={p.ent.entries} depth={2} mine />{#if p.ent.entriesHigherLevel}<Entries entries={p.ent.entriesHigherLevel} depth={2} mine />{/if}</article>
+		{/each}</div>
+	{/if}
+	{#if hero.details.looks || hero.details.story || hero.details.trinket}<div class="rules">
+		<h2>Story</h2>
+		{#each [["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line"><strong>{k}.</strong> {v}</p>{/if}{/each}
+	</div>{/if}
+</div>
+
+<style>
+	.print { display: none; }
+	@media print {
+		.print { display: block; color: #1f150c; --ink: #1f150c; --ink-soft: #57432b; --paper: #fff; font-size: 13px; }
+		.first { zoom: .8; break-after: page; }
+		header { display: flex; gap: 18px; align-items: center; border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
+		header img { width: 92px; height: 104px; object-fit: cover; border-radius: 6px; }
+		h1 { font: 700 44px/1 var(--title); color: var(--deep); }
+		header p { font-size: 18px; line-height: 1.3; }
+		.two { display: grid; grid-template-columns: 1fr 1.12fr; gap: 28px; }
+		.line { font-size: 15px; line-height: 1.35; margin-top: 7px; }
+		.rules { columns: 2; column-gap: 24px; }
+		h2 { font: 700 28px/1.1 var(--title); color: var(--deep); column-span: all; margin-bottom: 8px; }
+		.entry { font-size: 12.5px; line-height: 1.36; }
+		.rules .entry { margin-bottom: 11px; }
+		.entry h3 { font-size: 17px; margin: 0; break-after: avoid; }
+		small { font: italic 12px/1 var(--text); color: var(--ink-soft); }
+		.nums { font-weight: 700; }
+		.cards { columns: 3; column-gap: 12px; margin-top: 16px; break-before: page; }
+		.cards .entry { border: 1.2px solid var(--brass-dark); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; break-inside: avoid; }
+		.kind { font-style: italic; color: var(--ink-soft); }
+		.meta { border-block: 1px solid rgb(122 90 34 / .5); padding: 4px 0; margin: 5px 0; line-height: 1.3; }
+	}
+	@page { margin: 13mm; }
+</style>

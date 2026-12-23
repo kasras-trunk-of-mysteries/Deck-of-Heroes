@@ -11,8 +11,9 @@ import {FIGHTER_2024} from "./rules/2024/fighter.ts";
 import {READY} from "./ledger/ready.ts";
 
 export * from "./model.ts";
-export {missing, SIZE, lineageName, traitLevel} from "./derive/derive.ts";
+export {missing, SIZE, lineageName, speciesName, traitLevel} from "./derive/derive.ts";
 export {coins, price} from "./derive/gear.ts";
+export {printed} from "./derive/feats.ts";
 export {damageText, isArmor, isShield, armorKind, DAMAGE} from "./derive/combat.ts";
 export {SKILLS} from "./derive/build.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";

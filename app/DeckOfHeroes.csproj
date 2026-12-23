@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net48</TargetFramework>
+		<OutputType>WinExe</OutputType>
+		<AssemblyName>Deck of Heroes</AssemblyName>
+		<RootNamespace>DeckOfHeroes</RootNamespace>
+		<UseWindowsForms>true</UseWindowsForms>
+		<LangVersion>latest</LangVersion>
+		<Nullable>enable</Nullable>
+		<Version>0.1.0</Version>
+		<Product>Deck of Heroes</Product>
+		<AssemblyTitle>Deck of Heroes</AssemblyTitle>
+		<Company></Company>
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+		<ApplicationIcon>icon.ico</ApplicationIcon>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<Prefer32Bit>false</Prefer32Bit>
+		<GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+		<AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+		<DebugType>none</DebugType>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+		<Ui>$(MSBuildProjectDirectory)\..\dist\ui</Ui>
+		<UiZip>$(MSBuildProjectDirectory)\obj\ui.zip</UiZip>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" GeneratePathProperty="true" />
+		<Reference Include="System.IO.Compression" />
+		<Reference Include="System.Web.Extensions" />
+	</ItemGroup>
+
+	<!-- One file to hand over: the interface, the browser component and its loaders all travel inside the exe. -->
+	<Target Name="PackEverything" BeforeTargets="AssignTargetPaths">
+		<Error Condition="!Exists('$(Ui)\index.html')" Text="Build the interface first: npm run build" />
+		<MakeDir Directories="$(MSBuildProjectDirectory)\obj" />
+		<ZipDirectory SourceDirectory="$(Ui)" DestinationFile="$(UiZip)" Overwrite="true" />
+		<ItemGroup>
+			<EmbeddedResource Include="$(UiZip)" LogicalName="ui.zip" />
+			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.Core.dll" LogicalName="Microsoft.Web.WebView2.Core.dll" />
+			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.WinForms.dll" LogicalName="Microsoft.Web.WebView2.WinForms.dll" />
+			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="loader.x64" />
+			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x86\native\WebView2Loader.dll" LogicalName="loader.x86" />
+			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-arm64\native\WebView2Loader.dll" LogicalName="loader.arm64" />
+		</ItemGroup>
+	</Target>
+</Project>

@@ -64,7 +64,7 @@ describe("level 1", () => {
 		// Soldier already gives Athletics and Intimidation
 		expect(choice(s, "fighter|xphb:skill").options.filter(o => o.blocked).map(o => o.id).sort()).toEqual(["athletics", "intimidation"]);
 		expect(choice(s, "fighter|xphb:mastery").count).toBe(3);
-		expect(choice(s, "sp:feat").options.map(o => o.label)).toEqual(["Alert", "Crafter", "Healer", "Lucky", "Magic Initiate: Cleric", "Magic Initiate: Druid", "Magic Initiate: Wizard", "Musician", "Savage Attacker", "Skilled", "Tavern Brawler", "Tough"]);
+		expect(choice(s, "sp:feat").options.map(o => o.label)).toEqual(["Alert", "Crafter", "Healer", "Lucky", "Magic Initiate (Cleric)", "Magic Initiate (Druid)", "Magic Initiate (Wizard)", "Musician", "Savage Attacker", "Skilled", "Tavern Brawler", "Tough"]);
 		expect(choice(s, "sp:feat").options.find(o => o.blocked)?.label).toBe("Savage Attacker"); // from Soldier
 		expect(choice(s, "sp:feat").options.find(o => o.recommended)?.label).toBe("Skilled");
 		expect(choice(s, "fighter|xphb:L1:fighting style").options.map(o => o.label)).toEqual(["Archery", "Blind Fighting", "Defense", "Dueling", "Great Weapon Fighting", "Interception", "Protection", "Thrown Weapon Fighting", "Two-Weapon Fighting", "Unarmed Fighting"]);
@@ -269,6 +269,8 @@ describe("subclasses", () => {
 		expect(choice(s, id).options).toHaveLength(20);
 		expect(number(s, "Combat Superiority", "Save DC")).toBe(8 + 2 + 2);
 		expect(resource(as("battle master", 7), "Know Your Enemy")!.max.value).toBe(1);
+		// "Each time you learn new maneuvers, you can also replace one": at 7, 10 and 15 only
+		expect([3, 4, 6, 7, 8, 10, 11, 15, 16].filter(l => choice(as("battle master", l), id).swap)).toEqual([7, 10, 15]);
 	});
 	it("Champion: critical hits, Advantage and a second style", () => {
 		expect([2, 3, 14, 15].map(l => as("champion", l).critOn.value)).toEqual([20, 19, 19, 18]);
@@ -337,7 +339,7 @@ describe("species", () => {
 	});
 	it("Dragonborn breath grows and its wings wait for level 5", () => {
 		const s = (l: number) => be("dragonborn", l, {"sp:lineage": ["dragonborn (gold)|xphb"]});
-		expect([1, 5, 11, 17].map(l => number(s(l), "Breath Weapon", "d10s of damage"))).toEqual([1, 2, 3, 4]);
+		expect([1, 5, 11, 17].map(l => number(s(l), "Breath Weapon", "Damage"))).toEqual([1, 2, 3, 4]);
 		expect(number(s(1), "Breath Weapon", "Save DC")).toBe(8 + 1 + 2);
 		expect([4, 5].map(l => s(l).features.some(f => f.name === "Draconic Flight"))).toEqual([false, true]);
 		expect(s(1).resist.map(r => r.type)).toEqual(["Fire"]);
@@ -378,6 +380,7 @@ describe("backgrounds and gear", () => {
 		expect(names).toContain("Fire Bolt");
 		expect(names).toContain("Magic Missile");
 		expect(names).not.toContain("Sacred Flame");
+		expect(choice(s, "bg:feat:spell").swap).toMatchObject({count: 1, when: "level"});
 	});
 	it("bought gear costs money, gifts don't", () => {
 		const s = sheet(fighter(1, {picks: {"fighter|xphb:gear": ["C"]}, gear: [{uid: "longsword|xphb", qty: 1, paid: 1500}, {uid: "shield|xphb", qty: 1}]}));

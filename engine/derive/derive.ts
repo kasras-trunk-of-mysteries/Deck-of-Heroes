@@ -2,7 +2,7 @@
 import type {Db} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Character, type Part, type Save, type Sheet, type Skill, type Src} from "../model.ts";
-import {sentences, textBits} from "../text.ts";
+import {plain, sentences, textBits} from "../text.ts";
 import {Build, SKILLS, type Owner, type Rule} from "./build.ts";
 import {askFeat, fixedHp, finishClass, gainClassLevel, recommendedIn, type ClassState} from "./classes.ts";
 import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
@@ -40,6 +40,13 @@ function lineageWord (base: Ent): string {
 	const mods = [(v?._abstract ?? v)?._mod?.entries].flat().filter(Boolean);
 	const m = mods.find((x: any) => (x.names ?? x.replace) !== "Darkvision");
 	return String(m?.names ?? m?.replace ?? "Lineage");
+}
+/** "High Elf", "Elf (Drow)", "Dragonborn (Red)" or plain "Human". */
+export function speciesName (e: Ent): string {
+	const base = e._versionBase?.name;
+	if (!base) return e.name;
+	const l = lineageName(e);
+	return l.includes(base) ? l : `${base} (${l})`;
 }
 export function lineageName (v: Ent): string {
 	const m = /^.*?[;(]\s*(.+?)\)?$/.exec(v.name);
@@ -170,7 +177,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 
 	const sizes: string[] = species?.size || [];
 	const size = sizes.length > 1 ? b.pick({
-		id: "sp:size", kind: "size", title: "Size", ask: "Choose your size.", count: 1, options: sizes.map(s => ({id: s, label: SIZE[s]})),
+		id: "sp:size", kind: "size", title: "Size", ask: "Choose your size.", count: 1, options: sizes.map(s => ({id: s, label: SIZE[s], lines: tall(species!, SIZE[s])})),
 		owner: {id: "sp", src: {label: species!._versionBase?.name ?? species!.name, kind: "species", uid: species!._uid}, ent: species!, step: "species", level: 1, from: species!.name},
 	})[0] ?? null : sizes[0] ?? null;
 
@@ -207,6 +214,11 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	};
 }
 
+/** "Medium (about 4–7 feet tall) or Small (…)": the part for one size. */
+const tall = (e: Ent, size: string): string[] | undefined => {
+	const m = new RegExp(`${size} \\(([^)]+)\\)`).exec(plain(e.sizeEntry?.entries?.join(" ") ?? ""));
+	return m ? [m[1]] : undefined;
+};
 export const SIZE: Record<string, string> = {T: "Tiny", S: "Small", M: "Medium", L: "Large", H: "Huge", G: "Gargantuan"};
 function hitDice (classes: ClassState[]): Sheet["hitDice"] {
 	const by = new Map<number, number>();

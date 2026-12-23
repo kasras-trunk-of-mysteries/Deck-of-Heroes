@@ -1,0 +1,62 @@
+<script lang="ts">
+	// Everything the book says about one thing: its facts, its introduction, and its full rules text.
+	import {printed, type Ent, type Kind} from "../../../engine/index.ts";
+	import {classUid, subclassUid} from "../lib/refs.ts";
+	import {facts, noun} from "../lib/facts.ts";
+	import {game} from "../lib/game.svelte.ts";
+	import ClassTable from "./ClassTable.svelte";
+	import Entries from "./Entries.svelte";
+	import Rich from "./Rich.svelte";
+
+	let {kind, uid, mine = false, small = false}: {kind: Kind; uid: string; mine?: boolean; small?: boolean} = $props();
+	const db = game.db!;
+	const e = $derived(db.need(kind, uid));
+	const fluff = $derived(db.fluff.get(`${kind}:${e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid}`));
+	const list = $derived(facts(db, e));
+	/** The introduction usually sits inside a section that repeats the name. */
+	const intro = $derived((fluff?.entries ?? []).flatMap((x: any) => (x?.type === "section" && x.name === e.name ? x.entries : [x])));
+
+	const classParts = $derived(kind === "class" ? (e.classFeatures as any[]).map(r => db.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature))) : []);
+	/** Each level's opening entry points at the features gained there, which are printed in its place. */
+	const subParts = $derived<Ent[]>(kind === "subclass" ? (e.subclassFeatures as string[]).map(r => db.need("subclassFeature", subclassUid(r))) : []);
+	const masteries = $derived<Ent[]>(kind === "item" ? (e.mastery ?? []).map((m: string) => db.get("itemMastery", m)).filter(Boolean) : []);
+</script>
+
+<article class="entry" class:small>
+	<header>
+		<h2>{printed(e)}</h2>
+		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{noun(kind)}</p>{/if}
+	</header>
+	{#if list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>{/if}
+
+	{#if kind === "class"}
+		<Entries entries={intro} depth={1} />
+		<ClassTable ent={e} />
+		{#each classParts as f}<h3>Level {f.level}: {f.name}</h3><Entries entries={f.entries} depth={1} {mine} />{/each}
+		<h3>Starting equipment</h3><Entries entries={e.startingEquipment.entries} depth={1} />
+	{:else if kind === "subclass"}
+		<Entries entries={intro} depth={1} />
+		{#each subParts as f}<h3>Level {f.level}{f.name === e.name ? "" : `: ${f.name}`}</h3><Entries entries={f.entries} depth={1} {mine} />{/each}
+	{:else if kind === "species" || kind === "background"}
+		<Entries entries={e.entries} depth={1} {mine} />
+		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
+	{:else}
+		{#if e.entries}<Entries entries={e.entries} depth={1} {mine} />{/if}
+		{#each masteries as m}<p><span class="run">{m.name}.</span> <Rich text={m.entries[0]} {mine} /></p>{/each}
+		{#if e.entriesHigherLevel}<Entries entries={e.entriesHigherLevel} depth={2} {mine} />{/if}
+		{#if e.packContents}<p><span class="run">Holds</span> {e.packContents.map((c: any) => { const i = db.need("item", typeof c === "string" ? c : c.item); return `${c.quantity ? `${c.quantity} ` : ""}${i.name}`; }).join(", ")}.</p>{/if}
+	{/if}
+</article>
+
+<style>
+	header { margin-bottom: 12px; }
+	h2 { font: 700 34px/1.05 var(--title); color: var(--deep); }
+	.kind { font: italic 16px/1.3 var(--text); color: var(--ink-soft); margin-top: 3px; }
+	dl { margin: 0 0 14px; padding: 9px 0; border-block: 1px solid rgb(122 90 34 / .5); display: grid; gap: 1px; font-size: 16px; line-height: 1.38; }
+	dl div { display: flex; gap: .5em; }
+	dt { font-weight: 700; white-space: nowrap; }
+	dd { margin: 0; }
+	hr { border: 0; border-top: 1px solid rgb(122 90 34 / .5); margin: 20px 0 14px; }
+	.small h2 { font-size: 28px; }
+	.small { font-size: 16.5px; }
+</style>

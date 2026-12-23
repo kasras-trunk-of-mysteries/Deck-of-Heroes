@@ -45,6 +45,8 @@ export async function audit (): Promise<{problems: string[]; open: string[]; cou
 			quotesFor.set(`${e._kind}:${e._uid}`, [...(quotesFor.get(`${e._kind}:${e._uid}`) ?? []), ...quotes]);
 		}
 		if (!quotes.length && !r.quiet && !r.replaces) problems.push(`Rule for "${key}" quotes nothing`);
+		// A quote must lead to something, or it would hide a rule nobody carried out
+		if (!r.gain && !r.finish && !r.replaces && !r.uses && !r.swaps && !r.gear && !r.quiet && !r.by) problems.push(`Rule for "${key}" quotes text but does nothing with it`);
 		for (const q of quotes) if (!text.includes(q)) problems.push(`"${key}" quotes text that isn't in the book: ${q}`);
 	}
 	const swapQuotes = RULES.flatMap(r => Object.values(r.swaps ?? {}).map(s => s.quote));

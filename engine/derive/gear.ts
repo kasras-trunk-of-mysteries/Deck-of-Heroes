@@ -26,7 +26,7 @@ export class Bag {
 export function askPackage (b: Build, bag: Bag, o: Owner, list: any[], id: string): void {
 	if (list.length !== 1) throw new Error(`${o.src.label}: starting gear with several steps needs a hand-written rule`);
 	const packs = list[0];
-	const options: Option[] = Object.entries<any[]>(packs).map(([key, items]) => ({id: key, label: `Package ${key}`, note: items.map(i => describe(b, i)).join(", ")}));
+	const options: Option[] = Object.entries<any[]>(packs).map(([key, items]) => ({id: key, label: `Package ${key}`, lines: items.map(i => describe(b, i))}));
 	const got = b.pick({id, kind: "gear", title: `${o.src.label}: starting gear`, ask: "Choose one package.", count: 1, options, owner: o, step: "gear"})[0];
 	if (!got) return;
 	for (const [i, e] of (packs[got] as any[]).entries()) {
@@ -58,7 +58,7 @@ export function describe (b: Build, e: any): string {
 	if (e.value) return coins(e.value);
 	if (e.equipmentType) return GEAR_GROUP[e.equipmentType]?.[1] ?? e.equipmentType;
 	const i = b.db.need("item", e.item);
-	return `${(e.quantity ?? 1) > 1 ? `${e.quantity} ` : ""}${e.displayName ?? i.name}`;
+	return `${(e.quantity ?? 1) > 1 ? `${e.quantity} × ` : ""}${e.displayName ?? i.name}`;
 }
 
 /** Copper pieces written the way players say it. */

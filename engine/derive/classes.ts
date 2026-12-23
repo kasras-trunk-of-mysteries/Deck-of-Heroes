@@ -133,7 +133,7 @@ export function finishClass (b: Build, c: ClassState): void {
 				return {id: f._uid, label: f.name, kind: "optionalfeature" as const, uid: f._uid};
 			});
 			const last = progression(p.progression, c.level - 1);
-			for (const uid of b.pick({id: o.id, kind: "option", title: p.name, ask: `Choose ${n} ${p.name.toLowerCase()}.`, count: n, options, owner: o, swap: last ? b.swap(e, p.name) : undefined})) {
+			for (const uid of b.pick({id: o.id, kind: "option", title: p.name, ask: `Choose ${n} ${p.name.toLowerCase()}.`, count: n, options, owner: o, swap: last && n > last ? b.swap(e, p.name) : undefined})) {
 				const f = b.db.need("optionalfeature", uid);
 				const fo = classOwner(c, b, f, "optionalfeature", f.name, b.now, `${o.id}>${uid}`);
 				const rule = b.rules.get(`optionalfeature:${uid}`);

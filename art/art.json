@@ -1,0 +1,472 @@
+{
+	"class/fighter": {
+		"title": "Boys King Arthur - N. C. Wyeth - p38",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p38.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Boys_King_Arthur_-_N._C._Wyeth_-_p38.jpg",
+		"size": [
+			1600,
+			1983
+		],
+		"crop": null
+	},
+	"subclass/battle master": {
+		"title": "Boys King Arthur - N. C. Wyeth - p246",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p246.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Boys_King_Arthur_-_N._C._Wyeth_-_p246.jpg",
+		"size": [
+			1603,
+			1991
+		],
+		"crop": null
+	},
+	"subclass/champion": {
+		"title": "Boys King Arthur - N. C. Wyeth - p306",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p306.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Boys_King_Arthur_-_N._C._Wyeth_-_p306.jpg",
+		"size": [
+			1590,
+			1978
+		],
+		"crop": null,
+		"focus": 100
+	},
+	"subclass/eldritch knight": {
+		"title": "Rhinegold and the Valkyries p 100",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_100.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Rhinegold_and_the_Valkyries_p_100.jpg",
+		"size": [
+			1494,
+			2022
+		],
+		"crop": null,
+		"focus": 0
+	},
+	"subclass/psi warrior": {
+		"title": "Rhinegold and the Valkyries Frontis",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_Frontis.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Rhinegold_and_the_Valkyries_Frontis.jpg",
+		"size": [
+			1478,
+			2122
+		],
+		"crop": null
+	},
+	"species/aasimar": {
+		"title": "Rhinegold and the Valkyries p 138",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_138.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/2/27/Rhinegold_and_the_Valkyries_p_138.jpg",
+		"size": [
+			1732,
+			1482
+		],
+		"crop": null,
+		"focus": 35
+	},
+	"species/dragonborn": {
+		"title": "1910s ILLUSTRATION FAIRY TALE PRINCE AND DRAGON BY WARWICK GOBLE",
+		"artist": "Warwick Goble",
+		"year": "1913",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3A1910s_ILLUSTRATION_FAIRY_TALE_PRINCE_AND_DRAGON_BY_WARWICK_GOBLE.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/da/1910s_ILLUSTRATION_FAIRY_TALE_PRINCE_AND_DRAGON_BY_WARWICK_GOBLE.jpg",
+		"size": [
+			2600,
+			1822
+		],
+		"crop": [
+			0.475,
+			0,
+			0.52
+		],
+		"focus": 40
+	},
+	"species/dwarf": {
+		"title": "Rhinegold and the Valkyries p 038",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_038.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Rhinegold_and_the_Valkyries_p_038.jpg",
+		"size": [
+			1476,
+			2098
+		],
+		"crop": [
+			0,
+			0.12,
+			1
+		],
+		"focus": 100
+	},
+	"species/elf": {
+		"title": "Houghton Lowell 4230.53 And there leaning",
+		"artist": "Edmond Dulac",
+		"year": "1915",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AHoughton_Lowell_4230.53_And_there_leaning.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Houghton_Lowell_4230.53_And_there_leaning.jpg",
+		"size": [
+			2529,
+			3085
+		],
+		"crop": [
+			0.17,
+			0.1,
+			0.68
+		],
+		"focus": 10
+	},
+	"species/gnome": {
+		"title": "Princess Marys Gift Book-081",
+		"artist": "",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3APrincess_Marys_Gift_Book-081.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Princess_Marys_Gift_Book-081.jpg",
+		"size": [
+			2052,
+			2677
+		],
+		"crop": [
+			0,
+			0.41,
+			0.62
+		],
+		"focus": 100
+	},
+	"species/goliath": {
+		"title": "Rhinegold and the Valkyries p 064",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_064.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Rhinegold_and_the_Valkyries_p_064.jpg",
+		"size": [
+			1458,
+			2028
+		],
+		"crop": null,
+		"focus": 0
+	},
+	"species/halfling": {
+		"title": "Rhinegold and the Valkyries p 082",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_082.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Rhinegold_and_the_Valkyries_p_082.jpg",
+		"size": [
+			1482,
+			1962
+		],
+		"crop": null,
+		"focus": 55
+	},
+	"species/human": {
+		"title": "Boys King Arthur - N. C. Wyeth - p82",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p82.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Boys_King_Arthur_-_N._C._Wyeth_-_p82.jpg",
+		"size": [
+			1592,
+			2002
+		],
+		"crop": null,
+		"focus": 45
+	},
+	"species/orc": {
+		"title": "Rhinegold and the Valkyries p 068",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_068.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Rhinegold_and_the_Valkyries_p_068.jpg",
+		"size": [
+			1474,
+			2148
+		],
+		"crop": null,
+		"focus": 8
+	},
+	"species/tiefling": {
+		"title": "Rhinegold and the Valkyries p 050",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_050.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Rhinegold_and_the_Valkyries_p_050.jpg",
+		"size": [
+			1470,
+			2106
+		],
+		"crop": null,
+		"focus": 0
+	},
+	"background/acolyte": {
+		"title": "Boys King Arthur - N. C. Wyeth - p102",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p102.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Boys_King_Arthur_-_N._C._Wyeth_-_p102.jpg",
+		"size": [
+			1596,
+			1992
+		],
+		"crop": null
+	},
+	"background/artisan": {
+		"title": "Arthur-Pyle How Arthur drew forth ye sword",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AArthur-Pyle_How_Arthur_drew_forth_ye_sword.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Arthur-Pyle_How_Arthur_drew_forth_ye_sword.JPG",
+		"size": [
+			1284,
+			1500
+		],
+		"crop": null
+	},
+	"background/charlatan": {
+		"title": "Rubáiyát of Omar Khayyám - xii",
+		"artist": "Edmund Dulac",
+		"year": "1909",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xii.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xii.jpg",
+		"size": [
+			2157,
+			2784
+		],
+		"crop": null
+	},
+	"background/criminal": {
+		"title": "'And See That You Watch Well,' He Snarled (by Howard Pyle)",
+		"artist": "Howard Pyle",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3A'And_See_That_You_Watch_Well%2C'_He_Snarled_(by_Howard_Pyle).jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/db/%27And_See_That_You_Watch_Well%2C%27_He_Snarled_%28by_Howard_Pyle%29.jpg",
+		"size": [
+			2618,
+			3916
+		],
+		"crop": null
+	},
+	"background/entertainer": {
+		"title": "Boys King Arthur - N. C. Wyeth - p190",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p190.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/0/06/Boys_King_Arthur_-_N._C._Wyeth_-_p190.jpg",
+		"size": [
+			1587,
+			1994
+		],
+		"crop": null
+	},
+	"background/farmer": {
+		"title": "Rhinegold and the Valkyries p 080",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_080.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Rhinegold_and_the_Valkyries_p_080.jpg",
+		"size": [
+			1490,
+			2112
+		],
+		"crop": null
+	},
+	"background/guard": {
+		"title": "Boys King Arthur - N. C. Wyeth - p162",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p162.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Boys_King_Arthur_-_N._C._Wyeth_-_p162.jpg",
+		"size": [
+			1595,
+			1986
+		],
+		"crop": null
+	},
+	"background/guide": {
+		"title": "Rhinegold and the Valkyries p 102",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_102.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Rhinegold_and_the_Valkyries_p_102.jpg",
+		"size": [
+			1462,
+			2066
+		],
+		"crop": null
+	},
+	"background/hermit": {
+		"title": "Idylls of the King 17",
+		"artist": "Gustave Doré",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AIdylls_of_the_King_17.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Idylls_of_the_King_17.jpg",
+		"size": [
+			905,
+			1210
+		],
+		"crop": null
+	},
+	"background/merchant": {
+		"title": "Rubáiyát of Omar Khayyám - xl",
+		"artist": "Edmund Dulac",
+		"year": "1909",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xl.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xl.jpg",
+		"size": [
+			2151,
+			2774
+		],
+		"crop": null
+	},
+	"background/noble": {
+		"title": "Houghton Lowell 4230.53 King Wanda sat",
+		"artist": "Edmond Dulac",
+		"year": "1915",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AHoughton_Lowell_4230.53_King_Wanda_sat.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Houghton_Lowell_4230.53_King_Wanda_sat.jpg",
+		"size": [
+			2526,
+			3121
+		],
+		"crop": null
+	},
+	"background/sage": {
+		"title": "Arthur-Pyle Queen Morgana le Fey",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AArthur-Pyle_Queen_Morgana_le_Fey.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Arthur-Pyle_Queen_Morgana_le_Fey.JPG",
+		"size": [
+			1334,
+			1500
+		],
+		"crop": null
+	},
+	"background/sailor": {
+		"title": "Pg 084 - Kidd on the Deck of the Adventure Galley",
+		"artist": "Howard Pyle",
+		"year": "1911",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3APg_084_-_Kidd_on_the_Deck_of_the_Adventure_Galley.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Pg_084_-_Kidd_on_the_Deck_of_the_Adventure_Galley.jpg",
+		"size": [
+			1356,
+			2126
+		],
+		"crop": null
+	},
+	"background/scribe": {
+		"title": "Idylls of the King 15",
+		"artist": "Gustave Doré",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AIdylls_of_the_King_15.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Idylls_of_the_King_15.jpg",
+		"size": [
+			912,
+			1200
+		],
+		"crop": null
+	},
+	"background/soldier": {
+		"title": "Boys King Arthur - N. C. Wyeth - p214",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p214.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Boys_King_Arthur_-_N._C._Wyeth_-_p214.jpg",
+		"size": [
+			1580,
+			2004
+		],
+		"crop": null
+	},
+	"background/wayfarer": {
+		"title": "Rhinegold and the Valkyries p 118",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ARhinegold_and_the_Valkyries_p_118.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Rhinegold_and_the_Valkyries_p_118.jpg",
+		"size": [
+			1630,
+			2232
+		],
+		"crop": null
+	},
+	"table/new hero": {
+		"title": "Boys King Arthur - N. C. Wyeth - p16",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p16.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Boys_King_Arthur_-_N._C._Wyeth_-_p16.jpg",
+		"size": [
+			1590,
+			1978
+		],
+		"crop": null
+	},
+	"table/2024": {
+		"title": "Boys King Arthur - N. C. Wyeth - p278",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3ABoys_King_Arthur_-_N._C._Wyeth_-_p278.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Boys_King_Arthur_-_N._C._Wyeth_-_p278.jpg",
+		"size": [
+			1596,
+			2008
+		],
+		"crop": null
+	},
+	"table/2014": {
+		"title": "Idylls of the King 3",
+		"artist": "Gustave Doré",
+		"year": "1867",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AIdylls_of_the_King_3.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Idylls_of_the_King_3.jpg",
+		"size": [
+			1774,
+			2340
+		],
+		"crop": null
+	}
+}

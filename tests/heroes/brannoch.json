@@ -1,0 +1,74 @@
+{
+	"v": 1,
+	"id": "brannoch",
+	"created": "2026-03-02T12:00:00.000Z",
+	"updated": "2026-03-02T12:00:00.000Z",
+	"edition": "2024",
+	"name": "Brannoch",
+	"levels": [
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		}
+	],
+	"abilities": {
+		"method": "array",
+		"scores": {
+			"str": 15,
+			"dex": 14,
+			"con": 13,
+			"int": 8,
+			"wis": 10,
+			"cha": 12
+		}
+	},
+	"picks": {
+		"fighter|xphb:subclass": [
+			"champion|fighter|xphb|xphb"
+		],
+		"fighter|xphb:gear": [
+			"A"
+		],
+		"fighter|xphb:skill": [
+			"survival",
+			"persuasion"
+		],
+		"bg:ability": [
+			"str",
+			"dex",
+			"str"
+		],
+		"bg:tool": [
+			"dice set"
+		],
+		"lang:start": [
+			"Orc",
+			"Draconic"
+		],
+		"fighter|xphb:L1:fighting style": [
+			"interception|xphb"
+		],
+		"fighter|xphb:mastery": [
+			"longsword|xphb",
+			"dart|xphb",
+			"blowgun|xphb"
+		],
+		"bg:gear": [
+			"A"
+		]
+	},
+	"gear": [],
+	"details": {},
+	"species": "dwarf|xphb",
+	"background": "soldier|xphb",
+	"sealed": [
+		"level",
+		"shop",
+		"hero"
+	]
+}

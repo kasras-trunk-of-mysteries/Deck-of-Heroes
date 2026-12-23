@@ -3,7 +3,7 @@ import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {
 	ABILITIES, ABILITY_NAME, cap, modOf, num, sum,
-	type Ability, type Caster, type Character, type Choice, type ChoiceKind, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step,
+	type Ability, type Caster, type Character, type Choice, type ChoiceKind, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
 } from "../model.ts";
 import {parseSpellFilter, spellsFor} from "./spellfilter.ts";
 import {plain} from "../text.ts";
@@ -38,6 +38,8 @@ export interface Rule {
 	replaces?: string[];
 	/** The sentences are in a rulebook chapter rather than in the entry itself. */
 	book?: string;
+	/** For a rule that only quotes: which other part of the engine carries it out. */
+	by?: string;
 	/** Not shown on the sheet, because the feat or pick it gives is shown instead. */
 	quiet?: boolean;
 	/** Corrects starting gear where a data field leaves out what the text says. */
@@ -391,7 +393,7 @@ export class Build {
 			else if (r.choose) {
 				const count = r.choose.count ?? 1;
 				const options = r.choose.from.map((t: string) => ({id: t, label: DAMAGE_NAME(t)}));
-				for (const t of this.pick({id: `${o.id}:resist`, kind: "damage", title: `${o.src.label}: resistance`, ask: `Choose ${count} damage ${count === 1 ? "type" : "types"} to resist.`, count, options, owner: o})) this.addResist(DAMAGE_NAME(t), o.src);
+				for (const t of this.pick({id: `${o.id}:resist`, kind: "damage", title: `${o.src.label}: resistance`, ask: `Choose ${count} damage ${count === 1 ? "type" : "types"} to resist.`, count, options, owner: o, swap: this.swap(o.ent, "resist")})) this.addResist(DAMAGE_NAME(t), o.src);
 			} else throw new Error(`${o.src.label}: unknown resistance`);
 		}
 	}
@@ -407,7 +409,7 @@ export class Build {
 			if (g.ability === "inherit") return o.ability ?? null;
 			if (typeof g.ability === "string") return g.ability;
 			const from: Ability[] = g.ability.choose;
-			const got = this.pick({id: `${o.id}:spellAbility`, kind: "ability", title: `${o.src.label}: spellcasting ability`, ask: "Choose the ability you cast these spells with.", count: 1, options: from.map(a => ({id: a, label: ABILITY_NAME[a]})), owner: o});
+			const got = this.pick({id: `${o.id}:spellAbility`, kind: "ability", title: `${o.src.label}: spellcasting ability`, ask: "Choose the ability you cast these spells with.", count: 1, options: from.map(a => ({id: a, label: ABILITY_NAME[a], note: this.char.abilities.scores[a] == null ? undefined : signed(this.mod(a))})), owner: o, step: "spells"});
 			return (got[0] as Ability) ?? null;
 		};
 		const ability = abilityOf();
@@ -421,7 +423,7 @@ export class Build {
 					const n = s.count ?? 1;
 					const cantrip = f.levels?.length === 1 && f.levels[0] === 0;
 					const id = `${o.id}:spell${asked++ ? asked : ""}`;
-					this.askSpells(id, [f], n, cantrip, o, uid => add(uid, cantrip ? "cantrip" : how, free));
+					this.askSpells(id, [f], n, cantrip, o, uid => add(uid, cantrip ? "cantrip" : how, free), {swap: this.swap(o.ent, "spells")});
 				} else throw new Error(`${o.src.label}: unknown spell entry at level ${level}`);
 			}
 		};
@@ -460,7 +462,10 @@ export class Build {
 
 	// ------------------------------------------------------------ shared by the rules
 
-	swap (e: Ent, what: string): Choice["swap"] { return this.rules.get(`${e._kind}:${e._uid}`)?.swaps?.[what]; }
+	swap (e: Ent, what: string): Choice["swap"] {
+		const base = e._versionBase ? this.rules.get(`${e._kind}:${e._versionBase.name}|${e._versionBase.source}`.toLowerCase()) : undefined;
+		return (this.rules.get(`${e._kind}:${e._uid}`) ?? base)?.swaps?.[what];
+	}
 
 	/** Kinds of weapon whose mastery property she can use. Only weapons she is proficient with count. */
 	askMastery (id: string, count: number, o: Owner, swap?: Choice["swap"]): void {

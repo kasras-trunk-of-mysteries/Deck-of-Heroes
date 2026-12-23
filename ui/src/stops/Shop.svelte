@@ -1,0 +1,118 @@
+<script lang="ts">
+	// Her pack, her purse, and the book's price list.
+	import {coins, isArmor, isShield, price, type Ent} from "../../../engine/index.ts";
+	import {rollDie} from "../lib/dice.ts";
+	import {itemLine} from "../lib/facts.ts";
+	import {game} from "../lib/game.svelte.ts";
+	import Reading from "../text/Reading.svelte";
+	import Foot from "./Foot.svelte";
+	import Heading from "./Heading.svelte";
+
+	let {onnext, label = "Next"}: {onnext: () => void; label?: string} = $props();
+	const db = game.db!;
+	const sheet = $derived(game.sheet!), hero = $derived(game.hero!);
+	let find = $state("");
+	let shown = $state<string | null>(null);
+	const see = $derived(shown ? db.get("item", shown) : undefined);
+	const core = $derived(hero.edition === "2024" ? "XPHB" : "PHB");
+	const ORDER = ["Simple Melee Weapon", "Simple Ranged Weapon", "Martial Melee Weapon", "Martial Ranged Weapon", "Light Armor", "Medium Armor", "Heavy Armor", "Shield"];
+	const wares = $derived.by(() => {
+		const m = new Map<string, Ent[]>();
+		for (const i of db.all("item")) {
+			if (i.source !== core || i._isGroup || (i.rarity && i.rarity !== "none") || (find && !i.name.toLowerCase().includes(find.toLowerCase()))) continue;
+			const g = itemLine(db, i);
+			m.set(g, [...(m.get(g) ?? []), i]);
+		}
+		const at = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : 99);
+		return [...m].map(([g, l]) => [g, l.sort((a, b) => a.name.localeCompare(b.name))] as const).sort(([a], [b]) => at(a) - at(b) || a.localeCompare(b));
+	});
+	const cut = $derived({priceCut: sheet.features.some(f => f.uid === "crafter|xphb") ? {percent: 20, src: {label: "Crafter"}} : null});
+	const cost = $derived(see ? price(cut, see) : null);
+	const add = (uid: string, paid?: number) => game.change(c => {
+		const had = c.gear.find(g => g.uid === uid && (g.paid == null) === (paid == null));
+		if (had) { had.qty++; if (paid != null) had.paid = (had.paid ?? 0) + paid; } else c.gear.push(paid == null ? {uid, qty: 1} : {uid, qty: 1, paid});
+	});
+	/** Bought things are handed back for what they cost. Starting gear is simply left behind. */
+	const remove = (id: string) => game.change(c => {
+		if (!id.startsWith("own:")) { c.dropped = [...(c.dropped ?? []), id]; return; }
+		const g = c.gear[Number(id.slice(4))];
+		if (g.qty > 1) { if (g.paid != null) g.paid -= g.paid / g.qty; g.qty--; } else c.gear.splice(Number(id.slice(4)), 1);
+	});
+	const wear = (id: string, on: boolean) => game.change(c => { c.worn = {...c.worn, armor: on ? id : "none"}; });
+	const hold = (on: boolean) => game.change(c => { c.worn = {...c.worn, shield: on}; });
+	const wornArmor = $derived(hero.worn?.armor === "none" ? null : sheet.ac.parts[0]?.src?.kind === "item" ? sheet.ac.parts[0].src.uid : null);
+	const holding = $derived(sheet.ac.parts.some((p, i) => i > 0 && p.src?.kind === "item" && isShield(db.need("item", p.src.uid!))));
+
+	// "The DM decides whether your character starts with more than the standard equipment"
+	const start = $derived(sheet.level > 1 ? game.book!.higher.find(h => sheet.level >= h.from && sheet.level <= h.to) : undefined);
+	const purse = $derived.by(() => { const m = /^([\d,]+) GP plus 1d10 × (\d+) GP/i.exec(start?.money ?? ""); return m ? {base: Number(m[1].replace(",", "")), times: Number(m[2])} : null; });
+	const higher = () => game.change(c => { c.coins = 100 * (purse!.base + rollDie(10) * purse!.times); });
+</script>
+
+<Heading title="Gear" ask="This is what your hero carries. Buy more from the book's price list if you like." />
+<div class="book">
+	<div class="leaf paper">
+		<p class="purse"><span>Purse</span><b>{coins(sheet.coins)}</b></p>
+		<div class="scroll list">
+			{#if start}
+				<div class="higher"><p>For starting at level {sheet.level}, the book's guide for the Dungeon Master is: {start.money.replace(/ GP/gi, " GP")}. Magic items: {start.magic}.</p>
+					{#if purse}<button class="words" onclick={higher}>{hero.coins ? `Rolled ${coins(hero.coins)}. Roll again` : "Roll and add the money"}</button>{#if hero.coins}<button class="words" onclick={() => game.change(c => { delete c.coins; })}>Take it away</button>{/if}{/if}</div>
+			{/if}
+			{#each sheet.gear as g (g.id)}
+				<div class="row" class:see={shown === g.uid}>
+					<button class="name" onclick={() => (shown = g.uid)}>{g.qty > 1 ? `${g.qty} × ` : ""}{g.name}</button>
+					{#if g.ent && isArmor(g.ent)}<button class="words" onclick={() => wear(g.uid, wornArmor !== g.uid)}>{wornArmor === g.uid ? "worn" : "wear"}</button>
+					{:else if g.ent && isShield(g.ent)}<button class="words" onclick={() => hold(!holding)}>{holding ? "in hand" : "hold"}</button>{/if}
+					<button class="words off" aria-label="Remove {g.name}" onclick={() => remove(g.id)}>{g.paid != null ? "return" : "drop"}</button>
+				</div>
+			{:else}<p class="none">Nothing yet.</p>{/each}
+			{#if hero.dropped?.length}<button class="words" onclick={() => game.change(c => { delete c.dropped; })}>Take back the starting gear you dropped</button>{/if}
+			<h3>Price list</h3>
+			<input class="find" type="text" placeholder="Find by name" bind:value={find} aria-label="Find gear by name">
+			{#each wares as [name, items] (name)}
+				<details open={!!find}><summary>{name} <small>{items.length}</small></summary>
+					{#each items as i (i._uid)}<button class="row ware" class:see={shown === i._uid} onclick={() => (shown = i._uid)}><span class="name">{i.name}</span><span class="note">{i.value == null ? "" : coins(price(cut, i)!)}</span></button>{/each}
+				</details>
+			{/each}
+		</div>
+	</div>
+	<div class="leaf paper right">
+		<div class="scroll text">{#if see}<Reading kind="item" uid={see._uid} small mine />{:else}<p class="none">Tap anything to read about it.</p>{/if}</div>
+		{#if see}<div class="buy">
+			{#if cost != null}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
+			<button class="words" onclick={() => add(see._uid)}>Add as a gift</button>
+		</div>{/if}
+	</div>
+</div>
+<Foot {label} onact={() => { game.seal("shop"); onnext(); }}>
+	{#snippet right()}{#if sheet.coins < 0}<span class="say">You have spent more than you own.</span>{/if}{/snippet}
+</Foot>
+
+<style>
+	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1fr) 1fr; filter: drop-shadow(0 20px 26px rgb(0 0 0 / .55)); max-width: 1020px; width: 100%; margin: 0 auto; }
+	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 16px 0 12px; border-radius: 5px 0 0 5px; box-shadow: inset -26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.right { border-radius: 0 5px 5px 0; box-shadow: inset 26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.scroll { flex: 1; min-height: 0; }
+	.list { padding: 4px 22px 8px 24px; }
+	.text { padding: 6px 30px 18px 34px; }
+	.purse { display: flex; justify-content: space-between; align-items: baseline; margin: 0 24px 6px; padding-bottom: 6px; border-bottom: 1.5px solid var(--ink-soft); font: 500 17px/1 var(--caps); }
+	.purse b { font: 700 24px/1 var(--title); color: var(--deep); }
+	.row { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 2px 6px 3px; border-radius: 4px; color: var(--ink); }
+	.row:hover, .row.see { background: rgb(122 90 34 / .14); }
+	.row .name { flex: 1; font-weight: 500; font-size: 17.5px; line-height: 1.25; color: var(--ink); }
+	.row .words { font-size: 15px; padding: 0 2px; }
+	.off { opacity: .7; }
+	.note { font-size: 15px; font-style: italic; color: var(--ink-soft); }
+	h3 { font: 700 22px/1.2 var(--title); color: var(--deep); margin: 22px 0 2px; }
+	.find { width: 100%; margin: 2px 0 8px; padding: 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-faint); font-style: italic; color: var(--ink); }
+	.find::placeholder { color: var(--ink-faint); }
+	.find:focus { outline: none; border-color: var(--deep); }
+	summary { font: 500 17.5px/1.5 var(--caps); cursor: pointer; }
+	summary::marker { color: var(--deep); }
+	summary small { color: var(--ink-faint); }
+	.ware { padding-left: 18px; }
+	.higher { font-size: 15.5px; line-height: 1.35; padding: 8px 12px; margin-bottom: 10px; border-left: 3px solid var(--brass); }
+	.buy { display: flex; justify-content: center; gap: 24px; padding-top: 8px; border-top: 1px solid rgb(122 90 34 / .4); margin: 0 30px; }
+	.none { color: var(--ink-soft); font-style: italic; }
+	.say { font-style: italic; color: #f0b48a; }
+</style>

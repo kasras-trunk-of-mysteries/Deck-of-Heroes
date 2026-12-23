@@ -17,13 +17,13 @@ export const ORIGINS_2024: Rule[] = [
 	},
 
 	trait("aasimar|xphb#healing hands", ["As a Magic action, you touch a creature and roll a number of d4s equal to your Proficiency Bonus."], {
-		finish: (b, o) => { b.show(o, {label: "d4s rolled", num: b.pbNum()}); },
+		finish: (b, o) => { b.show(o, {label: "Heals", num: b.pbNum(), unit: "d4"}); },
 	}),
 	trait("aasimar|xphb#celestial revelation", ["The extra damage equals your Proficiency Bonus, and the extra damage's type is either Necrotic for Necrotic Shroud or Radiant for Heavenly Wings and Inner Radiance."], {
 		finish: (b, o) => { b.show(o, {label: "Extra damage", num: b.pbNum()}); },
 	}),
 	trait("dragonborn|xphb#breath weapon", ["This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10)."], {
-		finish: (b, o) => { b.show(o, {label: "d10s of damage", num: num(b.level >= 17 ? 4 : b.level >= 11 ? 3 : b.level >= 5 ? 2 : 1, `Character level ${b.level}`)}); },
+		finish: (b, o) => { b.show(o, {label: "Damage", unit: "d10", num: num(b.level >= 17 ? 4 : b.level >= 11 ? 3 : b.level >= 5 ? 2 : 1, `Character level ${b.level}`)}); },
 	}),
 	trait("dwarf|xphb#dwarven resilience", ["You also have Advantage on saving throws you make to avoid or end the Poisoned condition."], {
 		gain: (b, o) => advantage(b, o, ["saves"], "Advantage to avoid or end the Poisoned condition"),

@@ -1,0 +1,113 @@
+// The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
+import {ABILITY_NAME, cap, coins, DAMAGE, plain, SIZE, type Ability, type Db, type Ent} from "../../../engine/index.ts";
+
+export type Fact = [label: string, value: string];
+export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
+const list = (x: string[], or = "or"): string => (x.length < 3 ? x.join(` ${or} `) : `${x.slice(0, -1).join(", ")}, ${or} ${x.at(-1)}`);
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+export const spellLine = (s: Ent): string => (s.level ? `Level ${s.level} ${SCHOOL[s.school]}` : `${SCHOOL[s.school]} Cantrip`);
+export function spellTime (s: Ent): string {
+	const t = s.time.map((x: any) => {
+		const unit = x.unit === "bonus" ? "Bonus Action" : cap(x.unit);
+		const text = ["action", "bonus", "reaction"].includes(x.unit) ? (x.number > 1 ? `${x.number} ${unit}s` : unit) : plural(x.number, x.unit);
+		return x.condition ? `${text}, ${plain(x.condition)}` : text;
+	}).join(" or ");
+	return s.meta?.ritual ? `${t} or Ritual` : t;
+}
+export function spellRange (s: Ent): string {
+	const r = s.range, d = r.distance;
+	if (r.type === "special") return "Special";
+	const far = !d ? "" : d.type === "self" ? "Self" : d.type === "touch" ? "Touch" : d.type === "sight" ? "Sight" : d.type === "unlimited" ? "Unlimited" : `${d.amount} ${d.amount === 1 ? d.type.replace(/s$/, "").replace("feet", "foot") : d.type}`;
+	return r.type === "point" ? far : `Self (${d.amount}-${d.type.replace("feet", "foot").replace("miles", "mile")} ${r.type})`;
+}
+export function spellParts (s: Ent): string {
+	const c = s.components || {};
+	const m = typeof c.m === "object" ? c.m.text : c.m;
+	return [c.v && "V", c.s && "S", m && `M (${plain(m)})`].filter(Boolean).join(", ");
+}
+export function spellDuration (s: Ent): string {
+	return s.duration.map((d: any) => {
+		if (d.type === "instant") return "Instantaneous";
+		if (d.type === "special") return "Special";
+		if (d.type === "permanent") return d.ends ? `Until ${d.ends.map((e: string) => (e === "trigger" ? "triggered" : `${e}led`)).join(" or ")}` : "Permanent";
+		const t = plural(d.duration.amount, d.duration.type);
+		return d.concentration ? `Concentration, up to ${t}` : d.duration.upTo ? `Up to ${t}` : t;
+	}).join(" or ");
+}
+
+const FEAT_KIND: Record<string, string> = {O: "Origin Feat", G: "General Feat", FS: "Fighting Style Feat", "FS:P": "Fighting Style Feat", "FS:R": "Fighting Style Feat", EB: "Epic Boon Feat"};
+export function prerequisite (e: Ent): string {
+	return (e.prerequisite || []).map((p: any) => Object.entries<any>(p).map(([k, v]) => {
+		if (k === "level") return `Level ${typeof v === "number" ? v : v.level}+`;
+		if (k === "ability") return list(v.map((alt: any) => Object.entries(alt).map(([a, n]) => `${ABILITY_NAME[a as Ability]} ${n}+`).join(" and ")));
+		if (k === "spellcasting2020") return "Spellcasting or Pact Magic Feature";
+		if (k === "feature") return v.map((f: string) => `${f} Feature`).join(", ");
+		if (k === "proficiency") return v.flatMap((a: any) => Object.entries<string>(a).map(([sort, w]) => (sort === "armor" ? `${w === "shield" ? "Shield" : `${cap(w)} Armor`} Training` : `${cap(w)} Weapon Proficiency`))).join(", ");
+		if (k === "otherSummary") return plain(v.entrySummary ?? v.entry);
+		return "";
+	}).filter(Boolean).join(", ")).join(" or ");
+}
+/** The book prints a feat's score increase as its first benefit. The data keeps it as numbers, so it is written out here. */
+function increase (e: Ent): string {
+	const a = e.ability?.[0];
+	if (!a || e.ability.length > 1) return "";
+	const max = a.max ?? 20;
+	const from: string[] = a.choose ? a.choose.from : Object.keys(a).filter(k => k in ABILITY_NAME);
+	const names = from.length === 6 ? "one ability score of your choice" : list(from.map(x => ABILITY_NAME[x as Ability]));
+	return `${from.length === 6 ? cap(names[0]) + names.slice(1) : names} by 1, to a maximum of ${max}`;
+}
+
+export function itemLine (db: Db, i: Ent): string {
+	const t = i.type ? db.get("itemType", i.type.includes("|") ? i.type : `${i.type}|phb`)?.name ?? "" : "";
+	if (i.weapon) return `${cap(i.weaponCategory)} ${/^R/.test(i.type) ? "Ranged" : "Melee"} Weapon`;
+	return t || (i.wondrous ? "Wondrous Item" : "Adventuring Gear");
+}
+export function properties (db: Db, i: Ent): string {
+	return (i.property || []).map((p: any) => {
+		const uid = String(p.uid ?? p);
+		const e = db.get("itemProperty", uid.includes("|") ? uid : `${uid}|phb`);
+		const name = plain(e?.entries?.[0]?.name ?? e?.name ?? uid);
+		if (/^(T|A)\|?/.test(uid) && i.range) return `${name} (Range ${i.range}${i.ammoType ? `; ${cap(i.ammoType.split("|")[0])}` : ""})`;
+		if (/^V/.test(uid)) return `${name} (${i.dmg2})`;
+		return p.note ? `${name} (${p.note})` : name;
+	}).join(", ");
+}
+
+export function facts (db: Db, e: Ent): Fact[] {
+	const out: Fact[] = [];
+	const add = (label: string, value: string | number | undefined | null | false) => { if (value) out.push([label, String(value)]); };
+	switch (e._kind) {
+		case "spell":
+			add("", spellLine(e));
+			add("Casting time", spellTime(e)); add("Range", spellRange(e)); add("Components", spellParts(e)); add("Duration", spellDuration(e));
+			break;
+		case "feat": add("", FEAT_KIND[e.category] ?? "Feat"); add("Prerequisite", prerequisite(e)); add("Raises", increase(e)); break;
+		case "item": {
+			add("", itemLine(db, e));
+			if (e.dmg1) add("Damage", `${e.dmg1} ${DAMAGE[e.dmgType] ?? ""}`);
+			if (e.ac) add("Armor Class", /^S/.test(e.type) ? `+${e.ac}` : /^LA/.test(e.type) ? `${e.ac} + Dexterity modifier` : /^MA/.test(e.type) ? `${e.ac} + Dexterity modifier (max 2)` : e.ac);
+			add("Strength", e.strength && `${e.strength} or your Speed drops by 10 feet`);
+			add("Stealth", e.stealth && "Disadvantage");
+			add("Properties", properties(db, e));
+			add("Mastery", (e.mastery || []).map((m: string) => m.split("|")[0]).join(", "));
+			add("Price", e.value != null && coins(e.value)); add("Weight", e.weight && `${e.weight} lb.`);
+			break;
+		}
+		case "species":
+			add("Creature type", [e.creatureTypes ?? ["humanoid"]].flat().map((t: any) => (typeof t === "string" ? cap(t) : "")).join(", "));
+			add("Size", e.sizeEntry ? plain(e.sizeEntry.entries.join(" ")) : list(e.size.map((s: string) => SIZE[s])));
+			add("Speed", `${typeof e.speed === "number" ? e.speed : e.speed.walk} feet`);
+			break;
+		case "language": add("", e.type === "rare" ? "Rare language" : "Standard language"); add("Origin", e.origin && plain(e.origin)); add("Speakers", e.typicalSpeakers?.map(plain).join(", ")); break;
+		case "skill": add("Ability", ABILITY_NAME[e.ability as Ability]); break;
+		case "optionalfeature": add("Prerequisite", prerequisite(e)); break;
+	}
+	return out;
+}
+
+const NOUN: Partial<Record<string, string>> = {
+	spell: "Spell", feat: "Feat", item: "Gear", species: "Species", background: "Background", class: "Class", subclass: "Subclass", language: "Language", skill: "Skill", optionalfeature: "Option",
+	condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
+};
+export const noun = (kind: string): string => NOUN[kind] ?? "Rule";

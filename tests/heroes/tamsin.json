@@ -1,0 +1,62 @@
+{
+	"v": 1,
+	"id": "tamsin",
+	"created": "2026-01-02T12:00:00.000Z",
+	"updated": "2026-01-02T12:00:00.000Z",
+	"edition": "2024",
+	"name": "Tamsin Underbough",
+	"levels": [
+		{
+			"cls": "fighter|xphb"
+		}
+	],
+	"abilities": {
+		"method": "array",
+		"scores": {
+			"str": 8,
+			"dex": 15,
+			"con": 14,
+			"int": 10,
+			"wis": 12,
+			"cha": 13
+		}
+	},
+	"picks": {
+		"fighter|xphb:gear": [
+			"B"
+		],
+		"fighter|xphb:skill": [
+			"history",
+			"persuasion"
+		],
+		"bg:ability": [
+			"str",
+			"dex",
+			"dex"
+		],
+		"lang:start": [
+			"Common Sign Language",
+			"Halfling"
+		],
+		"fighter|xphb:L1:fighting style": [
+			"unarmed fighting|xphb"
+		],
+		"fighter|xphb:mastery": [
+			"sling|xphb",
+			"rapier|xphb",
+			"dagger|xphb"
+		],
+		"bg:gear": [
+			"B"
+		]
+	},
+	"gear": [],
+	"details": {},
+	"species": "halfling|xphb",
+	"background": "sailor|xphb",
+	"sealed": [
+		"level",
+		"shop",
+		"hero"
+	]
+}

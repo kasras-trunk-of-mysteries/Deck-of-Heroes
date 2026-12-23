@@ -1,0 +1,95 @@
+/* Deck of Heroes. One table, one metal (brass), one ink, one deep colour per class. */
+:root {
+	--ink: #2b1d11;
+	--ink-soft: #6a5136;
+	--ink-faint: #a08a68;
+	--paper: #ecddbe;
+	--paper-light: #f5ead2;
+	--paper-dark: #d8c49b;
+	--brass: #c8a154;
+	--brass-light: #f0d692;
+	--brass-dark: #7a5a22;
+	--chalk: #e8d9b8;
+	--chalk-soft: #b39f7b;
+	--deep: #6e1f1a;
+	--deep-dark: #3d0f0c;
+	--title: "Almendra", serif;
+	--text: "Alegreya", Georgia, serif;
+	--caps: "Alegreya SC", "Alegreya", serif;
+	--shadow: 0 18px 34px rgb(0 0 0 / .55), 0 4px 8px rgb(0 0 0 / .4);
+	--quick: .22s;
+	--ease: cubic-bezier(.2, .8, .3, 1);
+	font: 17px/1.42 var(--text);
+	color: var(--chalk);
+	-webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; overflow: hidden; background: #0d0805; }
+body { user-select: none; cursor: default; }
+h1, h2, h3, h4, p { margin: 0; font-weight: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: default; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 3px; border-radius: 3px; }
+
+/* The one main button on every screen: a brass plate */
+.plate {
+	font: 700 22px/1 var(--title);
+	color: #2c1c08;
+	padding: 15px 38px 14px;
+	border-radius: 5px;
+	background: linear-gradient(178deg, #f3dc9f 0%, #d2ac5d 38%, #a97f36 74%, #c39b4f 100%);
+	box-shadow: inset 0 1px 0 rgb(255 247 214 / .85), inset 0 -2px 2px rgb(74 49 12 / .5), 0 8px 16px rgb(0 0 0 / .5), 0 1px 0 #3d2b0e;
+	text-shadow: 0 1px 0 rgb(255 240 196 / .6);
+	transition: filter var(--quick), transform .12s;
+	white-space: nowrap;
+}
+.plate:hover:not(:disabled) { filter: brightness(1.08); }
+.plate:active:not(:disabled) { transform: translateY(1px); }
+.plate:disabled { filter: grayscale(.75) brightness(.55); text-shadow: none; }
+
+/* Everything else you can press is simply words */
+.words { color: var(--chalk-soft); font-style: italic; padding: 4px 6px; transition: color var(--quick); }
+.words:hover:not(:disabled) { color: var(--brass-light); }
+.words:disabled { opacity: .35; }
+.paper .words, .words.ink { color: var(--ink-soft); }
+.paper .words:hover:not(:disabled), .words.ink:hover:not(:disabled) { color: var(--deep); }
+
+.paper {
+	color: var(--ink);
+	background: url("/tex/paper.webp") center / 640px, var(--paper);
+	box-shadow: inset 0 0 60px rgb(120 84 34 / .32), inset 0 0 14px rgb(94 62 20 / .28);
+	user-select: text;
+}
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(120 88 44 / .5) transparent; }
+
+/* The book's own text */
+.entry { font-size: 17px; line-height: 1.46; }
+.entry p + p, .entry p + ul, .entry ul + p, .entry .table, .entry .inset, .entry ul { margin-top: .55em; }
+.entry h3 { font: 700 23px/1.15 var(--title); color: var(--deep); margin: 1.05em 0 .28em; }
+.entry h4 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: .9em 0 .2em; }
+.entry > :first-child, .entry > div:first-child > :first-child { margin-top: 0; }
+.entry .run { font-weight: 700; font-style: italic; }
+.entry ul { padding-left: 1.15em; margin-bottom: 0; }
+.entry li + li { margin-top: .3em; }
+.entry li::marker { color: var(--deep); }
+.entry ul.plain { list-style: none; padding-left: 0; }
+.entry .inset { border-left: 3px solid var(--brass); padding: .15em 0 .15em .9em; }
+.entry table { border-collapse: collapse; width: 100%; font-size: .94em; line-height: 1.3; }
+.entry caption { font: 700 17px/1.2 var(--title); text-align: left; color: var(--deep); padding-bottom: .3em; }
+.entry th { font: 500 .92em/1.2 var(--caps); text-align: left; vertical-align: bottom; border-bottom: 1.5px solid var(--ink-soft); padding: .15em .7em .25em 0; }
+.entry td { border-bottom: 1px solid rgb(106 81 54 / .25); padding: .28em .7em .28em 0; vertical-align: top; }
+.link { color: inherit; font: inherit; text-decoration: underline; text-decoration-color: rgb(122 90 34 / .55); text-underline-offset: 2px; text-decoration-thickness: 1px; user-select: text; }
+.link:hover { color: var(--deep); text-decoration-color: currentColor; }
+.mine { font-weight: 700; color: var(--deep); white-space: nowrap; }
+.mine::before { content: " ("; }
+.mine::after { content: ")"; }
+
+.still *, .still *::before, .still *::after { transition-duration: .001s !important; animation-duration: .001s !important; animation-iteration-count: 1 !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .001s !important; animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
+
+@media print {
+	html, body, #app { height: auto; overflow: visible; background: #fff; }
+	.noprint { display: none !important; }
+}

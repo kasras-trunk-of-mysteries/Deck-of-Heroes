@@ -1,0 +1,142 @@
+<script lang="ts">
+	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
+	import {coins, plain, signed, speciesName, type Feature} from "../../../engine/index.ts";
+	import {spellLine} from "../lib/facts.ts";
+	import {game} from "../lib/game.svelte.ts";
+	import {portrait} from "../lib/portrait.ts";
+	import Entries from "../text/Entries.svelte";
+	import Tap from "../text/Tap.svelte";
+	import Fight from "./Fight.svelte";
+	import Print from "./Print.svelte";
+	import Stats from "./Stats.svelte";
+	const s = $derived(game.sheet!), hero = $derived(game.hero!);
+	const who = $derived([s.species && speciesName(s.species), s.classes.map(c => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass.name})` : ""}`).join(", ")].filter(Boolean).join(" "));
+	type Page = "Combat" | "Features" | "Spells" | "Gear" | "Story";
+	const pages = $derived<Page[]>(["Combat", "Features", ...(s.spells.length ? ["Spells" as Page] : []), "Gear", "Story"]);
+	let page = $state<Page>("Combat");
+	const ORDER = ["Class", "Subclass", "Species", "Feats", "Other"];
+	const features = $derived(s.features.filter(f => !f.quiet).toSorted((a, b) => ORDER.indexOf(sort(a)) - ORDER.indexOf(sort(b))));
+	const top = $derived(features.filter(f => !f.parent));
+	const under = (f: Feature) => features.filter(x => x.parent === f.uid);
+	const orphans = $derived(features.filter(f => f.parent && !top.some(t => t.uid === f.parent)));
+	const from = $derived(ORDER.filter(g => [...top, ...orphans].some(f => sort(f) === g)));
+	const value = (n: Feature["numbers"][number]) => `${n.plus ? signed(n.num.value) : n.num.value}${n.unit ?? ""}`;
+	function sort (f: Feature): string {
+		if (f.parent) { const p = s.features.find(x => x.uid === f.parent); if (p) return sort(p); }
+		return f.kind === "classFeature" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "feat" ? "Feats" : "Other";
+	}
+	const rests = $derived(s.choices.filter(c => c.swap?.when === "rest" && c.picked.length));
+	const byLevel = $derived([...new Set(s.spells.map(p => p.ent.level as number))].sort((a, b) => a - b));
+	const how = {cantrip: "", always: "always prepared", prepared: "prepared", ritual: "ritual only"};
+	const lost = $derived(s.choices.flatMap(c => c.lost.map(l => ({title: c.title, id: c.id, why: l.why}))));
+</script>
+
+{#snippet feature(f: Feature)}
+	<details>
+		<summary><span>{f.name}</span>{#each f.numbers as n}<em>{n.label} {value(n)}</em>{/each}</summary>
+		<div class="entry">
+			{#if f.numbers.length}<p class="nums">{#each f.numbers as n, i}{i ? ", " : ""}{n.label} <Tap num={n.num} title="{f.name}: {n.label}" plus={n.plus} text={value(n)} />{n.note ? ` ${n.note}` : ""}{/each}</p>{/if}
+			<Entries entries={f.entries} depth={1} mine refs="skip" />
+		</div>
+	</details>
+	{#each under(f) as u (u.uid)}<div class="under">{@render feature(u)}</div>{/each}
+{/snippet}
+
+<div class="screen noprint">
+	<div class="top">
+		<button class="words" onclick={() => game.toTable()}>Back to the table</button>
+		<nav>{#each pages as p}<button class:on={p === page} aria-current={p === page ? "page" : undefined} onclick={() => (page = p)}>{p}</button>{/each}</nav>
+		<button class="words end" onclick={() => window.print()}>Print</button>
+	</div>
+	<div class="book">
+		<div class="leaf paper">
+			<div class="scroll in">
+				<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}</p>{#if s.background}<p>{s.background.name}</p>{/if}</div></header>
+				<Stats />
+			</div>
+		</div>
+		<div class="leaf paper right">
+			<div class="scroll in">
+				{#if page === "Combat"}
+					{#each lost as l}<p class="warn">{l.title}: {l.why} <button class="link" onclick={() => game.edit(l.id)}>Choose again</button></p>{/each}
+					{#each game.openChoices as c}<p class="warn">{c.title} is still open. <button class="link" onclick={() => game.edit(c.id)}>Choose</button></p>{/each}
+					{#each s.warnings as w}<p class="warn">{w.text}</p>{/each}
+					<Fight />
+				{:else if page === "Features"}
+					{#each from as g}<h2>{g}</h2>{#each [...top, ...orphans].filter(f => sort(f) === g) as f (f.uid + (f.parent ?? ""))}{@render feature(f)}{/each}{/each}
+					{#if rests.length}<h2>After a Long Rest</h2>{#each rests as c}<p class="line">You may change your {c.title}: {c.picked.map(p => c.options.find(o => o.id === p)?.label).join(", ")}. <button class="link" onclick={() => game.takeRest(c)}>Change</button></p>{/each}{/if}
+				{:else if page === "Spells"}
+					{#each s.casters as c (c.id)}
+						<h2>{c.name}</h2>
+						<p class="line">Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} Slots: {c.slots.map((n, i) => (n ? `${n} of level ${i + 1}` : "")).filter(Boolean).join(", ")}.{/if}</p>
+					{/each}
+					{#each byLevel as l}
+						<h2>{l ? `Level ${l}` : "Cantrips"}</h2>
+						{#each s.spells.filter(p => p.ent.level === l) as p (p.uid + p.from.label)}
+							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
+						{/each}
+					{/each}
+				{:else if page === "Gear"}
+					<h2>Pack</h2>
+					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class="link" onclick={() => game.read_("item", g.uid)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
+					<p class="line"><strong>Purse.</strong> {coins(s.coins)}</p>
+					<p class="line"><strong>Weight.</strong> {Math.round(s.weight * 100) / 100} lb. of <Tap num={s.carry} title="Carrying capacity" /> lb.</p>
+					<h2>Training</h2>
+					{#each [["Armor", s.armor], ["Weapons", s.weapons], ["Tools", s.tools], ["Languages", s.languages]] as const as [k, l]}{#if l.length}<p class="line"><strong>{k}.</strong> {l.map(x => x.name).join(", ")}</p>{/if}{/each}
+				{:else}
+					<h2>{hero.name || "Unnamed hero"}</h2>
+					{#each [["Alignment", hero.details.alignment], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong>{k}.</strong> {v}</p>{/if}{/each}
+					<label class="line"><strong>Notes</strong><textarea rows="8" value={hero.details.notes ?? ""} onchange={e => game.change(c => { c.details.notes = e.currentTarget.value; })}></textarea></label>
+				{/if}
+			</div>
+		</div>
+	</div>
+	<div class="foot">
+		<button class="words end" onclick={() => game.edit()}>Change a choice</button>
+		{#if s.level < 20}<button class="plate" disabled={!!game.openChoices.length} onclick={() => game.levelUp()}>Level up to {s.level + 1}</button>{:else}<span class="peak">The height of power</span>{/if}
+		<button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button>
+	</div>
+</div>
+<Print {who} {features} />
+
+<style>
+	.screen { height: 100%; display: flex; flex-direction: column; padding: 16px 36px 20px; }
+	.top, .foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+	.top > :first-child { justify-self: start; }
+	.top .end { justify-self: end; }
+	nav { display: flex; gap: 32px; }
+	nav button { font: 500 19px/1.2 var(--caps); color: var(--chalk-soft); padding: 4px 2px 6px; border-bottom: 2px solid transparent; }
+	nav button:hover, nav .on { color: var(--brass-light); }
+	nav .on { border-color: var(--brass); }
+	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.12fr; width: 100%; max-width: 1180px; margin: 14px auto 0; filter: drop-shadow(0 22px 28px rgb(0 0 0 / .6)); }
+	.leaf { min-height: 0; display: flex; padding: 22px 0 16px; border-radius: 5px 0 0 5px; box-shadow: inset -28px 0 32px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.right { border-radius: 0 5px 5px 0; box-shadow: inset 28px 0 32px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.in { flex: 1; min-height: 0; padding: 4px 32px 10px; }
+	header { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+	header img { width: 78px; height: 90px; object-fit: cover; object-position: 50% 20%; border-radius: 6px; box-shadow: 0 3px 8px rgb(60 36 10 / .6); }
+	header p { line-height: 1.25; }
+	h1 { font: 700 33px/1 var(--title); color: var(--deep); margin-bottom: 3px; overflow-wrap: anywhere; }
+	h2 { font: 700 23px/1.15 var(--title); color: var(--deep); margin: 16px 0 3px; }
+	h2:first-child { margin-top: 0; }
+	details { border-bottom: 1px solid rgb(122 90 34 / .28); }
+	summary { display: flex; align-items: baseline; gap: 12px; list-style: none; cursor: pointer; padding: 5px 0 6px; }
+	summary span { flex: 1; font-weight: 500; font-size: 18px; }
+	summary:hover span, details[open] summary span { color: var(--deep); }
+	em { font-size: 15px; color: var(--ink-soft); white-space: nowrap; }
+	details .entry { padding: 2px 0 12px 14px; font-size: 16px; }
+	.under { padding-left: 18px; }
+	.nums { font-weight: 700; margin-bottom: 6px; }
+	.spell { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 4px 0 5px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); align-items: baseline; }
+	.spell span { font-weight: 500; font-size: 18px; }
+	.spell:hover span { color: var(--deep); }
+	.spell small { grid-column: 1; }
+	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); }
+	.line { display: block; font-size: 16.5px; line-height: 1.38; margin-top: 6px; }
+	.pre { white-space: pre-line; }
+	textarea { width: 100%; margin-top: 4px; resize: none; background: rgb(255 248 230 / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 6px 8px; color: var(--ink); }
+	.warn { font-style: italic; color: var(--deep); margin-bottom: 8px; line-height: 1.3; }
+	.foot { padding: 16px 0 2px; }
+	.foot .end { justify-self: end; }
+	.foot > :last-child { justify-self: start; }
+	.peak { font: 700 22px/1 var(--title); color: var(--brass-light); padding: 14px; }
+</style>

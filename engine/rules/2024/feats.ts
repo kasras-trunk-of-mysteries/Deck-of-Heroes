@@ -42,7 +42,7 @@ export const FEATS_2024: Rule[] = [
 	feat("athlete", ["You gain a Climb Speed equal to your Speed."], {
 		gain: (b, o) => { b.speedAs.set("Climb", {times: 1, from: o.src}); },
 	}),
-	feat("boon of energy resistance", ["Whenever you finish a Long Rest, you can change your choices."], {}),
+	feat("boon of energy resistance", [], {swaps: {resist: {count: 2, when: "rest", quote: "Whenever you finish a Long Rest, you can change your choices."}}}),
 	feat("boon of fortitude", ["Your Hit Point maximum increases by 40."], {
 		finish: (b, o) => { b.hp.push({label: "Boon of Fortitude", value: 40, src: o.src}); },
 	}),
@@ -112,7 +112,10 @@ export const FEATS_2024: Rule[] = [
 	feat("lucky", ["You have a number of Luck Points equal to your Proficiency Bonus and can spend the points on the benefits below.", "You regain your expended Luck Points when you finish a Long Rest."], {
 		uses: b => [{name: "Luck Points", max: b.pbNum(), back: "Long Rest"}],
 	}),
-	feat("magic initiate", ["Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.", "You can take this feat more than once, but you must choose a different spell list each time."], {}),
+	feat("magic initiate", ["You can take this feat more than once, but you must choose a different spell list each time."], {
+		by: "Each spell list is offered as its own feat, which can be taken once",
+		swaps: {spells: {count: 1, when: "level", quote: "Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list."}},
+	}),
 	feat("medium armor master", ["While you're wearing Medium armor, you can add 3, rather than 2 to your AC if you have a Dexterity score of 16 or higher."], {
 		gain: (b, o) => { b.mediumDexCap = {value: 3, src: o.src}; },
 	}),

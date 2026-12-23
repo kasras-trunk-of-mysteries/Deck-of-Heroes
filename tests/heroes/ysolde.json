@@ -1,0 +1,126 @@
+{
+	"v": 1,
+	"id": "ysolde",
+	"created": "2026-06-02T12:00:00.000Z",
+	"updated": "2026-06-02T12:00:00.000Z",
+	"edition": "2024",
+	"name": "Ysolde of the Reeds",
+	"levels": [
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		},
+		{
+			"cls": "fighter|xphb"
+		}
+	],
+	"abilities": {
+		"method": "array",
+		"scores": {
+			"str": 15,
+			"dex": 13,
+			"con": 14,
+			"int": 12,
+			"wis": 10,
+			"cha": 8
+		}
+	},
+	"picks": {
+		"fighter|xphb:subclass": [
+			"eldritch knight|fighter|xphb|xphb"
+		],
+		"sp:lineage": [
+			"elf; high elf lineage|xphb"
+		],
+		"fighter|xphb:gear": [
+			"A"
+		],
+		"fighter|xphb:L4:ability score improvement": [
+			"war caster|xphb"
+		],
+		"fighter|xphb:skill": [
+			"intimidation",
+			"insight"
+		],
+		"sp:skill": [
+			"survival"
+		],
+		"bg:ability": [
+			"wis",
+			"wis",
+			"con"
+		],
+		"lang:start": [
+			"Halfling",
+			"Dwarvish"
+		],
+		"fighter|xphb:L1:fighting style": [
+			"dueling|xphb"
+		],
+		"fighter|xphb:L4:ability score improvement>war caster|xphb:ability": [
+			"int"
+		],
+		"fighter|xphb:L6:ability score improvement": [
+			"great weapon fighting|xphb"
+		],
+		"fighter|xphb:mastery": [
+			"battleaxe|xphb",
+			"scimitar|xphb",
+			"handaxe|xphb",
+			"club|xphb"
+		],
+		"bg:feat:spellAbility": [
+			"wis"
+		],
+		"sp:spellAbility": [
+			"wis"
+		],
+		"bg:feat:spell": [
+			"prestidigitation|xphb",
+			"toll the dead|xphb"
+		],
+		"bg:feat:spell2": [
+			"witch bolt|xphb"
+		],
+		"sp:spell": [
+			"mage hand|xphb"
+		],
+		"fighter|xphb:eldritch knight|fighter|xphb|xphb:cantrips": [
+			"chill touch|xphb",
+			"blade ward|xphb"
+		],
+		"fighter|xphb:eldritch knight|fighter|xphb|xphb:spells": [
+			"burning hands|xphb",
+			"color spray|xphb",
+			"magic missile|xphb",
+			"ice knife|xphb"
+		],
+		"bg:gear": [
+			"B"
+		]
+	},
+	"gear": [],
+	"details": {
+		"alignment": "Neutral Good",
+		"story": "Left the library at Candlewick with one stolen book and no plan to return it.",
+		"trinket": "A glass orb filled with moving smoke"
+	},
+	"species": "elf|xphb",
+	"background": "sage|xphb",
+	"sealed": [
+		"level",
+		"shop",
+		"hero"
+	]
+}

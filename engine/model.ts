@@ -30,7 +30,7 @@ export interface Character {
 	dropped?: string[];
 	coins?: number;
 	worn?: {armor?: string; shield?: boolean};
-	details: {alignment?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string};
+	details: {alignment?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
 	/** Table rules switched on for this character. */
 	table?: {mixed?: boolean; books?: string[]};
 	/** Which steps she has confirmed, for the wax seals. */
@@ -57,6 +57,8 @@ export interface Option {
 	id: string;
 	label: string;
 	note?: string;
+	/** What a gear package holds, item by item. */
+	lines?: string[];
 	kind?: Kind;
 	uid?: string;
 	/** Why it can't be taken. Shown on a face-down card. */
@@ -89,7 +91,7 @@ export interface Choice {
 	from: Src;
 }
 
-export interface FeatureNumber { label: string; num: Num; plus?: boolean; note?: string }
+export interface FeatureNumber { label: string; num: Num; plus?: boolean; note?: string; /** Printed right after the number, such as "d4" in 2d4. */ unit?: string }
 export interface Feature {
 	uid: string;
 	kind: Kind;
