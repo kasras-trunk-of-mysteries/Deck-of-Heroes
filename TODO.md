@@ -2,7 +2,7 @@
 
 ## Where the work stands (checkpoint, 2026-12-24)
 
-Checks at this checkpoint: 0 type errors; Tests 43 passed (43); audit: Node.js v26.15.1.
+Checks at this checkpoint: 0 type errors; Tests 162 passed (162); audit: 0 sentences open, 0 problems.
 
 In the middle of: companions, gifts and boons (last part of the rules).
 

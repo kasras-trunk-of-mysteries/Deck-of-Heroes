@@ -80,7 +80,6 @@ export const SUBCLASSES: Rule[] = [
 	sub("sorcerer|phb", "lunar|dsotdq", 14, "lunar empowerment", ["You have advantage on Dexterity (Stealth) checks.", "You have resistance to necrotic and radiant damage."], {
 		gain: (b, o) => { b.note("skill:stealth", "Advantage in the New Moon phase", o.src); for (const t of ["Necrotic", "Radiant"]) b.addResist(t, o.src, "in the Crescent Moon phase"); },
 	}),
-	sub("sorcerer|phb", "storm|xge", 18, "wind soul", ["You also gain a magical flying speed of 60 feet."], {gain: (b, o) => b.moveFixed("Fly", 60, o.src)}),
 	sub("rogue|phb", "scout|xge", 9, "superior mobility", ["If you have a climbing or swimming speed, this increase applies to that speed as well."], {
 		gain: (b, o) => b.onFinish(() => { for (const k of ["Climb", "Swim"]) { const n = b.speedFixed.get(k); if (n) b.speedFixed.set(k, sum([...n.parts, {label: o.src.label, value: 10, src: o.src}])); } }),
 	}),
@@ -315,7 +314,7 @@ export const SUBCLASSES: Rule[] = [
 		gain: chosenResist(["Acid", "Cold", "Fire", "Lightning", "Poison"]), finish: (b, o) => b.show(o, plus("Added to the damage", b.modPart("cha"))),
 	}),
 	sub("sorcerer|phb", "draconic|phb", 6, "elemental affinity", ["you can add your Charisma modifier to one damage roll of that spell."], {finish: (b, o) => b.show(o, plus("Added to the damage", b.modPart("cha")))}),
-	sub("sorcerer|phb", "storm|xge", 18, "wind soul", ["you gain immunity to lightning and thunder damage."], {gain: (b, o) => { b.addDefense("immune", "Lightning", o.src); b.addDefense("immune", "Thunder", o.src); }}),
+	sub("sorcerer|phb", "storm|xge", 18, "wind soul", ["you gain immunity to lightning and thunder damage.", "You also gain a magical flying speed of 60 feet."], {gain: (b, o) => { b.moveFixed("Fly", 60, o.src); b.addDefense("immune", "Lightning", o.src); b.addDefense("immune", "Thunder", o.src); }}),
 	...([["sorcerer|phb", "storm|xge", 6, "heart of the storm", "equal to half your sorcerer level."], ["sorcerer|phb", "pyromancer (psk)|psk", 1, "heart of fire", "equal to half your sorcerer level (minimum of 1)."]] as const).map(([c, s, l, n, q]) => sub(c, s, l, n, [q], {finish: (b, o) => b.show(o, {label: "Damage", num: num(Math.max(1, Math.floor(level(b, o) / 2)), "Half your Sorcerer level")})})),
 	sub("sorcerer|xphb", "shadow|rhw", 3, "power of shadow", ["You have Darkvision with a range of 120 feet and Blindsight with a range of 10 feet.", "your Hit Points instead change to a number equal to your Charisma modifier plus your Sorcerer level."], {gain: (b, o) => { b.addSense("Darkvision", 120, o.src); b.addSense("Blindsight", 10, o.src); }, finish: (b, o) => b.show(o, {label: "Hit Points", num: sum([b.modPart("cha"), levelPart(b, o)])})}),
 
