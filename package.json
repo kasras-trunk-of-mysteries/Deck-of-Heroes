@@ -1,0 +1,25 @@
+{
+	"name": "deck-of-heroes",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "D&D 5e character builder: one Windows exe, card-table interface, audited rules.",
+	"scripts": {
+		"dev": "vite --config ui/vite.config.ts",
+		"build:ui": "vite build --config ui/vite.config.ts",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"test": "vitest run",
+		"audit": "node tools/audit.ts",
+		"build": "node tools/build.ts"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.66.1",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
+		"@types/node": "^26.0.0",
+		"svelte": "5.63.0",
+		"svelte-check": "4.8.2",
+		"typescript": "7.1.2",
+		"vite": "8.4.5",
+		"vitest": "5.1.2"
+	}
+}

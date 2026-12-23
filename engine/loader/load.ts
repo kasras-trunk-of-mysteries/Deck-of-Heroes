@@ -1,0 +1,217 @@
+// Reads the downloaded rules data and returns one resolved, indexed database.
+// Nothing is dropped here: excluded books are only marked, so the app can list them.
+import {clone, getVersions, identity, mapStrings, resolveCopies, type Ent} from "./copy.ts";
+import {createVariants, selfInherit} from "./items.ts";
+import {mergeSubraces} from "./species.ts";
+
+export type {Ent} from "./copy.ts";
+export type ReadJson = (path: string) => Promise<any>;
+
+export const DATA_VERSION = "2.42.0";
+
+export type Shelf = "core" | "crossover" | "nonstandard" | "playtest";
+
+export interface Book { source: string; name: string; published: string; group: string; shelf: Shelf }
+
+// Books that 5etools marks as non-standard, limited to those with character options
+const NONSTANDARD = new Set(["OGA", "LLK", "LR", "TTP", "AWM", "AitFR-AVT", "PL"]);
+const CROSSOVER = new Set(["WoW"]);
+// Sources that hold entries but have no line in books.json
+const EXTRA_BOOKS: Record<string, [string, string]> = {
+	EEPC: ["Elemental Evil Player's Companion", "2015-03-10"],
+	UATheMysticClass: ["Unearthed Arcana: The Mystic Class", "2017-03-13"],
+};
+export const shelfOf = (source: string): Shelf =>
+	/^X?UA/.test(source) ? "playtest"
+		: CROSSOVER.has(source) ? "crossover"
+			: source.startsWith("PS") || NONSTANDARD.has(source) ? "nonstandard"
+				: "core";
+
+export type Kind =
+	| "class" | "subclass" | "classFeature" | "subclassFeature" | "species" | "background" | "feat" | "optionalfeature"
+	| "spell" | "item" | "itemType" | "itemProperty" | "itemMastery" | "language" | "deity" | "charoption" | "reward"
+	| "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule";
+
+export class Db {
+	books = new Map<string, Book>();
+	fluff = new Map<string, Ent>();
+	itemEntries = new Map<string, Ent>();
+	itemTypeExtras: Ent[] = [];
+	private lists = new Map<Kind, Ent[]>();
+	private index = new Map<string, Ent>();
+
+	/** Registers entries and stamps each one with its kind and identity. The first of two equal identities wins. */
+	add (kind: Kind, ents: Ent[], idKind: string = kind): void {
+		const list = this.lists.get(kind) || [];
+		for (const e of ents) {
+			e._kind = kind;
+			e._uid = identity(idKind, e);
+			list.push(e);
+			const key = `${kind}:${e._uid}`;
+			if (!this.index.has(key)) this.index.set(key, e);
+		}
+		this.lists.set(kind, list);
+	}
+	all (kind: Kind): Ent[] { return this.lists.get(kind) || []; }
+	kinds (): Kind[] { return [...this.lists.keys()]; }
+	/** Looks up by full identity, e.g. `get("feat", "alert|xphb")`. */
+	get (kind: Kind, uid: string): Ent | undefined { return this.index.get(`${kind}:${uid.toLowerCase()}`); }
+	need (kind: Kind, uid: string): Ent {
+		const e = this.get(kind, uid);
+		if (!e) throw new Error(`${kind} "${uid}" is not in the rules data`);
+		return e;
+	}
+	bookName (source: string): string { return this.books.get(source)?.name ?? source; }
+}
+
+const PHB = "phb";
+const parts = (uid: string) => uid.toLowerCase().split("|").map(s => s.trim());
+
+/** `Name|Class|ClassSource|Level|Source` with 5etools' defaults filled in. */
+export function classFeatureUid (uid: string): string {
+	const [name, cls, clsSrc, level, src] = parts(uid);
+	const cs = clsSrc || PHB;
+	return [name, cls, cs, level, src || cs].join("|");
+}
+export function subclassFeatureUid (uid: string): string {
+	const [name, cls, clsSrc, sc, scSrc, level, src] = parts(uid);
+	const ss = scSrc || PHB;
+	return [name, cls, clsSrc || PHB, sc, ss, level, src || ss].join("|");
+}
+/** `Name|Source`, with the default source for references that leave it out. */
+export function simpleUid (uid: string, fallback = PHB): string {
+	const [name, src] = parts(uid);
+	return `${name}|${src || fallback}`;
+}
+
+/** Lists damage types as the 2024 books print them: "Bludgeoning, Piercing, and Slashing". */
+function damageList (val: any): string {
+	const names = [val].flat().map((v: any) => (typeof v === "string" ? v[0].toUpperCase() + v.slice(1) : ""));
+	if (names.length < 3) return names.join(" and ");
+	return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+}
+
+/** Some items share one text, e.g. "{#itemEntry Ring of Resistance|DMG}", with blanks for the item's own details. */
+function fillSharedText (db: Db, item: Ent): void {
+	if (!item.entries?.some((e: any) => typeof e === "string" && e.startsWith("{#itemEntry "))) return;
+	item.entries = item.entries.flatMap((e: any) => {
+		const m = typeof e === "string" ? /^\{#itemEntry ([^}]+)\}$/.exec(e) : null;
+		if (!m) return [e];
+		const shared = db.itemEntries.get(simpleUid(m[1], "dmg"));
+		if (!shared) throw new Error(`${item.name}: shared text "${m[1]}" not found`);
+		return mapStrings(clone(shared.entriesTemplate), s => s.replace(/\{\{([^}]+)\}\}/g, (_, expr: string) => {
+			const words = expr.trim().split(/\s+/);
+			const val = words.at(-1)!.split(".").slice(1).reduce((a: any, k) => a?.[k], item);
+			if (val == null) throw new Error(`${item.name}: shared text needs "${expr}"`);
+			return words.length > 1 ? damageList(val) : String(val);
+		}));
+	});
+}
+
+export interface LoadOptions { onProgress?: (done: number, total: number) => void }
+
+export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promise<Db> {
+	const [classIndex, spellIndex, classFluffIndex] = await Promise.all([read("class/index.json"), read("spells/index.json"), read("class/fluff-index.json")]);
+	const classFiles = Object.values<string>(classIndex).map(f => `class/${f}`);
+	const spellFiles = Object.values<string>(spellIndex).map(f => `spells/${f}`);
+	const classFluffFiles = Object.values<string>(classFluffIndex).map(f => `class/${f}`);
+	const single = [
+		"books.json", "adventures.json", "races.json", "backgrounds.json", "feats.json", "optionalfeatures.json",
+		"items.json", "items-base.json", "magicvariants.json", "languages.json", "deities.json", "charcreationoptions.json",
+		"rewards.json", "skills.json", "senses.json", "conditionsdiseases.json", "actions.json", "variantrules.json",
+		"fluff-races.json", "fluff-backgrounds.json", "generated/gendata-spell-source-lookup.json",
+	];
+	const wanted = [...single, ...classFiles, ...spellFiles, ...classFluffFiles];
+	let done = 0;
+	const raw = new Map<string, any>();
+	await Promise.all(wanted.map(async f => {
+		raw.set(f, await read(f));
+		opts.onProgress?.(++done, wanted.length);
+	}));
+	const file = (f: string) => raw.get(f);
+	const gather = (files: string[], prop: string): Ent[] => files.flatMap(f => file(f)[prop] || []);
+
+	const db = new Db();
+	for (const b of [...file("books.json").book, ...file("adventures.json").adventure]) {
+		if (!db.books.has(b.source)) db.books.set(b.source, {source: b.source, name: b.name, published: b.published, group: b.group, shelf: shelfOf(b.source)});
+	}
+	for (const [source, [name, published]] of Object.entries(EXTRA_BOOKS)) {
+		if (!db.books.has(source)) db.books.set(source, {source, name, published, group: "other", shelf: shelfOf(source)});
+	}
+
+	// Classes
+	for (const kind of ["class", "subclass", "classFeature", "subclassFeature"] as const) {
+		const list = gather(classFiles, kind);
+		resolveCopies(kind, list);
+		db.add(kind, list);
+	}
+
+	// Species: merge subraces, then expand lineages and other versions
+	const races = file("races.json");
+	resolveCopies("race", races.race);
+	resolveCopies("subrace", races.subrace);
+	const species = mergeSubraces(races.race, races.subrace);
+	db.add("species", species.flatMap(r => [r, ...getVersions("race", r)]), "race");
+
+	const flat: [Kind, string, string][] = [
+		["background", "backgrounds.json", "background"],
+		["feat", "feats.json", "feat"],
+		["optionalfeature", "optionalfeatures.json", "optionalfeature"],
+		["language", "languages.json", "language"],
+		["deity", "deities.json", "deity"],
+		["charoption", "charcreationoptions.json", "charoption"],
+		["reward", "rewards.json", "reward"],
+		["skill", "skills.json", "skill"],
+		["sense", "senses.json", "sense"],
+		["condition", "conditionsdiseases.json", "condition"],
+		["disease", "conditionsdiseases.json", "disease"],
+		["status", "conditionsdiseases.json", "status"],
+		["action", "actions.json", "action"],
+		["variantrule", "variantrules.json", "variantrule"],
+	];
+	for (const [kind, f, prop] of flat) {
+		const list: Ent[] = file(f)[prop] || [];
+		resolveCopies(kind, list);
+		db.add(kind, list.flatMap(e => [e, ...getVersions(kind, e)]));
+	}
+
+	// Spells carry the classes, subclasses, feats and so on that list them
+	const spells = gather(spellFiles, "spell");
+	resolveCopies("spell", spells);
+	const lookup = file("generated/gendata-spell-source-lookup.json");
+	for (const s of spells) s._lists = lookup[s.source.toLowerCase()]?.[s.name.toLowerCase()] || {};
+	db.add("spell", spells);
+
+	// Items
+	const base = file("items-base.json");
+	const itemFile = file("items.json");
+	const variants: Ent[] = file("magicvariants.json").magicvariant;
+	for (const kind of ["itemType", "itemProperty"] as const) {
+		resolveCopies(kind, base[kind]);
+		db.add(kind, base[kind]);
+	}
+	db.add("itemMastery", base.itemMastery);
+	for (const e of base.itemEntry || []) db.itemEntries.set(`${e.name}|${e.source}`.toLowerCase(), e);
+	db.itemTypeExtras = base.itemTypeAdditionalEntries || [];
+	const pool = [...itemFile.item, ...itemFile.itemGroup, ...base.baseitem];
+	for (const list of [base.baseitem, itemFile.item, itemFile.itemGroup]) resolveCopies("item", list, pool);
+	for (const b of base.baseitem) b._isBase = true;
+	for (const g of itemFile.itemGroup) g._isGroup = true;
+	resolveCopies("magicvariant", variants);
+	const plain = variants.map(v => clone(v));
+	for (const v of variants) { selfInherit(v); v._isVariant = true; }
+	for (const v of plain) v.source ??= v.inherits.source;
+	db.add("item", [...itemFile.item, ...base.baseitem, ...itemFile.itemGroup, ...createVariants(base.baseitem, plain), ...variants]);
+
+	for (const i of db.all("item")) fillSharedText(db, i);
+
+	// Introductory lines for the cards
+	const addFluff = (kind: string, list: Ent[], idKind: string) => {
+		for (const f of list) db.fluff.set(`${kind}:${identity(idKind, f)}`, f);
+	};
+	addFluff("class", gather(classFluffFiles, "classFluff"), "class");
+	addFluff("subclass", gather(classFluffFiles, "subclassFluff"), "subclass");
+	addFluff("species", file("fluff-races.json").raceFluff, "race");
+	addFluff("background", file("fluff-backgrounds.json").backgroundFluff, "background");
+	return db;
+}

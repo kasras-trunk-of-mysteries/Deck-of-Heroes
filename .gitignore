@@ -1,3 +1,13 @@
+# Rules data is downloaded, never committed
 5etools-src/
+/rules-dev/
+
+node_modules/
+/dist/
+/build/
+bin/
+obj/
+/test-results/
+/playwright-report/
 *.log
 .DS_Store
