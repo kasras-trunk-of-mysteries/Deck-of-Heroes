@@ -6,6 +6,7 @@ import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Part} from ".
 import {said, type Said} from "../text.ts";
 import {SKILLS, type Build, type Owner} from "./build.ts";
 import {askFeat, askImprovement, recommendedIn} from "./classes.ts";
+import {hooksOf} from "./derive.ts";
 
 type When = "gain" | "finish";
 interface Reader {
@@ -104,7 +105,7 @@ export const READERS: Reader[] = [
 
 	// ---- more ways to say proficiency
 	{
-		re: /^You (?:also )?(?:gain|have|are)(?: proficiency| proficient)(?: in| with) (?:your choice of )?(one|two|three)(?: of your choice)? of the following skills?(?: of your choice)?: ([\w ,]+)\.$/, fields: ["skillProficiencies"],
+		re: /^You (?:also |therefore )?(?:gain|have|are|become)(?: proficiency| proficient)(?: in| with) (?:your choice of )?(one|two|three)(?: of your choice)? of (?:the following|these) skills?(?: of your choice)?: ([\w ,]+)\.$/, fields: ["skillProficiencies"],
 		read: m => { const s = skillsIn(m[2]); return s && ((b, o) => b.askProf(`${o.id}:skill`, "skill", s, count(m[1]), o)); },
 	},
 	{
@@ -120,6 +121,28 @@ export const READERS: Reader[] = [
 		read: m => (b, o) => b.askLanguage(`${o.id}:language`, ["standard", "rare", "exotic"], count(m[1]), o),
 	},
 	{re: /^You know Druidic, the secret language of druids\.$/i, read: () => (b, o) => b.addLanguage("Druidic", o.src)},
+
+	// ---- natural weapons
+	{
+		re: /^(?:When|If) you hit with (?:them|it|your \w+), (?:the strike deals|the target takes|you (?:can )?deal) (?:(\w+) damage equal to )?(1d\d+) \+ your Strength modifier(?: (\w+) damage)?(?:, instead of .+| instead of .+|, and .+)?\.$/i, always: true,
+		read: m => { const t = cap((m[1] ?? m[3] ?? "").toLowerCase()); return DAMAGE_TYPES.includes(t.toLowerCase()) ? (b, o) => hooksOf.get(b)!.unarmed.push({dice: m[2], src: o.src, type: t, when: `with your ${o.src.label.toLowerCase()}`}) : null; },
+	},
+	{
+		re: /^You are proficient with your unarmed strikes, which deal (1d\d+) (\w+) damage on a hit\.$/i,
+		read: m => (b, o) => hooksOf.get(b)!.unarmed.push({dice: m[1], src: o.src, type: cap(m[2])}),
+	},
+	{re: /^Your Unarmed Strikes deal (\w+) damage instead of Bludgeoning damage\.$/, read: m => (b, o) => b.note("attack", `Unarmed Strikes deal ${m[1]} damage`, o.src)},
+	{re: /^Your (?:walking )?speed is(?:n't| not) reduced by wearing heavy armor\.$/i, read: () => (b, o) => b.flag("heavy armor never slows", o.src)},
+	{
+		// "This damage increases by 1d10 when you reach 5th level (2d10), 11th level (3d10), and 17th level (4d10)."
+		re: /^.*\b(?:damage|dice|die|points?|healing)\b.*\bincreas(?:e|es|ing)\b.*\b(?:levels? \d+|\d+\w\w level)\b.*\.$/i, when: "finish", always: true,
+		read: (_m, _b, s) => {
+			const by = [...s.full.matchAll(/(\d+)(?:st|nd|rd|th)? ?(?:level )?\((\d+d\d+)\)/g)].map(x => [Number(x[1]), x[2]] as const);
+			for (const x of s.full.matchAll(/(?:to )?(\d+d\d+) at (\d+)\w\w level/g)) by.push([Number(x[2]), x[1]] as const);
+			if (by.length < 2) return null;
+			return (b, o) => { const l = o.cls ? b.clsLevel(o) : b.level; const now = by.filter(x => x[0] <= l).sort((x, y) => x[0] - y[0]).at(-1); if (now) b.show(o, {label: "Now", num: num(Number(now[1].split("d")[0]), `Level ${now[0]}`), unit: `d${now[1].split("d")[1]}`}); };
+		},
+	},
 
 	// ---- body
 	{re: /^You count as one size larger when determining (?:your|the weight you can).+\.$/, read: () => b => { b.carrySize = Math.max(b.carrySize, 1); }},
@@ -160,7 +183,7 @@ export const READERS: Reader[] = [
 
 	// ---- proficiency
 	{
-		re: /^You (?:also )?(?:gain|have) proficiency in (?:the )?([\w ,]+?) skills?(?: if you don't already have it)?\.$/, fields: ["skillProficiencies"],
+		re: /^You (?:also )?(?:gain|have|are) (?:proficiency|proficient) in (?:the )?([\w ,]+?) skills?(?: if you don't already have it)?\.$/, fields: ["skillProficiencies"],
 		read: m => { const s = skillsIn(m[1]); if (!s) return null; return / or /.test(m[1]) ? (b, o) => b.askProf(`${o.id}:skill`, "skill", s, 1, o) : (b, o) => { for (const x of s) b.trainSkill(x, o.src); }; },
 	},
 	{
@@ -191,8 +214,8 @@ export const READERS: Reader[] = [
 
 	// ---- defenses
 	{
-		re: /^You (?:also )?(?:have|gain) resistance (?:to|against) ([\w, ]+? damage)\.$/i, fields: ["resist"],
-		read: m => { const t = damageIn(m[1]); return t && ((b, o) => { for (const x of t) b.addResist(cap(x), o.src); }); },
+		re: /^You (?:also )?(?:have|gain) resistance (?:to|against) ([\w, ]+? damage)( from (?:nonmagical attacks|falling))?\.$/i, fields: ["resist"],
+		read: m => { const t = damageIn(m[1]); return t && ((b, o) => { for (const x of t) b.addResist(cap(x), o.src, m[2]?.trim()); }); },
 	},
 	{
 		re: /^You (?:also )?(?:have|gain|are) (?:immunity|immune) to ([\w, ]+? damage)(?: and(?: to)? (?:the |being )?([\w]+)(?: condition)?)?\.$/i, fields: ["immune"],
@@ -298,7 +321,7 @@ export const READERS: Reader[] = [
 		read: m => (b, o) => { b.addArmorFormula(o, Number(m[1]), []); b.flag("no armor", o.src); },
 	},
 	{re: /^Your speed increases by (\d+) feet while you (?:are not|aren't) wearing armor or wielding a shield\.$/i, read: m => (b, o) => b.moreSpeed(Number(m[1]), o.src, "none")},
-	{re: /^You gain proficiency in the ([\w ]+) or ([\w ]+) skill \(your choice\)\.$/, fields: ["skillProficiencies"], read: m => { const s = skillsIn(`${m[1]}, ${m[2]}`); return s && ((b, o) => b.askProf(`${o.id}:skill`, "skill", s, 1, o)); }},
+	{re: /^You (?:also )?gain proficiency in the ([\w ]+) or ([\w ]+) skill \(your choice\)\.$/, fields: ["skillProficiencies"], read: m => { const s = skillsIn(`${m[1]}, ${m[2]}`); return s && ((b, o) => b.askProf(`${o.id}:skill`, "skill", s, 1, o)); }},
 	{re: /^You gain proficiency in the ([\w ]+), ([\w ]+), or ([\w ]+) skill \(your choice\)\.$/, fields: ["skillProficiencies"], read: m => { const s = skillsIn([m[1], m[2], m[3]].join(", ")); return s && ((b, o) => b.askProf(`${o.id}:skill`, "skill", s, 1, o)); }},
 	{re: /^You gain proficiency with (one|two|three) skills of your choice\.$/, fields: ["skillProficiencies"], read: m => (b, o) => b.askProf(`${o.id}:skill`, "skill", Object.keys(SKILLS), count(m[1]), o)},
 	{

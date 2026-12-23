@@ -44,6 +44,17 @@ const TESTS: ((e: Ent, s: string) => boolean)[] = [
 	// Lineages: the versions of a species are offered as one choice
 	(e, s) => /^Choose (?:a lineage from|the kind of dragon from|a legacy from|one of the following (?:options|benefits))|^Your choice affects your Breath Weapon and Damage Resistance|^When you reach character levels 3 and 5, you learn a higher-level spell/.test(s) && !!e._versions,
 
+	// Spells the field asks for or hands out, however the sentence puts it. "If you already know it" is a rule of its own.
+	(e, s) => !!e.additionalSpells && !/already know|instead|replace/i.test(s) && /\b(?:learn|know|choose|have|acquire)\b.*\b(?:cantrips?|spells?)\b/i.test(s) && (/"choose"/.test(JSON.stringify(e.additionalSpells)) || spellNames(e).some(n => s.toLowerCase().includes(n))),
+	(e, s) => !!e.additionalSpells && /\bcast\b/i.test(s) && spellNames(e).some(n => s.toLowerCase().includes(n)),
+	(e, s) => !!e.savingThrowProficiencies && /^(?:Choose one ability(?: score)?|Increase the chosen|You gain proficiency in saving throws using the chosen ability)/.test(s),
+	(e, s) => !!e.weaponProficiencies && /\bweapons? of your choice\b|\bproficien\w+ with (?:the |all )?[\w ,]*(?:sword|spear|bow|axe|hammer|javelin|trident|net|firearms)/i.test(s),
+	(e, s) => !!e.languageProficiencies && /\b(?:speak, read, and write|language)\b/i.test(s),
+	(e, s) => !!(e.skillProficiencies || e.toolProficiencies || e.skillToolLanguageProficiencies) && /\bproficien\w+\b/i.test(s) && !/bonus|instead|already|weapon|armor|expertise|double/i.test(s),
+	(e, s) => !!(e.resist || e.immune || e.conditionImmune) && /^(?:[\w' ,]+, )?you (?:have|are|gain) (?:resistan|immun)\w+/i.test(s) && !/ and you |, and (?!\w+ damage)/.test(s) && [...(e.resist ?? []), ...(e.immune ?? []), ...(e.conditionImmune ?? [])].some((t: any) => typeof t !== "string" || s.toLowerCase().includes(t)),
+	(e, s) => !!e.feats && /\bfeat of your choice\b/i.test(s),
+	(e, s) => typeof e.speed === "object" && /\b(?:climb|swim|fly)\w* speed\b/i.test(s) && !/bonus action|for \d/i.test(s),
+
 	// Ability scores
 	(e, s) => /^Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1\.$|^This feat can't increase an ability score above 20\.$/.test(s) && e.ability?.length === 2,
 	(e, s) => /^You can take this feat more than once\.$/.test(s) && !!e.repeatable,

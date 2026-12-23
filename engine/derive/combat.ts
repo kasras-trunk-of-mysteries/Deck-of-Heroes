@@ -57,7 +57,7 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 		b.speed.push({label: `${armor.name} needs Strength ${need}`, value: -10, src: srcOf(armor.ent!)});
 		warnings.push({text: `${armor.name} needs Strength ${need}, so your Speed is 10 feet lower while you wear it.`, from: srcOf(armor.ent!)});
 	}
-	if (armor?.ent?.stealth) b.note("skill:stealth", `Disadvantage while wearing ${armor.name}`, srcOf(armor.ent));
+	if (armor?.ent?.stealth && !(b.flags.has("quiet medium armor") && armorKind(armor.ent) === "medium")) b.note("skill:stealth", `Disadvantage while wearing ${armor.name}`, srcOf(armor.ent));
 	const sometimes = b.acSometimes.map(x => ({label: x.label, num: sum([...totals[0].num.parts, x.part()])}));
 	return {ac: totals[0].num, other: [...sometimes, ...totals.slice(1)], worn: {armor, shield}};
 }

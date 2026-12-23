@@ -13,13 +13,23 @@ import type {Db} from "../loader/load.ts";
 /** Wordings that only matter while playing: something happens, the player decides in the moment, or it wears off. */
 const MOMENT = [
 	/^(?:When|Whenever|If|Once|Once per turn|Once on each|On (?:a|your|each|subsequent)|Immediately|At the (?:start|end)|During|Each time|After|Before|Until|Otherwise|Alternatively|As an? (?:Bonus Action|bonus action|Reaction|reaction|action|Magic action|Utilize action|Study action))\b/,
-	/^(?:In addition|Additionally|Moreover|Finally|Also), (?:when|whenever|if|as an?|once|while|on|at the)\b/,
+	/^(?:In addition|Additionally|Moreover|Finally|Also|At \d+\w\w level|From \d+\w\w level|Starting at \d+\w\w level|Beginning at \d+\w\w level),? (?:when|whenever|if|as an?|once|while|on|at the|anyone|immediately|the first time)\b/,
+	/\b(?:rolls? (?:a|the|that|half|1?d\d)|the number (?:you )?roll\w*|the roll's total|equal to the (?:total|roll|number|damage)|on a failed save|the triggering|this damage|the damage dealt|spend(?:ing)? \d|you (?:can|may) expend|you cast|you deal|dealt by|your next turn|end of the turn|this turn|per turn|before the)\b/i,
+	/^You (?:then|must|also regain|regain|deal|take|lose|shed|make this|make a|manifest|project|conjure|roll|touch|appear|sense|immediately|temporarily|perform|summon)\b/,
 	/^While (?!you (?:aren't|are not|are|'re)? ?(?:wearing|wielding|unarmored|not wearing)|wearing|not wearing|unarmored)/,
 	/^(?:The|A|An|Any|Each|Every|That|This|These|Those|Its?|They|Your) (?:target|creature|creatures|spirit|beast|area|effect|illusion|damage|attack|spell|die|ally|allies|enemy|object|attacker|weapon|light|sphere|wall|saving throw|save|affected|chosen|summoned|marked|hit|roll|charmed|frightened|image|duplicate|corpse|undead|zombie|companion|steed|hand|cloud|aura|bonus|magic|transformation|healing)\b/,
 	/^You can (?:use|take|choose|expend|spend|cause|make|move|end|teleport|force|see|target|also use|also expend|have|do|repeat|dismiss|command|affect|only|create|hurl|touch|summon|communicate|try|attempt|then|so|invoke|activate|conjure|magically|immediately|instead|gain)\b/,
 	/\b(?:Bonus Action|bonus action|Reaction|Magic action|as an action|as a reaction|your reaction|saving throw or|must (?:succeed|make)|[Tt]emporary [Hh]it [Pp]oints)\b/,
 	/\buntil (?:the (?:start|end) of|your next|you (?:finish|are|roll|use|end|dismiss|die|drop|lose|stop|cast)|it|the (?:spell|effect|creature|target|next|duration))/,
 	/\bfor (?:1|10|one|ten|up to|the next|the duration) ?(?:minutes?|hours?|rounds?|days?)?\b/,
+];
+/** Always true, but with no number, choice or proficiency behind it. The sentence itself is the rule, and it stands on the card in full. */
+const NO_NUMBER = [
+	/\b(?:doesn't|don't|no longer|isn't|aren't) (?:impose|provoke|costs?|require|need|slow|gain Exhaustion|suffer|reduced)\b/i, /\bignores? (?:\w+ )?(?:Resistance|half cover|difficult|the Loading|all class|the verbal|cover|the bonus)\b/i, /\bcosts? you (?:no extra|only)\b/i, /\bprovoke an? opportunity attack/i,
+	/\b(?:telepath\w*|mimic|don't need to share a language|hold your breath|breathe (?:underwater|air|normally)|aged? magically|ages? only|visibly aging|can't put you to sleep|need food|sleep)\b/i,
+	/\b(?:count as magical|counts as magical|considered magical)\b/i, /\b(?:sunlight|direct light|dim light)\b.*\b(?:Disadvantage|disadvantage)\b|\b(?:Disadvantage|disadvantage)\b.*\bsunlight\b/, /\b(?:climb|move) (?:along|up,|across)\b/i, /\bgrasp|\bcarry it\b/,
+	/^(?:You|Other creatures|Creatures|Attack rolls|Opportunity attacks|No attack roll|Enemies)\b.*\b(?:Disadvantage|Advantage|advantage|disadvantage)\b.*\b(?:against you|against them|against any|opportunity attacks?|Opportunity Attacks?|attack rolls? (?:against|while|made|you make)|attack rolls)\b/i,
+	/\bopportunity attacks? against you\b/i, /\b(?:gain|give yourself) Heroic Inspiration\b/, /\b(?:in the aura|in your Aura|while in the (?:area|aura)|within the (?:sphere|cube|aura)|half cover while)\b/i, /\b(?:the (?:drake|beast|familiar|cannon|defender|companion|homunculus|spirit|hound|servant|steed|echo|vessel|tentacle|spirits|creation|sword|spores))(?:'s)?\b/i, /\byour (?:primal beast|steel defender|companion|drake|familiar|spirit)\b/i,
 ];
 /** These begin like a moment in play but settle something for good. */
 const FOR_GOOD = /^(?:If you already|If you have (?:proficiency|that)|Whenever you gain a|When you gain a|Each time you gain|At (?:\d+\w\w|character) level|When you reach)|\b(?:in this class|gain (?:a|an) level|hit point maximum increases|Hit Point maximum increases)\b/;
@@ -30,7 +40,7 @@ const EXPLAINS = [
 	/^Your spellcasting ability for (?:this|these|the|it)\b/,
 	/^You regain (?:all|one|any)(?: of)?(?: your| the| its)? ?(?:expended|spent) (?:uses?|slots|spell slots|Pact Magic)/, /^(?:These|The chosen|Each of these|This|The|They|It|For you, these) (?:spells?|cantrips?)?,? ?(?:cantrips )?(?:counts?|are|is|doesn't) /, /\bfollowing (?:\w+ )?(?:benefits?|options?|features?|effects?|traits?|ways|properties|techniques|spells)\b.*[:.]$/,
 	/^You gain the following\b/, /^See (?:the|chapter|this|its)\b/, /^You must finish a\b/, /^You can't use (?:it|this \w+) (?:again|if|when)/,
-	/^(?:For (?:example|instance)|As such|However, if you try)\b/, /^The information below details how/, /^The [\w' ]+ table shows (?:how many spell slots|when you learn|the number|the cost)/, /^Consult the table/,
+	/^At \d+\w\w level, (?:when you adopt this path, )?you (?:gain a magical benefit|choose a totem spirit)/, /^(?:For (?:example|instance)|As such|However, if you try)\b/, /^The information below details how/, /^The [\w' ]+ table shows (?:how many spell slots|when you learn|the number|the cost)/, /^Consult the table/,
 	/^The number of spells on your list increases as you gain/, /^In addition, you use your \w+ modifier when setting the saving throw DC for/, /^You use your \w+ modifier when setting/,
 	/^You (?:can cast an? [\w ]+ spell as a ritual if|can cast any \w+ spell you know as a ritual|prepare the list of|don't need to have the spell prepared|needn't have the spell)/, /^Each of these spells must be\b/, /^The (?:chosen )?spells? must be of a level/, /^The new spell must be\b/, /^A spell you choose must be\b/,
 	/^You (?:can|also can) (?:also )?cast (?:it|this spell|the spell|these spells|those spells|either spell|either of those spells|either of these spells|each of these spells|the spells|this trait) (?:using|with) (?:any )?spell slots/, /^You can also cast (?:these|either|it|the spells?|this)\b.*\bspell slots?\b/, /^With this trait, you can also cast/,
@@ -43,7 +53,7 @@ const EXPLAINS = [
 	/^You (?:are|were) (?:a|an|the|now|blessed|haunted|encased|exceptionally|uncommonly|expert|skilled|naturally|part of|particularly|moved|surrounded|considered)\b(?!.*(?:proficien|immune|resistan|count))/,
 	/\b(?:Player's Handbook|Dungeon Master's Guide|Monster Manual|your Dungeon Master|the DM|DM's)\b(?!.*\b(?:languages?|gain|learn|proficien\w+|resist\w+)\b)/, /\bstat block\b/,
 	/^(?:You|Your)\b[^.]*\b(?:choose|determine|your choice)\b[^.]*\b(?:appearance|coloration|looks?|shape|whether it|specific)\b/,
-	/\byou (?:thereafter )?always have (?:the (?:listed )?spells?|certain spells)\b/, /^(?:Your (?:oath|prowess|connection|magic)|The magic)\b.*\bcertain spells\b/, /\bas shown (?:in|on) the .* table\b/, /^You (?:also )?learn an? additional spells?\b.*\btable\b/, /^You gain (?:\w+ )?(?:oath|oathbreaker) spells\b/, /\baccess to (?:the spells|circle spells|some spells)\b/, /^Once you gain (?:access to )?an? /,
+	/\byou (?:thereafter |therefore )?always have (?:the (?:listed )?spells?|certain spells)\b/i, /\brecommended if you have proficiency\b/, /^(?:You (?:have a pool of healing power|gain the (?:might|eyesight|hunting)|have been exposed)|The model you choose|To gain this benefit|This feature replaces|You have dedicated yourself|Whenever you reach a level in this class that grants|At your option|Such an|Here are)\b/, /^(?:Your (?:oath|prowess|connection|magic)|The magic)\b.*\bcertain spells\b/, /\bas shown (?:in|on) the .* table\b/, /^You (?:also )?learn an? additional spells?\b.*\btable\b/, /^You gain (?:\w+ )?(?:oath|oathbreaker) spells\b/, /\baccess to (?:the spells|circle spells|some spells)\b/, /^Once you gain (?:access to )?an? /,
 	/doesn't count against (?:the|your) number of/, /\bdon't count against the number of/,
 ];
 
@@ -82,6 +92,7 @@ export class Ledger {
 		const note = IN_PLAY.find(([q]) => t.includes(q));
 		if (note) { this.used.add(note[0]); return "in play"; }
 		if (EXPLAINS.some(r => r.test(s.text))) return "explains";
+		if (NO_NUMBER.some(r => r.test(t)) && !/\b(?:you|You) (?:also )?(?:gain|have) (?:proficiency|resistance|immunity|expertise|an? (?:\w+ )?speed)\b/i.test(t)) return "no number";
 		if (!FOR_GOOD.test(t) && (MOMENT.some(r => r.test(s.text)) || MOMENT.slice(5).some(r => r.test(s.intro)) || s.passing && !/^You (?:gain|have|learn|know) (?:proficiency|training|expertise)/i.test(s.text))) return "in play";
 		return null;
 	}

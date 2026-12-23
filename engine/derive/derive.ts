@@ -196,7 +196,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	const perception = skills.find(s => s.name === "Perception")!;
 	const speed = sum(b.speed.length ? b.speed : [{label: "No species chosen yet", value: 0}]);
 
-	const sizes: string[] = species?.size || [];
+	const sizes: string[] = b.sizeNow ? [b.sizeNow] : species?.size || [];
 	const size = sizes.length > 1 ? b.pick({
 		id: "sp:size", kind: "size", title: "Size", ask: "Choose your size.", count: 1, options: sizes.map(s => ({id: s, label: SIZE[s], lines: tall(species!, SIZE[s])})),
 		owner: {id: "sp", src: {label: species!._versionBase?.name ?? species!.name, kind: "species", uid: species!._uid}, ent: species!, step: "species", level: 1, from: species!.name},
@@ -211,7 +211,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	return {
 		level: char.levels.length,
 		classes: classes.map(c => ({uid: c.uid, name: c.ent.name, level: c.level, subclass: c.subclass ? {uid: c.subclass._uid, name: c.subclass.name} : undefined})),
-		species, background, size: size ? SIZE[size] : null, creatureType: species ? cap([species.creatureTypes ?? ["humanoid"]].flat().map((t: any) => (typeof t === "string" ? t : t.choose?.join(" or "))).join(", ")) : null,
+		species, background, size: size ? SIZE[size] : null, creatureType: b.creatureNow ?? (species ? cap([species.creatureTypes ?? ["humanoid"]].flat().map((t: any) => (typeof t === "string" ? t : t.choose?.join(" or "))).join(", ")) : null),
 		pb: b.pbNum(),
 		abilities: Object.fromEntries(ABILITIES.map(a => [a, {score: sum(b.scores[a]), mod: b.mod(a), set: set.has(a)}])) as Sheet["abilities"],
 		saves, skills,

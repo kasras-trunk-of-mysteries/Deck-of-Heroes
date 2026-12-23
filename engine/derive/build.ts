@@ -150,6 +150,11 @@ export class Build {
 	/** Rules this app can't carry out yet. Always shown, never skipped. */
 	unfinished: {text: string; from: Src}[] = [];
 	carrySize = 0;
+	/** Set by a feature that changes what the hero is. */
+	creatureNow: string | null = null;
+	psionics = new Set<string>();
+	/** Set by a species whose size changes with level. */
+	sizeNow: string | null = null;
 	carryTimes = 1;
 	/** Bonuses to Armor Class that only sometimes apply, shown as a second number. */
 	acSometimes: {label: string; part: () => Part}[] = [];

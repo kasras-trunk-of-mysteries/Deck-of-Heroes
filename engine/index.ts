@@ -10,6 +10,9 @@ import {FIGHTER_2024} from "./rules/2024/fighter.ts";
 import {OLDER_BOOKS} from "./rules/2024/older.ts";
 import {CLASSES} from "./rules/classes.ts";
 import {SUBCLASSES} from "./rules/subclasses.ts";
+import {FEATS_OLDER, OPTIONS} from "./rules/feats.ts";
+import {SPECIES} from "./rules/species.ts";
+import {ODD} from "./rules/odd.ts";
 import {Ledger} from "./ledger/open.ts";
 
 export * from "./model.ts";
@@ -22,7 +25,7 @@ export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FIGHTER_2024];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...FIGHTER_2024];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

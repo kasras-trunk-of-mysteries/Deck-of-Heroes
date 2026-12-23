@@ -30,7 +30,7 @@ export const shelfOf = (source: string): Shelf =>
 export type Kind =
 	| "class" | "subclass" | "classFeature" | "subclassFeature" | "species" | "background" | "feat" | "optionalfeature"
 	| "spell" | "item" | "itemType" | "itemProperty" | "itemMastery" | "language" | "deity" | "charoption" | "reward"
-	| "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule";
+	| "psionic" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule";
 
 export class Db {
 	books = new Map<string, Book>();
@@ -118,7 +118,7 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 	const single = [
 		"books.json", "adventures.json", "races.json", "backgrounds.json", "feats.json", "optionalfeatures.json",
 		"items.json", "items-base.json", "magicvariants.json", "languages.json", "deities.json", "charcreationoptions.json",
-		"rewards.json", "skills.json", "senses.json", "conditionsdiseases.json", "actions.json", "variantrules.json",
+		"rewards.json", "skills.json", "senses.json", "conditionsdiseases.json", "actions.json", "variantrules.json", "psionics.json",
 		"fluff-races.json", "fluff-backgrounds.json", "generated/gendata-spell-source-lookup.json",
 	];
 	const wanted = [...single, ...classFiles, ...spellFiles, ...classFluffFiles];
@@ -168,6 +168,7 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		["status", "conditionsdiseases.json", "status"],
 		["action", "actions.json", "action"],
 		["variantrule", "variantrules.json", "variantrule"],
+		["psionic", "psionics.json", "psionic"],
 	];
 	for (const [kind, f, prop] of flat) {
 		const list: Ent[] = file(f)[prop] || [];

@@ -225,7 +225,7 @@ export function askOptions (b: Build, o: Owner, p: {name: string; featureType: s
 	const late = p.featureType.includes("EI");
 	b.defer(late ? 45 : 26, () => {
 		const seen = (b.char.picks[o.id] ?? []);
-		const options: Option[] = pool.filter(f => !given.includes(f._uid)).map(f => ({id: f._uid, label: f.name, kind: "optionalfeature" as const, uid: f._uid, note: f.source === o.ent.source || f.source === b.coreSource.toUpperCase() ? undefined : b.db.bookName(f.source), blocked: optionBlocked(b, f, seen)}))
+		const options: Option[] = pool.filter(f => !given.includes(f._uid)).flatMap(f => several(b, f, seen, o)).map(({f, id, label}) => ({id, label, kind: "optionalfeature" as const, uid: f._uid, note: f.source === o.ent.source || f.source === b.coreSource.toUpperCase() ? undefined : b.db.bookName(f.source), blocked: optionBlocked(b, f, seen)}))
 			.sort((x, y) => x.label.localeCompare(y.label));
 		const count = Math.min(n, options.length);
 		const got = b.pick({id: o.id, kind: "option", title: p.name, ask: `Choose ${n} ${p.name.toLowerCase()}.`, count, options, owner: o, step: late ? "spells" : undefined, swap: swap && (step === "grown" || !/^Each time you learn/.test(swap.quote)) ? swap : undefined});
@@ -245,13 +245,38 @@ export function optionSwap (b: Build, e: Ent, name: string): Choice["swap"] {
 function optionBlocked (b: Build, f: Ent, chosen: string[]): string | undefined {
 	return b.options.has(f._uid) && !chosen.includes(f._uid) ? "You already have this" : needs(b, f, chosen);
 }
-export function gainOption (b: Build, uid: string, o: Omit<Owner, "ent" | "src">, group: string): void {
+/** Options that can be taken more than once, each time for something else: a cantrip, a magic item, another feat. */
+function several (b: Build, f: Ent, seen: string[], o: Owner): {f: Ent; id: string; label: string}[] {
+	const one = [{f, id: f._uid, label: f.name}];
+	if (f._uid === "replicate magic item|tce") {
+		const out: {f: Ent; id: string; label: string}[] = [];
+		JSON.stringify(f.entries, (_k, v) => {
+			const need = v?.type === "table" ? Number(/\((\d+)/.exec(v.caption ?? "")?.[1]) : 0;
+			if (need && need <= b.clsLevel(o)) for (const r of v.rows) { const m = /^\{@item ([^|}]+)(?:\|([^|}]+))?/.exec(r[0]); const i = m && b.db.get("item", `${m[1]}|${m[2] ?? "dmg"}`); if (i) out.push({f, id: `${f._uid}>${i._uid}`, label: `Replicate: ${i.name}`}); }
+			return v;
+		});
+		for (const i of b.db.all("item")) if (i.rarity === "common" && !i._isBase && !/^(P|SC)(\||$)/.test(i.type ?? "") && b.allowed(i)) out.push({f, id: `${f._uid}>${i._uid}`, label: `Replicate: ${i.name} (common)`});
+		return out;
+	}
+	const again = JSON.stringify(f.entries).match(/choose a different (eligible cantrip|Origin feat)/)?.[1];
+	if (again === "eligible cantrip") {
+		const attack = f.name === "Repelling Blast", far = f.name === "Eldritch Spear";
+		const known = [...new Map(b.knownSpells().filter(s => s.level === 0 && matches(s, {classes: ["warlock"]}, b.edition) && (attack ? s.spellAttack?.length : s.damageInflict?.length) && (!far || s.range?.distance?.amount >= 10)).map(s => [s._uid, s])).values()];
+		return known.length ? known.map(s => ({f, id: `${f._uid}>${s._uid}`, label: `${f.name}: ${s.name}`})) : one;
+	}
+	if (again === "Origin feat") return [one[0], ...[2, 3].filter(n => seen.includes(n === 2 ? f._uid : `${f._uid}>2`)).map(n => ({f, id: `${f._uid}>${n}`, label: `${f.name} (${n === 2 ? "second" : "third"} time)`}))];
+	return one;
+}
+export function gainOption (b: Build, picked: string, o: Omit<Owner, "ent" | "src">, group: string): void {
+	const [uid, what] = picked.split(">");
 	const f = b.db.need("optionalfeature", uid);
-	const fo: Owner = {...o, ent: f, src: {label: f.name, kind: "optionalfeature", uid: f._uid}};
+	const thing = what && (b.db.get("spell", what) ?? b.db.get("item", what));
+	const title = thing ? `${f.name}: ${thing.name}` : f.name;
+	const fo: Owner = {...o, ent: f, src: {label: title, kind: "optionalfeature", uid: f._uid}};
 	const rule = b.rules.get(`optionalfeature:${uid}`);
 	b.options.add(uid);
 	b.fields(f, fo, rule?.replaces);
-	b.feature({uid, kind: "optionalfeature", name: f.name, ent: f, from: group, level: b.now, entries: f.entries, parent: group});
+	b.feature({uid, kind: "optionalfeature", name: title, ent: f, from: group, level: b.now, entries: f.entries, parent: group});
 	const read = b.read(fo, f, f.entries, rule);
 	rule?.gain?.(b, fo);
 	read.gain();

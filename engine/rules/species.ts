@@ -1,0 +1,55 @@
+// Species traits from every book but the 2024 Player's Handbook, where the data's fields leave something out.
+import {cap, num, sum} from "../model.ts";
+import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
+import {adv, hooks, plus, trait} from "./kit.ts";
+
+const legacy = (uid: string): Rule => trait(uid, ["If you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."], {
+	gain: (b, o) => b.askProf(`${o.id}:legacy`, "skill", Object.keys(SKILLS), 2, o),
+});
+const natural = (uid: string, n: number, quote: string): Rule => trait(uid, [quote], {gain: (b, o) => b.addArmorFormula(o, 10 + n, ["dex"])});
+const enhance = (b: Build, o: Owner) => {
+	const all = (o.ent.entries as any[]).filter(e => e?.name || e?.items).flatMap(e => (e.items ? e.items : [e]));
+	const named = (list: string[]) => list.map(n => ({id: n.toLowerCase(), label: n, kind: "species" as const, uid: o.src.uid, part: n}));
+	const early = ["Manta Glide", "Nimble Climber", "Underwater Adaptation"], late = ["Grappling Appendage", "Carapace", "Acid Spit"];
+	const got = b.pick({id: `${o.id}:first`, kind: "option", title: "Animal Enhancement", ask: "Choose how your body was altered.", count: 1, options: named(early), owner: o});
+	if (b.level >= 5) got.push(...b.pick({id: `${o.id}:second`, kind: "option", title: "Second Animal Enhancement", ask: "Choose a second alteration.", count: 1, options: named([...early.filter(n => !got.includes(n.toLowerCase())), ...late]), owner: o}));
+	if (got.includes("nimble climber")) b.moveAs("Climb", 1, o.src);
+	if (got.includes("underwater adaptation")) b.moveAs("Swim", 1, o.src);
+	if (got.includes("carapace")) b.acBonus.push({value: 1, src: o.src, when: s => !/^HA/.test(String(s.armor?.type))});
+	if (got.includes("grappling appendage")) hooks(b).unarmed.push({dice: "1d6", src: o.src, when: "with a grappling appendage"});
+	if (got.includes("acid spit")) b.onFinish(() => { b.show(o, {label: "Acid damage", num: num(b.level >= 17 ? 4 : b.level >= 11 ? 3 : 2, `Character level ${b.level}`), unit: "d10"}); b.show(o, {label: "Save DC", num: b.dc("con")}); });
+	void all;
+};
+
+export const SPECIES: Rule[] = [
+	...["dhampir|vrgr", "hexblood|vrgr", "reborn|vrgr"].map(u => legacy(`${u}#ancestral legacy`)),
+	trait("dhampir|vrgr#vampiric bite", ["You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls when you attack with this bite.", "It deals 1d4 piercing damage on a hit.", "Your fanged bite is a natural weapon, which counts as a simple melee weapon with which you are proficient."], {
+		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:bite`, name: "Vampiric Bite", source: "VRGR", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d4", dmgType: "P", _own: true} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); hooks(b).ability.push(i => (i !== "unarmed" && i._uid === w._uid ? {use: "con", src: o.src} : null)); },
+	}),
+	trait("dhampir|rhw#vampiric bite", ["You deal Piercing damage equal to 1d4 plus your Constitution modifier instead of the normal damage of an Unarmed Strike."], {finish: (b, o) => b.show(o, plus("Bite damage 1d4", b.modPart("con")))}),
+	trait("aven (ibis-headed)|psa#kefnet's blessing", ["You can add half your proficiency bonus, rounded down, to any Intelligence check you make that doesn't already include your proficiency bonus."], {gain: (b, o) => { b.halfSkill.push({on: (_s, a) => a === "int", up: false, src: o.src}); }}),
+	trait("autognome|aag#mechanical nature", ["You have resistance to poison damage and immunity to disease, and you have advantage on saving throws against being paralyzed or poisoned."], {gain: (b, o) => b.note("saves", "Advantage against being paralyzed or poisoned", o.src)}),
+	trait("mechagnome|wow#mechanical nature", ["you have Advantage on saving throws to avoid or end the Paralyzed or Poisoned condition."], {gain: (b, o) => b.note("saves", "Advantage to avoid or end the Paralyzed or Poisoned condition", o.src)}),
+	trait("plasmoid|aag#natural resilience", ["you have advantage on saving throws against being poisoned."], {gain: (b, o) => b.note("saves", "Advantage against being poisoned", o.src)}),
+	trait("plasmoid|aag#amorphous", ["You have advantage on ability checks you make to initiate or escape a grapple."], {gain: (b, o) => b.note("checks", "Advantage to start or escape a grapple", o.src)}),
+	natural("lizardfolk|dmg#natural armor", 3, "Your scales function as natural armor, granting you a +3 bonus to Armor Class."),
+	trait("troglodyte|dmg#natural armor", ["Your thick hide grants you a +1 bonus to Armor Class."], {gain: (b, o) => { b.acBonus.push({value: 1, src: o.src, when: () => true}); }}),
+	trait("simic hybrid|ggr#animal enhancement", ["You choose one animal enhancement now and a second enhancement at 5th level.", "At 1st level, choose one of the following options:", "Choose one of the options you didn't take at 1st level, or one of the following options:", "You gain a +1 bonus to AC when you're not wearing heavy armor.", "You have a climbing speed equal to your walking speed.", "You can breathe air and water, and you have a swimming speed equal to your walking speed.", "This damage increases by 1d10 when you reach 11th level (3d10) and 17th level (4d10).", "You can use this trait a number of times equal to your Constitution modifier (minimum of once)", "bludgeoning damage equal to 1d6 + your Strength modifier", "a DC equal to 8 + your Constitution modifier + your proficiency bonus."], {gain: enhance, uses: () => []}),
+	{
+		kind: "species", uid: "simic hybrid|ggr", quotes: ["You can speak, read, and write Common and your choice of Elvish or Vedalken."], replaces: ["languageProficiencies"],
+		gain: (b, o) => { b.addLanguage("Common", o.src); for (const l of b.pick({id: "sp:language", kind: "language", title: "Simic Hybrid: language", ask: "Choose one.", count: 1, options: ["Elvish", "Vedalken"].map(n => ({id: n, label: n, blocked: b.languages.has(n.toLowerCase()) ? "You already know this" : undefined})), owner: o})) b.addLanguage(l, o.src); },
+	},
+	trait("verdan|ai#size", ["At 1st level, you are a Small creature.", "When you reach 5th level, you become a Medium creature."], {gain: b => { b.sizeNow = b.level >= 5 ? "M" : "S"; }}),
+	trait("loxodon|ggr#keen smell", ["you have advantage on Wisdom (Perception), Wisdom (Survival), and Intelligence (Investigation) checks that involve smell."], {gain: (b, o) => adv(b, o, ["skill:perception", "skill:survival", "skill:investigation"], "Advantage on checks that involve smell")}),
+	trait("loxodon|ggr#trunk", ["it can lift a number of pounds equal to five times your Strength score."], {finish: (b, o) => b.show(o, {label: "Pounds your trunk lifts", num: num(5 * b.score("str"), "5 × Strength score")})}),
+	...["kuo-toa|dmg#slippery"].map(u => trait(u, ["You have advantage on ability checks and saving throws made to escape a grapple."], {gain: (b, o) => b.note("checks", "Advantage on checks and saves to escape a grapple", o.src)})),
+	trait("hadozee|aag#hadozee dodge", ["Add your proficiency bonus to the number rolled, and reduce the damage you take by an amount equal to that total (minimum of 0 damage)."], {finish: (b, o) => b.show(o, plus("Damage reduced by 1d6", {label: "Proficiency Bonus", value: b.pb}))}),
+	...["goliath|mpmm", "goliath|vgm"].map(u => trait(`${u}#stone's endurance`, ["Add your Constitution modifier to the number rolled"], {finish: (b, o) => b.show(o, plus("Damage reduced by 1d12", b.modPart("con")))})),
+	...["goblin|vgm", "goblin|erlw", "goblin|ggr"].map(u => trait(`${u}#fury of the small`, ["The extra damage equals your level."], {finish: (b, o) => b.show(o, {label: "Extra damage", num: num(b.level, "Your level")})})),
+	...["goblin|mpmm", "boggart|lfl", "goblin|wow"].map(u => trait(`${u}#fury of the small`, [u.endsWith("wow") ? "The extra damage equals your Proficiency Bonus" : "The extra damage equals your proficiency bonus."], {finish: (b, o) => b.show(o, {label: "Extra damage", num: b.pbNum()})})),
+	trait("vulpera|wow#nose for trouble", ["you reduce the damage you take by your level (to a minimum of 0 damage)."], {finish: (b, o) => b.show(o, {label: "Damage reduced by", num: num(b.level, "Your level")})}),
+	trait("earthen|wow#azerite surge", ["Both the damage and the healing increase by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10)."], {finish: (b, o) => b.show(o, {label: "Damage and healing", num: num(b.level >= 17 ? 4 : b.level >= 11 ? 3 : b.level >= 5 ? 2 : 1, `Character level ${b.level}`), unit: "d10"})}),
+	trait("forsaken|wow#touch of the grave", ["you can roll a number of d4s equal to your Proficiency Bonus."], {finish: (b, o) => b.show(o, {label: "Extra damage", num: b.pbNum(), unit: "d4"})}),
+	trait("kenku|vgm#expert forgery", ["You have advantage on all checks made to produce forgeries or duplicates of existing objects."], {gain: (b, o) => b.note("checks", "Advantage to make forgeries or duplicates", o.src)}),
+];
+export {cap, sum};
