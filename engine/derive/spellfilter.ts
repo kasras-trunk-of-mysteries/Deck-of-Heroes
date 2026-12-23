@@ -1,0 +1,56 @@
+// Reads the data's spell filters, e.g. "level=1|school=E;D" or "level=0|class=Wizard".
+import type {Db} from "../loader/load.ts";
+import type {Ent} from "../loader/copy.ts";
+import type {Edition} from "../model.ts";
+
+export interface SpellFilter { levels?: number[]; classes?: string[]; schools?: string[]; ritual?: boolean; attack?: string[]; subclasses?: string[]; sources?: string[]; notSources?: string[] }
+
+export function parseSpellFilter (s: string): SpellFilter {
+	const f: SpellFilter = {};
+	for (const part of s.split("|")) {
+		const [key, raw] = part.split("=").map(x => x.trim());
+		const vals = (raw || "").split(";").map(x => x.trim()).filter(Boolean);
+		switch (key.toLowerCase()) {
+			case "level": f.levels = vals.map(Number); break;
+			case "class": f.classes = vals.map(v => v.toLowerCase()); break;
+			case "school": f.schools = vals.map(v => v.toUpperCase()); break;
+			case "components & miscellaneous":
+				if (vals.some(v => v.toLowerCase() !== "ritual")) throw new Error(`Unknown spell filter "${s}"`);
+				f.ritual = true;
+				break;
+			case "spell attack": f.attack = vals.map(v => v.toUpperCase()); break;
+			case "subclass": f.subclasses = vals.map(v => v.toLowerCase()); break;
+			case "source":
+				f.sources = vals.filter(v => !v.startsWith("!")).map(v => v.toLowerCase());
+				f.notSources = vals.filter(v => v.startsWith("!")).map(v => v.slice(1).toLowerCase());
+				break;
+			default: throw new Error(`Unknown spell filter "${s}"`);
+		}
+	}
+	return f;
+}
+
+const CLASS_SOURCE: Record<Edition, string> = {"2014": "PHB", "2024": "XPHB"};
+
+/** Whether a spell is on a class's list in this edition. */
+export function onClassList (spell: Ent, cls: string, edition: Edition): boolean {
+	const lists = spell._lists?.class || {};
+	const wanted = cls.toLowerCase();
+	const sources = [CLASS_SOURCE[edition], ...Object.keys(lists).filter(s => s !== "PHB" && s !== "XPHB" && s !== "WoW")];
+	return sources.some(src => Object.keys(lists[src] || {}).some(c => c.toLowerCase() === wanted));
+}
+
+export function matches (spell: Ent, f: SpellFilter, edition: Edition): boolean {
+	if (f.levels && !f.levels.includes(spell.level)) return false;
+	if (f.schools && !f.schools.includes(spell.school)) return false;
+	if (f.ritual && !spell.meta?.ritual) return false;
+	if (f.attack && !(spell.spellAttack || []).some((a: string) => f.attack!.includes(a))) return false;
+	if (f.sources?.length && !f.sources.includes(spell.source.toLowerCase())) return false;
+	if (f.notSources?.includes(spell.source.toLowerCase())) return false;
+	if (f.classes && !f.classes.some(c => onClassList(spell, c, edition))) return false;
+	if (f.subclasses) throw new Error("Subclass spell filters are not supported yet");
+	return true;
+}
+
+export const spellsFor = (db: Db, filters: SpellFilter[], edition: Edition, allowed: (e: Ent) => boolean): Ent[] =>
+	db.all("spell").filter(s => allowed(s) && filters.some(f => matches(s, f, edition)));

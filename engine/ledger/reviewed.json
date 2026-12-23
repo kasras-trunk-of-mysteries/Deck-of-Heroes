@@ -1,0 +1,862 @@
+{
+	"class:fighter|xphb": [
+		"hand-written",
+		"05qur4m10fn7y1"
+	],
+	"classFeature:fighting style|fighter|xphb|1|xphb": [
+		"hand-written",
+		"018okcd1w7o9xo"
+	],
+	"classFeature:second wind|fighter|xphb|1|xphb": [
+		"hand-written",
+		"1s8x6h91vrd17a"
+	],
+	"classFeature:weapon mastery|fighter|xphb|1|xphb": [
+		"reference",
+		"1y6ji7s0n1jdz1"
+	],
+	"classFeature:action surge|fighter|xphb|2|xphb": [
+		"hand-written",
+		"0s19iib1ntjrci"
+	],
+	"classFeature:tactical mind|fighter|xphb|2|xphb": [
+		"reference",
+		"0cw0q9x09l7xg1"
+	],
+	"classFeature:fighter subclass|fighter|xphb|3|xphb": [
+		"hand-written",
+		"1r2xhon1fz9gcl"
+	],
+	"classFeature:ability score improvement|fighter|xphb|4|xphb": [
+		"hand-written",
+		"0tmogfw0h23te8"
+	],
+	"classFeature:extra attack|fighter|xphb|5|xphb": [
+		"hand-written",
+		"0glbc7a18wzafm"
+	],
+	"classFeature:tactical shift|fighter|xphb|5|xphb": [
+		"reference",
+		"0txjmp202ggerf"
+	],
+	"classFeature:ability score improvement|fighter|xphb|6|xphb": [
+		"hand-written",
+		"0u5u8vv1r27542"
+	],
+	"classFeature:subclass feature|fighter|xphb|7|xphb": [
+		"reference",
+		"0lbn6i20fkuvp3"
+	],
+	"classFeature:ability score improvement|fighter|xphb|8|xphb": [
+		"hand-written",
+		"14e36ul18ukec2"
+	],
+	"classFeature:indomitable|fighter|xphb|9|xphb": [
+		"hand-written",
+		"1tlxrmd0sjnwtg"
+	],
+	"classFeature:tactical master|fighter|xphb|9|xphb": [
+		"reference",
+		"1r4ezh91vnf4l8"
+	],
+	"classFeature:subclass feature|fighter|xphb|10|xphb": [
+		"reference",
+		"0gvq2by0c611rq"
+	],
+	"classFeature:two extra attacks|fighter|xphb|11|xphb": [
+		"hand-written",
+		"1uvebza0a7yt07"
+	],
+	"classFeature:ability score improvement|fighter|xphb|12|xphb": [
+		"hand-written",
+		"1ixkrpi101rbfu"
+	],
+	"classFeature:indomitable|fighter|xphb|13|xphb": [
+		"reference",
+		"1urilog00he0xp"
+	],
+	"classFeature:studied attacks|fighter|xphb|13|xphb": [
+		"reference",
+		"0lshugw1kcrfgc"
+	],
+	"classFeature:ability score improvement|fighter|xphb|14|xphb": [
+		"hand-written",
+		"175lkho1oxaody"
+	],
+	"classFeature:subclass feature|fighter|xphb|15|xphb": [
+		"reference",
+		"0nbzezr15u1yrm"
+	],
+	"classFeature:ability score improvement|fighter|xphb|16|xphb": [
+		"hand-written",
+		"0xutmoq1mxx3h7"
+	],
+	"classFeature:action surge|fighter|xphb|17|xphb": [
+		"reference",
+		"00x40950agi3ms"
+	],
+	"classFeature:indomitable|fighter|xphb|17|xphb": [
+		"reference",
+		"1an9ag41frhj1h"
+	],
+	"classFeature:subclass feature|fighter|xphb|18|xphb": [
+		"reference",
+		"1pkvx7a15u1gpk"
+	],
+	"classFeature:epic boon|fighter|xphb|19|xphb": [
+		"hand-written",
+		"1f66kub03rusw6"
+	],
+	"classFeature:three extra attacks|fighter|xphb|20|xphb": [
+		"hand-written",
+		"1y3k7i2076cgl5"
+	],
+	"subclass:battle master|fighter|xphb|xphb": [
+		"hand-written",
+		"136w9di1os0d5n"
+	],
+	"subclassFeature:battle master|fighter|xphb|battle master|xphb|3|xphb": [
+		"reference",
+		"053409i0fbwr8s"
+	],
+	"subclassFeature:combat superiority|fighter|xphb|battle master|xphb|3|xphb": [
+		"hand-written",
+		"1kjrft90c0bksu"
+	],
+	"subclassFeature:student of war|fighter|xphb|battle master|xphb|3|xphb": [
+		"hand-written",
+		"0oqh9ik0ro2hzt"
+	],
+	"subclassFeature:maneuver options|fighter|xphb|battle master|xphb|3|xphb": [
+		"hand-written",
+		"1k8zmra1yh1guf"
+	],
+	"subclassFeature:know your enemy|fighter|xphb|battle master|xphb|7|xphb": [
+		"reference",
+		"0gi6p5f11ywbw2"
+	],
+	"subclassFeature:improved combat superiority|fighter|xphb|battle master|xphb|10|xphb": [
+		"hand-written",
+		"1gbfgsa068krki"
+	],
+	"subclassFeature:relentless|fighter|xphb|battle master|xphb|15|xphb": [
+		"reference",
+		"1p9tspy0rx6r73"
+	],
+	"subclassFeature:ultimate combat superiority|fighter|xphb|battle master|xphb|18|xphb": [
+		"hand-written",
+		"10q6z5p04hifyw"
+	],
+	"optionalfeature:ambush|xphb": [
+		"reference",
+		"1kwuc9k04123gt"
+	],
+	"optionalfeature:bait and switch|xphb": [
+		"reference",
+		"17ce46l0eigtpk"
+	],
+	"optionalfeature:commander's strike|xphb": [
+		"reference",
+		"08v9hnd1t8ayy0"
+	],
+	"optionalfeature:commanding presence|xphb": [
+		"reference",
+		"0k20dlu1ffr9du"
+	],
+	"optionalfeature:disarming attack|xphb": [
+		"reference",
+		"10elemj0j37ofd"
+	],
+	"optionalfeature:distracting strike|xphb": [
+		"reference",
+		"1b1o2u419vxavr"
+	],
+	"optionalfeature:evasive footwork|xphb": [
+		"reference",
+		"11mxoez14hl8a2"
+	],
+	"optionalfeature:feinting attack|xphb": [
+		"reference",
+		"1rdflhi078ga44"
+	],
+	"optionalfeature:goading attack|xphb": [
+		"reference",
+		"1rqnltl0amzjcj"
+	],
+	"optionalfeature:lunging attack|xphb": [
+		"reference",
+		"0sp14mt03f23g2"
+	],
+	"optionalfeature:maneuvering attack|xphb": [
+		"reference",
+		"03l20nc0z74ox8"
+	],
+	"optionalfeature:menacing attack|xphb": [
+		"reference",
+		"1msguko15fp9do"
+	],
+	"optionalfeature:parry|xphb": [
+		"reference",
+		"04827pl0v0fnif"
+	],
+	"optionalfeature:precision attack|xphb": [
+		"reference",
+		"1vko1ug0dxvsr0"
+	],
+	"optionalfeature:pushing attack|xphb": [
+		"reference",
+		"168y6w80nj9lhy"
+	],
+	"optionalfeature:rally|xphb": [
+		"reference",
+		"0f5amq5165irfn"
+	],
+	"optionalfeature:riposte|xphb": [
+		"reference",
+		"1lpobfs147tu38"
+	],
+	"optionalfeature:sweeping attack|xphb": [
+		"reference",
+		"0u3hn7n0o65a9x"
+	],
+	"optionalfeature:tactical assessment|xphb": [
+		"reference",
+		"0jceke70t7j92d"
+	],
+	"optionalfeature:trip attack|xphb": [
+		"reference",
+		"0q6rmi302v9hzk"
+	],
+	"subclass:champion|fighter|xphb|xphb": [
+		"calculated",
+		"11emb3w19afmxs"
+	],
+	"subclassFeature:champion|fighter|xphb|champion|xphb|3|xphb": [
+		"reference",
+		"1bwy0m80vxrnoh"
+	],
+	"subclassFeature:improved critical|fighter|xphb|champion|xphb|3|xphb": [
+		"hand-written",
+		"1cypb941tcezx1"
+	],
+	"subclassFeature:remarkable athlete|fighter|xphb|champion|xphb|3|xphb": [
+		"hand-written",
+		"142iwnn0ookusa"
+	],
+	"subclassFeature:additional fighting style|fighter|xphb|champion|xphb|7|xphb": [
+		"hand-written",
+		"1russl30znimcl"
+	],
+	"subclassFeature:heroic warrior|fighter|xphb|champion|xphb|10|xphb": [
+		"reference",
+		"111a7ek0j8de9c"
+	],
+	"subclassFeature:superior critical|fighter|xphb|champion|xphb|15|xphb": [
+		"hand-written",
+		"1dr4dur0x9o45h"
+	],
+	"subclassFeature:survivor|fighter|xphb|champion|xphb|18|xphb": [
+		"hand-written",
+		"0gmjsv918cq8rv"
+	],
+	"subclass:eldritch knight|fighter|xphb|xphb": [
+		"hand-written",
+		"0dmp2fc1su35kn"
+	],
+	"subclassFeature:eldritch knight|fighter|xphb|eldritch knight|xphb|3|xphb": [
+		"reference",
+		"00hgcmp17616ku"
+	],
+	"subclassFeature:spellcasting|fighter|xphb|eldritch knight|xphb|3|xphb": [
+		"hand-written",
+		"05ydqai1k6bfae"
+	],
+	"subclassFeature:war bond|fighter|xphb|eldritch knight|xphb|3|xphb": [
+		"reference",
+		"08swsw61xc44j5"
+	],
+	"subclassFeature:war magic|fighter|xphb|eldritch knight|xphb|7|xphb": [
+		"reference",
+		"0i9vv371w1p4zt"
+	],
+	"subclassFeature:eldritch strike|fighter|xphb|eldritch knight|xphb|10|xphb": [
+		"reference",
+		"1kd8zbe1v5wa3e"
+	],
+	"subclassFeature:arcane charge|fighter|xphb|eldritch knight|xphb|15|xphb": [
+		"reference",
+		"0xlyxa2171rpou"
+	],
+	"subclassFeature:improved war magic|fighter|xphb|eldritch knight|xphb|18|xphb": [
+		"reference",
+		"1s9d5ja0anu2kr"
+	],
+	"subclass:psi warrior|fighter|xphb|xphb": [
+		"hand-written",
+		"1bkiwxd01idv93"
+	],
+	"subclassFeature:psi warrior|fighter|xphb|psi warrior|xphb|3|xphb": [
+		"reference",
+		"06d43wf1qeb4wb"
+	],
+	"subclassFeature:psionic power|fighter|xphb|psi warrior|xphb|3|xphb": [
+		"hand-written",
+		"1dnkzt80hll1d1"
+	],
+	"subclassFeature:protective field|fighter|xphb|psi warrior|xphb|3|xphb": [
+		"hand-written",
+		"0cja9em1uryjqb"
+	],
+	"subclassFeature:psionic strike|fighter|xphb|psi warrior|xphb|3|xphb": [
+		"hand-written",
+		"09m4xj413s1t8t"
+	],
+	"subclassFeature:telekinetic movement|fighter|xphb|psi warrior|xphb|3|xphb": [
+		"reference",
+		"1ufmdma02d6825"
+	],
+	"subclassFeature:telekinetic adept|fighter|xphb|psi warrior|xphb|7|xphb": [
+		"reference",
+		"1clkddy127wqts"
+	],
+	"subclassFeature:psi-powered leap|fighter|xphb|psi warrior|xphb|7|xphb": [
+		"reference",
+		"1u19n2o00c0vno"
+	],
+	"subclassFeature:telekinetic thrust|fighter|xphb|psi warrior|xphb|7|xphb": [
+		"reference",
+		"11hy8e70pqvkim"
+	],
+	"subclassFeature:guarded mind|fighter|xphb|psi warrior|xphb|10|xphb": [
+		"hand-written",
+		"145zrob004nfii"
+	],
+	"subclassFeature:bulwark of force|fighter|xphb|psi warrior|xphb|15|xphb": [
+		"hand-written",
+		"0v04f0d1qf8m00"
+	],
+	"subclassFeature:telekinetic master|fighter|xphb|psi warrior|xphb|18|xphb": [
+		"hand-written",
+		"0kw8cbk0z2ppuk"
+	],
+	"species:aasimar|xphb": [
+		"hand-written",
+		"1qo9cuu0kwdtyy"
+	],
+	"species:dragonborn|xphb": [
+		"hand-written",
+		"03v8i8z1kcqbxn"
+	],
+	"species:dragonborn (black)|xphb": [
+		"calculated",
+		"06j0xf11nshmoa"
+	],
+	"species:dragonborn (blue)|xphb": [
+		"calculated",
+		"14dk6xf1vldgry"
+	],
+	"species:dragonborn (brass)|xphb": [
+		"calculated",
+		"0z9396a04oggxl"
+	],
+	"species:dragonborn (bronze)|xphb": [
+		"calculated",
+		"0fcaksn1b1evzr"
+	],
+	"species:dragonborn (copper)|xphb": [
+		"calculated",
+		"1pvdtl30m691qy"
+	],
+	"species:dragonborn (gold)|xphb": [
+		"calculated",
+		"028zfut0b3xzsw"
+	],
+	"species:dragonborn (green)|xphb": [
+		"calculated",
+		"1fry6y814cssf0"
+	],
+	"species:dragonborn (red)|xphb": [
+		"calculated",
+		"0074h680bhmbmx"
+	],
+	"species:dragonborn (silver)|xphb": [
+		"calculated",
+		"05znuv01vi8wwk"
+	],
+	"species:dragonborn (white)|xphb": [
+		"calculated",
+		"1uhh7ys0d89fgk"
+	],
+	"species:dwarf|xphb": [
+		"hand-written",
+		"1xm506a1y06a9v"
+	],
+	"species:elf|xphb": [
+		"hand-written",
+		"02vicr41c92v65"
+	],
+	"species:elf; drow lineage|xphb": [
+		"choice",
+		"0eui2av1i3qrup"
+	],
+	"species:elf; high elf lineage|xphb": [
+		"hand-written",
+		"05ezqy90f20pn3"
+	],
+	"species:elf; wood elf lineage|xphb": [
+		"choice",
+		"154wv3y0s09h2t"
+	],
+	"species:gnome|xphb": [
+		"hand-written",
+		"0rmruze14675s2"
+	],
+	"species:gnome; forest gnome lineage|xphb": [
+		"choice",
+		"0azrx841clf46l"
+	],
+	"species:gnome; rock gnome lineage|xphb": [
+		"choice",
+		"0cbkkjt050964s"
+	],
+	"species:goliath|xphb": [
+		"hand-written",
+		"0tuolxb1d4pqm1"
+	],
+	"species:goliath; cloud giant ancestry|xphb": [
+		"calculated",
+		"1p5vj3h16wr3s9"
+	],
+	"species:goliath; fire giant ancestry|xphb": [
+		"calculated",
+		"10wori405aihuv"
+	],
+	"species:goliath; frost giant ancestry|xphb": [
+		"calculated",
+		"15emg6e1myjso8"
+	],
+	"species:goliath; hill giant ancestry|xphb": [
+		"calculated",
+		"0aodjkt10jtvqe"
+	],
+	"species:goliath; stone giant ancestry|xphb": [
+		"calculated",
+		"1mdt5yp0m19n7c"
+	],
+	"species:goliath; storm giant ancestry|xphb": [
+		"calculated",
+		"1mvpc8f03e6lem"
+	],
+	"species:halfling|xphb": [
+		"hand-written",
+		"0eoealc0t8wyri"
+	],
+	"species:human|xphb": [
+		"calculated",
+		"0jxtsjm09sm1k2"
+	],
+	"species:orc|xphb": [
+		"hand-written",
+		"0u05r37161j3q3"
+	],
+	"species:tiefling|xphb": [
+		"choice",
+		"0rglva111jtslp"
+	],
+	"species:tiefling; abyssal legacy|xphb": [
+		"hand-written",
+		"098f3el13ivrsp"
+	],
+	"species:tiefling; chthonic legacy|xphb": [
+		"choice",
+		"1px3u4i0on6dxy"
+	],
+	"species:tiefling; infernal legacy|xphb": [
+		"choice",
+		"1wourg40dc8x81"
+	],
+	"background:acolyte|xphb": [
+		"choice",
+		"1huqp7j1deg58l"
+	],
+	"background:artisan|xphb": [
+		"choice",
+		"1od6v5a01xss3k"
+	],
+	"background:charlatan|xphb": [
+		"choice",
+		"0gl1zde1l5tswc"
+	],
+	"background:criminal|xphb": [
+		"choice",
+		"036eqwm00mw09e"
+	],
+	"background:entertainer|xphb": [
+		"choice",
+		"0tpni7p1t1owpf"
+	],
+	"background:farmer|xphb": [
+		"choice",
+		"16odu8x1g0sn1s"
+	],
+	"background:guard|xphb": [
+		"choice",
+		"0ochzbt0x47i0o"
+	],
+	"background:guide|xphb": [
+		"choice",
+		"0i9fwob1e0wlnv"
+	],
+	"background:hermit|xphb": [
+		"choice",
+		"0a6ls1q0jo7ljh"
+	],
+	"background:merchant|xphb": [
+		"choice",
+		"0glm1jx0pkg346"
+	],
+	"background:noble|xphb": [
+		"choice",
+		"1nxvzs1070d2b2"
+	],
+	"background:sage|xphb": [
+		"choice",
+		"0yoxfof1shthua"
+	],
+	"background:sailor|xphb": [
+		"choice",
+		"09mb7ap1z0c62y"
+	],
+	"background:scribe|xphb": [
+		"hand-written",
+		"01l3alr0mfc3tw"
+	],
+	"background:soldier|xphb": [
+		"choice",
+		"0c86szl0mzyour"
+	],
+	"background:wayfarer|xphb": [
+		"choice",
+		"0l5dz9905da47p"
+	],
+	"feat:ability score improvement|xphb": [
+		"choice",
+		"0dtuud61sjpx05"
+	],
+	"feat:actor|xphb": [
+		"hand-written",
+		"0tkh7701rm4mgk"
+	],
+	"feat:alert|xphb": [
+		"hand-written",
+		"15wzxa31wgnuhd"
+	],
+	"feat:archery|xphb": [
+		"hand-written",
+		"1oo8taw0uvdczj"
+	],
+	"feat:athlete|xphb": [
+		"hand-written",
+		"09sssjl0tib63s"
+	],
+	"feat:blessed warrior|xphb": [
+		"choice",
+		"0pc9bla12qn9oj"
+	],
+	"feat:blind fighting|xphb": [
+		"calculated",
+		"0be65z31x2uvtw"
+	],
+	"feat:boon of combat prowess|xphb": [
+		"choice",
+		"0nsrwbh1tfgj3t"
+	],
+	"feat:boon of dimensional travel|xphb": [
+		"choice",
+		"1xtn1ci1vb8wmq"
+	],
+	"feat:boon of energy resistance|xphb": [
+		"hand-written",
+		"15etmis1u9okcm"
+	],
+	"feat:boon of fate|xphb": [
+		"choice",
+		"0mx2jz115a0813"
+	],
+	"feat:boon of fortitude|xphb": [
+		"hand-written",
+		"0diwrxx14khcdh"
+	],
+	"feat:boon of irresistible offense|xphb": [
+		"hand-written",
+		"1v4s03t06ltc7g"
+	],
+	"feat:boon of recovery|xphb": [
+		"hand-written",
+		"1o86tst0ra8bf5"
+	],
+	"feat:boon of skill|xphb": [
+		"choice",
+		"1lhsssm1eu6qer"
+	],
+	"feat:boon of speed|xphb": [
+		"hand-written",
+		"09u79zx0xn2pgr"
+	],
+	"feat:boon of spell recall|xphb": [
+		"choice",
+		"051q9dw0jj9zrf"
+	],
+	"feat:boon of the night spirit|xphb": [
+		"hand-written",
+		"125518905jn5mm"
+	],
+	"feat:boon of truesight|xphb": [
+		"choice",
+		"04rf8s31eofa8i"
+	],
+	"feat:charger|xphb": [
+		"choice",
+		"1j1xoin19bju0k"
+	],
+	"feat:chef|xphb": [
+		"hand-written",
+		"0ycfnu005j5pug"
+	],
+	"feat:crafter|xphb": [
+		"hand-written",
+		"1si7qqn18uh4l3"
+	],
+	"feat:crossbow expert|xphb": [
+		"hand-written",
+		"1w8oy4b1f9c6xz"
+	],
+	"feat:crusher|xphb": [
+		"choice",
+		"0zcpngu0cj23r9"
+	],
+	"feat:defense|xphb": [
+		"hand-written",
+		"1p01dmn0hfv28u"
+	],
+	"feat:defensive duelist|xphb": [
+		"hand-written",
+		"16c5r9r0yajao2"
+	],
+	"feat:druidic warrior|xphb": [
+		"choice",
+		"1fknos305zsflr"
+	],
+	"feat:dual wielder|xphb": [
+		"choice",
+		"1pglad2106u6x9"
+	],
+	"feat:dueling|xphb": [
+		"hand-written",
+		"16iwoel1paq5d0"
+	],
+	"feat:durable|xphb": [
+		"hand-written",
+		"1p7mdba0ncinyd"
+	],
+	"feat:elemental adept|xphb": [
+		"hand-written",
+		"0d0qj4918ech7b"
+	],
+	"feat:fey-touched|xphb": [
+		"choice",
+		"0wx72ys0e8w1is"
+	],
+	"feat:grappler|xphb": [
+		"choice",
+		"0b3pv160ok8r90"
+	],
+	"feat:great weapon fighting|xphb": [
+		"hand-written",
+		"0s409p41r4jbm4"
+	],
+	"feat:great weapon master|xphb": [
+		"hand-written",
+		"0lft6oj15fj7va"
+	],
+	"feat:healer|xphb": [
+		"reference",
+		"1r3bvue0ibocz1"
+	],
+	"feat:heavily armored|xphb": [
+		"choice",
+		"0clgali1luwuke"
+	],
+	"feat:heavy armor master|xphb": [
+		"hand-written",
+		"1j9cy5z0ujfjw1"
+	],
+	"feat:inspiring leader|xphb": [
+		"hand-written",
+		"0p8wm1m0wapzby"
+	],
+	"feat:interception|xphb": [
+		"hand-written",
+		"0e62xij0tfwh90"
+	],
+	"feat:keen mind|xphb": [
+		"hand-written",
+		"1pdbu2415w11sr"
+	],
+	"feat:lightly armored|xphb": [
+		"choice",
+		"07cj3ur1fnqkmt"
+	],
+	"feat:lucky|xphb": [
+		"hand-written",
+		"0o8aou71fa9vne"
+	],
+	"feat:mage slayer|xphb": [
+		"choice",
+		"05tmga50mdmtnb"
+	],
+	"feat:magic initiate|xphb": [
+		"hand-written",
+		"1b5hlpt0u2b1zo"
+	],
+	"feat:magic initiate; cleric|xphb": [
+		"choice",
+		"0r74drk013y8vd"
+	],
+	"feat:magic initiate; druid|xphb": [
+		"choice",
+		"1ksqfym0td1p8b"
+	],
+	"feat:magic initiate; wizard|xphb": [
+		"choice",
+		"14bc83v0hf1se6"
+	],
+	"feat:martial weapon training|xphb": [
+		"choice",
+		"1p68oid116hrxn"
+	],
+	"feat:medium armor master|xphb": [
+		"hand-written",
+		"1ldk43c0mn2e86"
+	],
+	"feat:moderately armored|xphb": [
+		"choice",
+		"1l1xqbw01bezg3"
+	],
+	"feat:mounted combatant|xphb": [
+		"choice",
+		"1g2f01o0xqhv9d"
+	],
+	"feat:musician|xphb": [
+		"hand-written",
+		"1hli2kb1795r45"
+	],
+	"feat:observant|xphb": [
+		"hand-written",
+		"092jtmx12evn1j"
+	],
+	"feat:piercer|xphb": [
+		"choice",
+		"0u4zjyy1g61lai"
+	],
+	"feat:poisoner|xphb": [
+		"hand-written",
+		"13rpt020lwri4l"
+	],
+	"feat:polearm master|xphb": [
+		"hand-written",
+		"1e9mr490im1h42"
+	],
+	"feat:protection|xphb": [
+		"reference",
+		"1ubnsev01a8yyh"
+	],
+	"feat:resilient|xphb": [
+		"hand-written",
+		"04brf1x13hdimv"
+	],
+	"feat:ritual caster|xphb": [
+		"hand-written",
+		"0xeyrer1r7kgj4"
+	],
+	"feat:savage attacker|xphb": [
+		"reference",
+		"05692ik1w3nnd0"
+	],
+	"feat:sentinel|xphb": [
+		"choice",
+		"08wbqjh12bv04k"
+	],
+	"feat:shadow-touched|xphb": [
+		"choice",
+		"040zqqr0wo8dy3"
+	],
+	"feat:sharpshooter|xphb": [
+		"calculated",
+		"09o7y571nra8e7"
+	],
+	"feat:shield master|xphb": [
+		"calculated",
+		"16uns7d0bqyzko"
+	],
+	"feat:skill expert|xphb": [
+		"choice",
+		"0hegr9q1r53acn"
+	],
+	"feat:skilled|xphb": [
+		"choice",
+		"0x56gqp02xnkgt"
+	],
+	"feat:skulker|xphb": [
+		"hand-written",
+		"1yv7b4t0tz3puz"
+	],
+	"feat:slasher|xphb": [
+		"choice",
+		"1i2y79w1xxph45"
+	],
+	"feat:speedy|xphb": [
+		"hand-written",
+		"1b5c7960pj4vwq"
+	],
+	"feat:spell sniper|xphb": [
+		"choice",
+		"05vz35p1065hdy"
+	],
+	"feat:tavern brawler|xphb": [
+		"hand-written",
+		"09c0nus0nbmsuj"
+	],
+	"feat:telekinetic|xphb": [
+		"choice",
+		"0r5pziw1w103tb"
+	],
+	"feat:telepathic|xphb": [
+		"choice",
+		"0gfstgh10fjtw1"
+	],
+	"feat:thrown weapon fighting|xphb": [
+		"hand-written",
+		"02pbob91nj8kb6"
+	],
+	"feat:tough|xphb": [
+		"hand-written",
+		"1k5oqx00koiii5"
+	],
+	"feat:two-weapon fighting|xphb": [
+		"hand-written",
+		"0cbsaa21otoup0"
+	],
+	"feat:unarmed fighting|xphb": [
+		"hand-written",
+		"1fndvng09jnuyx"
+	],
+	"feat:war caster|xphb": [
+		"hand-written",
+		"1r6ktel0sexc4x"
+	],
+	"feat:weapon master|xphb": [
+		"hand-written",
+		"0gh1i281ucld2n"
+	]
+}
