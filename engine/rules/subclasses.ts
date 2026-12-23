@@ -4,7 +4,7 @@ import {ABILITY_NAME, cap, num, sum, type Ability} from "../model.ts";
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
 import type {Ent} from "../loader/copy.ts";
 import {plain} from "../text.ts";
-import {adv, column, columnText, die, hooks, isMelee, isRanged, least1, level, levelPart, plus, prop, steps, sub} from "./kit.ts";
+import {adv, column, columnText, die, hooks, isMelee, isRanged, least1, level, levelPart, plus, prop, steps, sub, swapGranted} from "./kit.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest", BOTH = "Long Rest, one on a Short Rest";
 const NONMAGIC = "from nonmagical attacks";
@@ -63,6 +63,13 @@ const bladesong = (b: Build, o: Owner) => {
 };
 
 export const SUBCLASSES: Rule[] = [
+	sub("artificer|tce", "armorer|tce", 9, "armor modifications", ["In addition, the maximum number of items you can infuse at once increases by 2, but those extra items must be part of your Arcane Armor."], {
+		finish: (b, o) => b.show(o, {label: "Infused items at once", num: sum([{label: "Artificer table", value: column(b, o, "Infused Items").value}, {label: "Armor Modifications, only for your Arcane Armor", value: 2, src: o.src}])}),
+	}),
+	...(["phb", "xphb"] as const).flatMap(s => [
+		sub(`sorcerer|${s}`, "aberrant mind|tce", s === "phb" ? 1 : 3, "psionic spells", ["Whenever you gain a sorcerer level, you can replace one spell you gained from this feature with another spell of the same level.", "The new spell must be a divination or an enchantment spell from the sorcerer, warlock, or wizard spell list."], {gain: (b, o) => swapGranted(b, o, ["D", "E"], ["sorcerer", "warlock", "wizard"])}),
+		sub(`sorcerer|${s}`, "clockwork soul|tce", s === "phb" ? 1 : 3, "clockwork magic", ["Whenever you gain a sorcerer level, you can replace one spell you gained from this feature with another spell of the same level.", "The new spell must be an abjuration or a transmutation spell from the sorcerer, warlock, or wizard spell list."], {gain: (b, o) => swapGranted(b, o, ["A", "T"], ["sorcerer", "warlock", "wizard"])}),
+	]),
 	// ------------------------------------------------------------------ Artificer
 	sub("artificer|efa", "alchemist|efa", 3, "experimental elixir", ["you can make an additional elixir at the end of each Long Rest: a total of three at level 5, four at level 9, and five at level 15."], {finish: (b, o) => b.show(o, {label: "Elixirs", num: steps(b, o, [[3, 2], [5, 3], [9, 4], [15, 5]])})}),
 	sub("artificer|tce", "alchemist|tce", 3, "experimental elixir", ["you can make more elixirs at the end of a long rest: two at 6th level and three at 15th level."], {finish: (b, o) => b.show(o, {label: "Elixirs", num: steps(b, o, [[3, 1], [6, 2], [15, 3]])})}),
@@ -269,6 +276,8 @@ export const SUBCLASSES: Rule[] = [
 		},
 	}),
 	{kind: "subclass", uid: "scion of the three|rogue|xphb|frhof", quotes: [], quiet: true, replaces: ["additionalSpells"]},
+	sub("rogue|phb", "thief|phb", 13, "use magic device", ["You ignore all class, race, and level requirements on the use of magic items."], {gain: (b, o) => b.flag("any magic item", o.src)}),
+	sub("rogue|xphb", "thief|xphb", 13, "use magic device", ["You can attune to up to four magic items at once."], {gain: (b, o) => { if (b.attuneMax.value < 4) b.attuneMax = num(4, "Use Magic Device", o.src); }}),
 	sub("rogue|phb", "scout|xge", 3, "survivalist", ["you gain proficiency in the Nature and Survival skills if you don't already have it.", "Your proficiency bonus is doubled for any ability check you make that uses either of those proficiencies."], {gain: (b, o) => { for (const s of ["nature", "survival"]) { b.trainSkill(s, o.src); b.expertSkill(s, o.src); } }}),
 	sub("rogue|phb", "soulknife|tce", 3, "psionic power", PSI_QUOTES, psiDice),
 	sub("rogue|xphb", "soulknife|xphb", 3, "psionic power", ["The Soulknife Energy Dice table shows the number of these dice you have when you reach certain Rogue levels, and the table shows the die size.", "You regain one of your expended Psionic Energy Dice when you finish a Short Rest, and you regain all of them when you finish a Long Rest."], {

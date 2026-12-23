@@ -4,6 +4,8 @@ import {askFeat} from "../../derive/classes.ts";
 import {ABILITIES} from "../../model.ts";
 
 export const OLDER_BOOKS: Rule[] = [{
+	kind: "variantrule", uid: "attunement-limit", book: "xphb", quotes: ["You can be attuned to no more than three magic items at a time."], by: "The sheet counts attuned items and warns past the limit",
+}, {
 	kind: "variantrule", uid: "older-books", book: "xphb",
 	quotes: [
 		"If you're using a background from an older book, adjust your ability scores by increasing one score by 2 and a different one by 1, or increase three scores by 1. None of these increases can raise a score above 20.",

@@ -15,6 +15,7 @@
 		...x.languages.map(l => [`l:${l.name}`, l.name] as [string, string]),
 		...x.spells.map(p => [`p:${p.uid}`, p.ent.name] as [string, string]),
 		...x.resist.map(r => [`r:${r.type}`, `Resistance to ${r.type}${r.when ? ` ${r.when}` : ""}`] as [string, string]),
+		...x.defenses.map(d => [`d:${d.kind}${d.type}`, `${d.kind === "vulnerable" ? "Vulnerable to" : "Immune to"} ${d.type}`] as [string, string]),
 		...x.masteries.map(m => [`m:${m}`, `${game.db!.need("item", m).name} mastery`] as [string, string]),
 		...x.gear.map(g => [`g:${g.id}`, g.qty > 1 ? `${g.qty} × ${g.name}` : g.name] as [string, string]),
 	]);

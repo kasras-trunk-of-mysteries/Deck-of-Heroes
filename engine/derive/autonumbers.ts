@@ -5,13 +5,13 @@ import {sentences, textBits} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
 
 const DC_NEW = /DC(?: equals)? 8 plus (?:your |the )([^.;]*?modifier[^.;]*?)(?: \(your choice\))? and (?:your )?Proficiency Bonus/g;
-const DC_OLD = /(?:DC (?:is |equals |equal to |of |= ?)?|\()8 \+ (?:your proficiency bonus \+ (?:your |the )([^.;)]*?modifier[^.;)]*?)|(?:your |the )([^.;)]*?modifier) \+ your proficiency bonus)(?=[.;,)]| \(| or | and |$)/g;
+const DC_OLD = /(?:DC (?:for this saving throw )?(?:is |equals |equal to |of |= ?)?|\()8 \+ (?:your proficiency bonus \+ (?:your |the )([^.;)]*?modifier[^.;)]*?)|(?:your |the )([^.;)]*?modifier) \+ your proficiency bonus)(?=[.;,)]| \(| or | and |$)/g;
 const REST = "(short or long rest|short rest|long rest)";
 const ABILITY = "(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)";
 const COUNT = new RegExp(`\\bnumber of times equal to (?:(twice |half )?your (proficiency bonus)|your ${ABILITY} modifier)`, "i");
 const TIMES = /\b(?:use this (?:feature|trait|reaction|ability|benefit|action|bonus action)|do so) (once|twice|two times|three times|four times)\b(?! (?:per|on|each|a) )/i;
 const REGAIN = new RegExp(`regain (?:all|any|the)? ?(?:expended|of them|of its|uses|spent)?[^.]*?\\b(?:when|whenever|after|once) you finish a ${REST}`, "i");
-const ONCE = new RegExp(`Once you (?!cast)[^.]*?, you can't ([^.]*?) again until you (?:roll Initiative or )?finish a ${REST}`, "i");
+const ONCE = new RegExp(`(?:Once|After) you (?!cast)[^.]*?, you can't ([^.]*?) again until you (?:roll Initiative or )?(?:finish|complete) a ${REST}`, "i");
 const MUST = new RegExp(`you (?:must|have to|need to) finish a ${REST} before you can (?:use (?:it|this \\w+)|do so) again`, "i");
 // Only later in a sentence: "At 10th level, ..." at its start is when the feature itself arrives
 const LATER = /(?:[Ss]tarting at|when you reach|\bat) (?:\w+ )?(?:levels? \d+|\d+\w\w level)/;

@@ -9,7 +9,7 @@
 	import Rich from "./Rich.svelte";
 	import SubclassTable from "./SubclassTable.svelte";
 
-	let {kind, uid, mine = false, small = false}: {kind: Kind; uid: string; mine?: boolean; small?: boolean} = $props();
+	let {kind, uid, part, mine = false, small = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean} = $props();
 	const db = game.db!;
 	const e = $derived(db.need(kind, uid));
 	const fluff = $derived(db.fluff.get(`${kind}:${e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid}`));
@@ -20,21 +20,34 @@
 	const classParts = $derived(kind === "class" ? (e.classFeatures as any[]).map(r => db.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature))) : []);
 	/** Each level's opening entry points at the features gained there, which are printed in its place. */
 	const subParts = $derived<Ent[]>(kind === "subclass" ? (e.subclassFeatures as string[]).map(r => db.need("subclassFeature", subclassUid(r))) : []);
+	const block = $derived.by(() => {
+		if (!part) return undefined;
+		let got: any;
+		const walk = (x: any): void => { if (got) return; if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object") { if (String(x.name).toLowerCase() === part.toLowerCase()) got = x; else Object.values(x).forEach(walk); } };
+		walk(e.entries);
+		return got;
+	});
+	/** A discipline's own parts: its focus and what each amount of psi does. */
+	const psi = $derived(kind === "psionic" ? [...(e.entries ?? []), ...(e.focus ? [{type: "entries", name: "Psychic Focus", entries: [e.focus]}] : []), ...(e.modes ?? []).map((m: any) => ({type: "entries", name: `${m.name}${m.cost ? ` (${m.cost.min === m.cost.max ? m.cost.min : `${m.cost.min}–${m.cost.max}`} psi${m.concentration ? `; concentration, ${m.concentration.duration} ${m.concentration.unit}.` : ""})` : ""}`, entries: [...(m.entries ?? []), ...(m.submodes ?? []).map((s: any) => ({type: "entries", name: `${s.name}${s.cost ? ` (${s.cost.min} psi)` : ""}`, entries: s.entries}))]}))] : []);
 	const masteries = $derived<Ent[]>(kind === "item" ? (e.mastery ?? []).map((m: any) => db.get("itemMastery", masteryUid(m))).filter(Boolean) : []);
 </script>
 
 <article class="entry" class:small>
 	<header>
-		<h2>{printed(e)}</h2>
+		<h2>{part ?? printed(e)}</h2>
 		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{noun(kind)}</p>{/if}
 	</header>
 	{#if list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>{/if}
 
-	{#if kind === "class"}
+	{#if part}
+		<Entries entries={block?.entries ?? block?.entry ?? []} depth={1} {mine} />
+	{:else if kind === "psionic"}
+		<Entries entries={psi} depth={1} {mine} />
+	{:else if kind === "class"}
 		<Entries entries={intro} depth={1} />
-		<ClassTable ent={e} />
+		{#if e.classTableGroups}<ClassTable ent={e} />{/if}
 		{#each classParts as f}<h3>Level {f.level}: {f.name}</h3><Entries entries={f.entries} depth={1} {mine} />{/each}
-		<h3>Starting equipment</h3><Entries entries={e.startingEquipment.entries} depth={1} />
+		{#if e.startingEquipment}<h3>Starting equipment</h3><Entries entries={e.startingEquipment.entries ?? [{type: "list", items: e.startingEquipment.default ?? []}, ...(e.startingEquipment.goldAlternative ? [`Or ${e.startingEquipment.goldAlternative} GP to buy your own.`] : [])]} depth={1} />{/if}
 	{:else if kind === "subclass"}
 		<Entries entries={intro} depth={1} />
 		{#if e.subclassTableGroups}<SubclassTable ent={e} />{/if}
@@ -46,7 +59,7 @@
 		{#if e.entries}<Entries entries={kind === "itemProperty" ? e.entries.flatMap((x: any) => (x.name === printed(e) ? x.entries : [x])) : e.entries} depth={1} {mine} />{/if}
 		{#each masteries as m}<p><span class="run">{m.name}.</span> <Rich text={m.entries[0]} {mine} /></p>{/each}
 		{#if e.entriesHigherLevel}<Entries entries={e.entriesHigherLevel} depth={2} {mine} />{/if}
-		{#if e.packContents}<p><span class="run">Holds</span> {e.packContents.map((c: any) => { const i = db.need("item", typeof c === "string" ? c : c.item); return `${c.quantity ? `${c.quantity} ` : ""}${i.name}`; }).join(", ")}.</p>{/if}
+		{#if e.packContents}<p><span class="run">Holds</span> {e.packContents.map((c: any) => { const uid = typeof c === "string" ? c : c.item; return `${c.quantity ? `${c.quantity} ` : ""}${uid ? db.get("item", uid)?.name ?? uid.split("|")[0] : c.special}`; }).join(", ")}.</p>{/if}
 	{/if}
 </article>
 

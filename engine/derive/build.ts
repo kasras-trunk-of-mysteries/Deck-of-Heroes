@@ -144,6 +144,11 @@ export class Build {
 	warnings: {text: string; from?: Src}[] = [];
 	/** Spells a feature takes out of the number a caster may choose freely, by caster. */
 	fewer = new Map<string, number>();
+	/** What magic items add to spells and to the Proficiency Bonus. */
+	spellAttack: Part[] = [];
+	spellDc: Part[] = [];
+	pbMore: Part[] = [];
+	attuneMax: Num = num(3, "Three at a time");
 	priceCut: {percent: number; src: Src} | null = null;
 	/** Spells added to what a class can choose from, by a patron, a dragonmark or a guild. */
 	expanded: {uid?: string; filter?: SpellFilter; slot: number; cls?: string; from: Src}[] = [];
@@ -172,8 +177,8 @@ export class Build {
 
 	// ------------------------------------------------------------ numbers
 
-	get pb (): number { return Math.floor((this.level + 7) / 4); }
-	pbNum (label = "Proficiency Bonus"): Num { return num(this.pb, label, {label: `Level ${this.level}`, kind: "variantrule", uid: "proficiency|xphb"}); }
+	get pb (): number { return Math.floor((this.level + 7) / 4) + this.pbMore.reduce((t, p) => t + p.value, 0); }
+	pbNum (label = "Proficiency Bonus"): Num { return sum([{label, value: Math.floor((this.level + 7) / 4), src: {label: `Level ${this.level}`, kind: "variantrule", uid: "proficiency|xphb"}}, ...this.pbMore]); }
 	score (a: Ability): number { return this.scores[a].reduce((t, p) => t + p.value, 0); }
 	mod (a: Ability): number { return modOf(this.score(a) || 10); }
 	modPart (a: Ability): Part { return {label: `${ABILITY_NAME[a]} modifier`, value: this.mod(a)}; }
@@ -261,6 +266,8 @@ export class Build {
 		// Waits, because another source at this level may still grant the sense itself
 		this.onFinish(() => { const had = this.senses.get(name); if (had && had.num.parts[0].src !== src) had.num = sum([...had.num.parts, {label: src.label, value: by, src}]); });
 	}
+	/** Kinds of armor ("MA", "HA", "LA") in which a way of moving can't be used. */
+	noSpeedIn = new Map<string, {armor: string[]; from: Src}>();
 	moveAs (name: string, times: number, from: Src): void { const had = this.speedAs.get(name); if (!had || had.times < times) this.speedAs.set(name, {times, from}); }
 	moveFixed (name: string, value: number, src: Src): void { const had = this.speedFixed.get(name); if (!had || had.value < value) this.speedFixed.set(name, num(value, src.label, src)); }
 	moreSpeed (value: number, src: Src, when?: "none" | "notHeavy"): void { when ? this.speedIf.push({value, src, when}) : this.speed.push({label: src.label, value, src}); }
@@ -344,6 +351,9 @@ export class Build {
 
 	/** Some fields offer alternatives, such as artisan's tools or an instrument. The first pick decides which one applies. */
 	private oneOf (list: any[], o: Owner, field: string, title: string, label: (x: any, i: number) => string): any {
+		// "You gain the Strixhaven Initiate feat and must choose Lorehold within it."
+		const must = o.id.startsWith("bg:") ? /must choose (\w+) within it/.exec(JSON.stringify(this.background?.entries ?? ""))?.[1] : undefined;
+		if (must && list.some(x => String(x.name).startsWith(must))) list = list.filter(x => String(x.name).startsWith(must));
 		if (list.length === 1) return list[0];
 		const options = list.map((x, i) => ({id: String(x.name ?? i).toLowerCase(), label: label(x, i)}));
 		const got = this.pick({id: `${o.id}:${field}`, kind: "list", title: `${o.src.label}: ${title}`, ask: "Choose one.", count: 1, options, owner: o, swap: this.swap(o.ent, field)})[0];
@@ -589,6 +599,13 @@ export class Build {
 		return sub?.spellcastingAbility ?? null;
 	}
 
+	/** The text of an entry, with the text of its features when it is a subclass. */
+	wordsOf (o: Owner): string {
+		const e = o.ent;
+		const own = e._kind === "subclass" ? this.db.all("subclassFeature").filter(f => f.subclassShortName === e.shortName && f.subclassSource === e.source && f.className === e.className && f.classSource === e.classSource) : [];
+		return JSON.stringify([e.entries, own.map(f => f.entries)]);
+	}
+
 	/** Adds the spells a species, feat or subclass grants. Returns the ability they are cast with. */
 	spellField (list: any[], o: Owner): Ability | null {
 		const names = (x: any): string => {
@@ -616,7 +633,14 @@ export class Build {
 		const add = (uid: string, how: GrantedSpell["how"], use: Use = {}) => {
 			const id = this.spellUid(uid);
 			if (!this.db.get("spell", id)) return this.byHand(o, `Spell: ${cap(id.split("|")[0])}`);
-			this.addSpell({uid: id, how: this.db.need("spell", id).level === 0 && !use.free ? "cantrip" : how, ability, from: o.src, ...use});
+			const cantrip = this.db.need("spell", id).level === 0;
+			// "If you already know this cantrip, you learn a different wizard cantrip of your choice."
+			const other = cantrip && typeof uid === "string" && /If you already know (?:it|this cantrip), you learn a different (\w+) cantrip of your choice/i.exec(this.wordsOf(o))?.[1];
+			if (other) this.defer(40, () => {
+				if (!this.spells.some(s => s.uid === id)) return this.addSpell({uid: id, how: "cantrip", ability, from: o.src});
+				this.askSpells(`${o.id}:instead`, [parseSpellFilter(`level=0|class=${other}`)], 1, true, o, x => this.addSpell({uid: x, how: "cantrip", ability, from: o.src}));
+			});
+			else this.addSpell({uid: id, how: cantrip && !use.free ? "cantrip" : how, ability, from: o.src, ...use});
 		};
 		let asked = 0;
 		const times = (key: string, back: string): Use => {
@@ -765,7 +789,7 @@ export class Build {
 	freeCast (uid: string, max: Num, back: string): void { for (const s of this.spells) if (s.uid === uid && s.how !== "book") s.free = {max, back}; }
 	addSpell (s: Omit<GrantedSpell, "ent">): void {
 		// The same spell from the same feature is one spell, whether a field or a sentence names it
-		if (this.spells.some(x => x.uid === s.uid.toLowerCase() && x.from.uid === s.from.uid && x.from.label === s.from.label)) return;
+		if (this.spells.some(x => x.uid === s.uid.toLowerCase() && (x.from.uid === s.from.uid && x.from.label === s.from.label || s.how === "cantrip" && x.how === "cantrip" && x.ability === s.ability && !s.free && !x.free && x.from.kind !== "feat"))) return;
 		this.spells.push({...s, uid: s.uid.toLowerCase(), ent: this.db.need("spell", s.uid)});
 	}
 }

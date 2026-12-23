@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One decision at a time in the middle, the hero's parchment beside it.
 	import {fade} from "svelte/transition";
-	import {backgroundDeck, choiceDeck, classDeck, speciesDeck} from "../cards/deck.ts";
+	import {backgroundDeck, choiceDeck, classDeck, putAway, speciesDeck} from "../cards/deck.ts";
 	import Deck from "../cards/Deck.svelte";
 	import {game} from "../lib/game.svelte.ts";
 	import type {Stop} from "../lib/path.ts";
@@ -46,17 +46,17 @@
 			<div class="stage" in:fade={{duration: game.still ? 0 : 220}}>
 				{#if stop.view === "class"}
 					<Heading title="Choose a class" ask="What does your hero do when trouble comes?" />
-					<div class="fill"><Deck items={classDeck(db, hero, game.book!.likes)} chosen={hero.levels[0]?.cls} verb="Choose the" onchoose={id => take("class", id)} /></div>
+					<div class="fill"><Deck items={classDeck(db, hero, game.book!.likes)} chosen={hero.levels[0]?.cls} away={putAway(db, hero, "class")} verb="Choose the" onchoose={id => take("class", id)} /></div>
 				{:else if stop.view === "level"}<Level />
 				{:else if stop.view === "species"}
 					<Heading title="Choose a species" ask="What people does your hero come from?" />
-					<div class="fill"><Deck items={speciesDeck(db, hero)} chosen={hero.species} onchoose={id => take("species", id)} /></div>
+					<div class="fill"><Deck items={speciesDeck(db, hero)} chosen={hero.species} away={putAway(db, hero, "species")} onchoose={id => take("species", id)} /></div>
 				{:else if stop.view === "background"}
 					<Heading title="Choose a background" ask="How did your hero live before the adventure?" />
-					<div class="fill"><Deck items={backgroundDeck(db, hero)} chosen={hero.background} onchoose={id => take("background", id)} /></div>
+					<div class="fill"><Deck items={backgroundDeck(db, hero)} chosen={hero.background} away={putAway(db, hero, "background")} onchoose={id => take("background", id)} /></div>
 				{:else if stop.view === "cards" && stop.choice}
 					<Heading title={stop.title} ask={stop.choice.ask} />
-					<div class="fill"><Deck items={choiceDeck(db, stop.choice)} chosen={stop.choice.picked[0]} onchoose={id => deal(stop, id)} /></div>
+					<div class="fill"><Deck items={choiceDeck(db, stop.choice)} chosen={stop.choice.picked[0]} away={stop.choice.kind === "subclass" ? putAway(db, hero, "subclass") : 0} onchoose={id => deal(stop, id)} /></div>
 				{:else if stop.view === "abilities"}<Abilities />
 				{:else if stop.view === "raise" && stop.choice}<Abilities raise={stop.choice} />
 				{:else if stop.view === "book" && stop.choice}<Book choice={stop.choice} onnext={() => game.next()} />

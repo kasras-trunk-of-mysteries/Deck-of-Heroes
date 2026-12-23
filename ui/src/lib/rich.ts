@@ -5,7 +5,7 @@ export type Piece = {text: string} | {em: "i" | "b" | "note"; kids: Piece[]} | {
 
 const KIND: Record<string, Kind> = {
 	spell: "spell", item: "item", condition: "condition", status: "status", disease: "disease", feat: "feat", skill: "skill", sense: "sense", action: "action", variantrule: "variantrule",
-	language: "language", itemMastery: "itemMastery", itemProperty: "itemProperty", optfeature: "optionalfeature", background: "background", race: "species",
+	language: "language", itemMastery: "itemMastery", itemProperty: "itemProperty", optfeature: "optionalfeature", background: "background", race: "species", class: "class", psionic: "psionic",
 };
 const EM: Record<string, "i" | "b" | "note"> = {i: "i", italic: "i", b: "b", bold: "b", note: "note"};
 
@@ -43,11 +43,11 @@ function find (db: Db, kind: Kind, body: string): string | undefined {
 }
 
 /** The first sentences of an entry's introduction, for the front of a card. */
-export function firstLine (ent: Ent | undefined, max = 150): string {
+export function firstLine (ent: Ent | undefined, max = 150, skip?: RegExp): string {
 	let found = "";
 	const walk = (x: any): void => {
 		if (found) return;
-		if (typeof x === "string") found = plain(x);
+		if (typeof x === "string") { const t = plain(x); if (!skip?.test(t)) found = t; }
 		else if (Array.isArray(x)) x.forEach(walk);
 		else if (x && typeof x === "object") { walk(x.entries); walk(x.items); walk(x.entry); }
 	};

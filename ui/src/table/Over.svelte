@@ -2,7 +2,6 @@
 	// Small papers laid over the table: a rule that was tapped, how a number adds up, and the table rules.
 	import {fly} from "svelte/transition";
 	import art from "../../../art/art.json";
-	import {READY} from "../../../engine/ledger/ready.ts";
 	import {signed} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -12,7 +11,8 @@
 	let credits = $state(false);
 	const close = () => { if (game.sum) game.sum = null; else if (game.notes.length) game.notes = []; else game.drawer = false; };
 	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && (game.sum || game.notes.length || game.drawer)) { e.stopPropagation(); close(); } };
-	const books = $derived(READY.sources.map(s => game.db?.bookName(s) ?? s));
+	const books = $derived(game.db ? [...new Set((["class", "subclass", "species", "background", "feat", "spell", "item"] as const).flatMap(k => game.db!.all(k).map(e => e.source)))].map(s => game.db!.bookName(s)).sort() : []);
+	let shelf = $state(false);
 	const list = [...new Map(Object.values(art).map(a => [a.title, a])).values()];
 </script>
 
@@ -23,8 +23,9 @@
 		<div class="sheet paper scroll" in:fly={go} role="dialog" aria-label="Table rules">
 			<h2>Table rules</h2>
 			<h3>Books on the shelf</h3>
-			<p>{books.join(", ")}: Fighter with {READY.subclasses.length} subclasses, every species, every background and every feat.</p>
-			<p class="soft">Everything else is in the download too, but stays face down until each of its rules has been read and tested.</p>
+			<p>{books.length} books, all by Wizards of the Coast. <button class="link" onclick={() => (shelf = !shelf)}>{shelf ? "Hide the list" : "Show the list"}</button></p>
+			{#if shelf}<p class="soft">{books.join(", ")}.</p>{/if}
+			{#if game.hero}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.mixed} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, mixed: on}; }); }}> This hero may use everything: both editions, and older printings that a newer book replaced</label>{/if}
 			<h3>Movement</h3>
 			<label class="tick"><input type="checkbox" checked={!game.still} onchange={e => { game.still = !e.currentTarget.checked; game.settle(); }}> Cards slide, dice tumble, candles flicker</label>
 			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}

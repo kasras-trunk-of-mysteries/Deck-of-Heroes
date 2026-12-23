@@ -1,9 +1,11 @@
 <script lang="ts">
 	// The hero's pack and purse, and the book's price list.
-	import {coins, isArmor, isShield, price, type Ent} from "../../../engine/index.ts";
+	import {cap, closed, coins, isArmor, isMagic, isShield, price, type Ent} from "../../../engine/index.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {itemLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {about} from "../lib/look.ts";
+	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
@@ -16,13 +18,20 @@
 	const see = $derived(shown ? db.get("item", shown) : undefined);
 	const core = $derived(hero.edition === "2024" ? "XPHB" : "PHB");
 	const ORDER = ["Simple Melee Weapon", "Simple Ranged Weapon", "Martial Melee Weapon", "Martial Ranged Weapon", "Light Armor", "Medium Armor", "Heavy Armor", "Shield"];
-	const wares = $derived.by(() => {
+	/** Everything this hero could own: the price list, plain gear from other books, and magic items. */
+	const all = $derived(db.all("item").filter(i => !i._isGroup && !i._isVariant && !closed(db, i, hero)));
+	let magic = $state(false);
+	const RARITY = ["common", "uncommon", "rare", "very rare", "legendary", "artifact"];
+	const found = $derived(find ? search(find, all, i => i.name as string, i => about(db, "item", i._uid)) : null);
+	const wares = $derived.by((): (readonly [string, Ent[]])[] => {
 		const m = new Map<string, Ent[]>();
-		for (const i of db.all("item")) {
-			if (i.source !== core || i._isGroup || (i.rarity && i.rarity !== "none") || (find && !i.name.toLowerCase().includes(find.toLowerCase()))) continue;
-			const g = itemLine(db, i);
-			m.set(g, [...(m.get(g) ?? []), i]);
+		if (found) return ([[found.guess ? "Nothing is called that. These come closest" : "Found", found.hits.slice(0, 60)], ["Mentioned in their text", found.also.slice(0, 40)]] as const).filter(([, l]) => l.length);
+		for (const i of all) {
+			if (magic ? !isMagic(i) : i.source !== core || isMagic(i)) continue;
+			const g = magic ? cap(i.rarity) : itemLine(db, i);
+			m.has(g) ? m.get(g)!.push(i) : m.set(g, [i]);
 		}
+		if (magic) return [...m].map(([g, l]) => [g, l.sort((a, b) => a.name.localeCompare(b.name))] as const).sort(([a], [b]) => (RARITY.indexOf(a.toLowerCase()) + 99) % 99 - (RARITY.indexOf(b.toLowerCase()) + 99) % 99);
 		const at = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : 99);
 		return [...m].map(([g, l]) => [g, l.sort((a, b) => a.name.localeCompare(b.name))] as const).sort(([a], [b]) => at(a) - at(b) || a.localeCompare(b));
 	});
@@ -63,15 +72,16 @@
 					<button class="name" onclick={() => (shown = g.uid)}>{g.qty > 1 ? `${g.qty} × ` : ""}{g.name}</button>
 					{#if g.ent && isArmor(g.ent)}<button class="words" onclick={() => wear(g.uid, wornArmor !== g.uid)}>{wornArmor === g.uid ? "worn" : "wear"}</button>
 					{:else if g.ent && isShield(g.ent)}<button class="words" onclick={() => hold(!holding)}>{holding ? "in hand" : "hold"}</button>{/if}
+					{#if sheet.attunement.items.some(a => a.uid === g.uid)}{@const a = sheet.attunement.items.find(x => x.uid === g.uid)!}<button class="words" disabled={!!a.blocked && !a.on} title={a.blocked} onclick={() => game.attune(g.uid)}>{a.on ? "attuned" : "attune"}</button>{/if}
 					<button class="words off" aria-label="Remove {g.name}" onclick={() => remove(g.id)}>{g.paid != null ? "return" : "drop"}</button>
 				</div>
 			{:else}<p class="none">Nothing yet.</p>{/each}
 			{#if hero.dropped?.length}<button class="words" onclick={() => game.change(c => { delete c.dropped; })}>Take back the starting gear you dropped</button>{/if}
-			<h3>Price list</h3>
-			<input class="find" type="text" placeholder="Find by name" bind:value={find} aria-label="Find gear by name">
+			<h3>{magic ? "Magic items" : "Price list"} <button class="words" onclick={() => (magic = !magic)}>{magic ? "Show the price list" : "Show magic items"}</button></h3>
+			<input class="find" type="text" placeholder="Search {all.length.toLocaleString("en-US")} items" bind:value={find} aria-label="Search all gear">
 			{#each wares as [name, items] (name)}
 				<details open={!!find}><summary>{name} <small>{items.length}</small></summary>
-					{#each items as i (i._uid)}<button class="row ware" class:see={shown === i._uid} onclick={() => (shown = i._uid)}><span class="name">{i.name}</span><span class="note">{i.value == null ? "" : coins(price(cut, i)!)}</span></button>{/each}
+					{#each items as i (i._uid)}<button class="row ware" class:see={shown === i._uid} onclick={() => (shown = i._uid)}><span class="name">{i.name}</span><span class="note">{isMagic(i) ? (found ? cap(i.rarity) : i.reqAttune ? "attunement" : "") : i.value == null ? "" : coins(price(cut, i)!)}</span></button>{/each}
 				</details>
 			{/each}
 		</div>
@@ -79,8 +89,8 @@
 	<div class="leaf paper right">
 		<div class="scroll text">{#if see}<Reading kind="item" uid={see._uid} small mine />{:else}<p class="none">Tap anything to read about it.</p>{/if}</div>
 		{#if see}<div class="buy">
-			{#if cost != null}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
-			<button class="words" onclick={() => add(see._uid)}>Add as a gift</button>
+			{#if cost != null && !isMagic(see)}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
+			<button class="words" onclick={() => add(see._uid)}>{isMagic(see) ? "Add to the pack" : "Add as a gift"}</button>
 		</div>{/if}
 	</div>
 </div>

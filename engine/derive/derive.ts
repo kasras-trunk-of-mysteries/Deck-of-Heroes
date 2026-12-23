@@ -8,6 +8,8 @@ import {fixedHp, finishClass, gainClassLevel, recommendedIn, tableValue, type Cl
 import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
 import {featField} from "./feats.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
+import {attunements, wearMagic} from "./magic.ts";
+import {byText} from "../ledger/packages.ts";
 
 export interface Book {
 	/** Hand-written rules by "kind:uid". */
@@ -161,12 +163,18 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	}
 	if (bgOwner && background?.startingEquipment) {
 		const fix = b.rules.get(`background:${background._uid}`)?.gear;
-		askPackage(b, bag, bgOwner, fix ? fix(background.startingEquipment) : background.startingEquipment, "bg:gear");
+		askPackage(b, bag, bgOwner, byText(db, background, fix ? fix(background.startingEquipment) : background.startingEquipment), "bg:gear");
 	}
 	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid});
 	bag.coins += (char.coins ?? 0) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0);
 
+	wearMagic(b, bag.items);
+	const attunement = attunements(b, bag.items);
 	b.finish();
+	if (classes.length > 1) b.rules.get(`variantrule:multiclassing-${char.edition}`)?.finish?.(b, {id: "multiclass", src: {label: "Multiclassing"}, ent: {name: "Multiclassing"}, step: "class", level: 1, from: "Multiclassing"});
+	for (const c of b.casters) { if (b.spellAttack.length) c.attack = sum([...c.attack.parts, ...b.spellAttack]); if (b.spellDc.length) c.dc = sum([...c.dc.parts, ...b.spellDc]); }
+	const onNow = attunement.filter(a => a.on).length;
+	if (onNow > b.attuneMax.value) b.warnings.push({text: `You are attuned to ${onNow} magic items, but can only be attuned to ${b.attuneMax.value} at a time.`});
 
 	// Hit Points: each level's roll plus Constitution counts for at least 1
 	const con = b.mod("con");
@@ -222,7 +230,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		hp: sum(hp), hitDice: hitDice(classes),
 		ac, acOther: other,
 		initiative: sum([b.modPart("dex"), ...b.initiative]),
-		speed, speeds: speeds(b, speed.value),
+		speed, speeds: speeds(b, speed.value, worn.armor?.ent ?? null),
 		senses: [...b.senses].map(([name, x]) => ({name, num: x.num})),
 		passivePerception: sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]),
 		resist: b.resist, defenses: b.defenses, notes: b.notes,
@@ -230,7 +238,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		attacks: attacks(b, bag.items, hooks), attacksPerAction: b.attackCount, critOn: b.critOn, masteries: b.masteries,
 		casters, spells: b.spells, ...slotsOf(b, casters),
 		features: b.features.filter(f => !f.quiet), resources: b.resources,
-		gear: bag.items, coins: bag.coins, weight, carry,
+		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),
 		warnings: b.warnings,
 	};
@@ -243,9 +251,12 @@ const tall = (e: Ent, size: string): string[] | undefined => {
 };
 export const SIZE: Record<string, string> = {T: "Tiny", S: "Small", M: "Medium", L: "Large", H: "Huge", G: "Gargantuan"};
 /** Climbing, swimming and flying: a set number, or as fast as walking, whichever is better. */
-function speeds (b: Build, walk: number): Sheet["speeds"] {
+function speeds (b: Build, walk: number, armor: Ent | null): Sheet["speeds"] {
 	const out = new Map<string, Num>([...b.speedAs].map(([name, x]) => [name, num(walk * x.times, `Speed${x.times === 1 ? "" : ` × ${x.times}`}`, x.from)]));
 	for (const [name, n] of b.speedFixed) if ((out.get(name)?.value ?? 0) < n.value) out.set(name, n);
+	// Wings and claws that don't work in armor: the armor worn now decides
+	const worn = String(armor?.type ?? "").split("|")[0];
+	for (const [name, no] of b.noSpeedIn) if (out.has(name) && no.armor.includes(worn)) { out.delete(name); b.warnings.push({text: `You can't ${name.toLowerCase()} in ${armor!.name}.`, from: no.from}); }
 	return [...out].map(([name, n]) => ({name, num: n}));
 }
 

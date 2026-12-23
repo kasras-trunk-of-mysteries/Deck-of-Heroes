@@ -5,7 +5,7 @@
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
 	const sheet = $derived(game.sheet!);
-	const fresh = $derived(sheet.features.filter(f => f.level === sheet.level && f.kind !== "optionalfeature" || (f.kind === "species" && f.level === sheet.level)));
+	const fresh = $derived(sheet.features.filter(f => f.level === sheet.level && f.kind !== "optionalfeature" && f.kind !== "psionic" || (f.kind === "species" && f.level === sheet.level)));
 	const chosen = $derived(sheet.choices.flatMap(c => {
 		const old = game.rise?.before[c.id] ?? [];
 		const now = c.picked.filter(p => !old.includes(p)).map(p => c.options.find(o => o.id === p)?.label ?? p);

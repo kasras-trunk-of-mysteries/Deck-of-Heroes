@@ -2,6 +2,7 @@
 	// A new level: Hit Points first.
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import Classes from "./Classes.svelte";
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
 	const sheet = $derived(game.sheet!), hero = $derived(game.hero!);
@@ -9,18 +10,23 @@
 	const faces = $derived(game.db!.need("class", last.cls).hd.faces as number);
 	const con = $derived(sheet.abilities.con.mod);
 	let turn = $state(0);
+	let other = $state(false);
+	const name = $derived(game.db!.need("class", last.cls).name);
+	const into = (uid: string) => { other = false; game.change(c => { c.levels[c.levels.length - 1] = {cls: uid}; }); };
 	const roll = () => { turn++; game.change(c => { c.levels.at(-1)!.hp = rollDie(faces); }); };
 	const fixed = () => game.change(c => { delete c.levels.at(-1)!.hp; });
 	const base = $derived(last.hp ?? faces / 2 + 1);
 	const gain = $derived(Math.max(1, base + con));
 </script>
 
-<Heading title="Level {sheet.level}" ask="You grow tougher. Take the fixed {faces / 2 + 1}, or roll a D{faces} and live with it." />
+<Heading title="Level {sheet.level}: {name}" ask="You grow tougher. Take the fixed {faces / 2 + 1}, or roll a D{faces} and live with it." />
 <div class="mid">
 	{#key turn}<div class="gem" class:thrown={turn > 0}><small>{last.hp ? "Rolled" : "Fixed"}</small><b>{base}</b></div>{/key}
 	<p>{base} {con < 0 ? "−" : "+"} {Math.abs(con)} from Constitution{base + con < 1 ? ", and never less than 1" : ""}: <strong>{gain} Hit {gain === 1 ? "Point" : "Points"}</strong></p>
 	<div class="ways"><button class:on={!last.hp} onclick={fixed}>Take the fixed {faces / 2 + 1}</button><button class:on={!!last.hp} onclick={roll}>{last.hp ? "Roll again" : `Roll the D${faces}`}</button></div>
+	<button class="words" onclick={() => (other = true)}>Take this level in another class</button>
 </div>
+{#if other}<Classes onpick={into} onclose={() => (other = false)} />{/if}
 <Foot onact={() => { game.seal(`hp${sheet.level}`); game.next(); }} />
 
 <style>

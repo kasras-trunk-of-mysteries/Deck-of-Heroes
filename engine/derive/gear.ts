@@ -1,6 +1,6 @@
 // Starting equipment, bought and given gear, coins and carrying weight.
 import type {Ent} from "../loader/copy.ts";
-import {num, type GearItem, type Option} from "../model.ts";
+import {cap, num, type GearItem, type Option} from "../model.ts";
 import type {Build, Owner} from "./build.ts";
 
 /** Kinds of gear a package leaves open: a tool type, or a filter for weapons. */
@@ -22,8 +22,9 @@ export class Bag {
 		const ent = this.b.db.need("item", uid);
 		const contents = ent.packContents?.map((c: any) => {
 			const uid = typeof c === "string" ? c : c.item;
-			const i = uid ? this.b.db.need("item", uid) : undefined;
-			return {name: i?.name ?? c.special, qty: c.quantity ?? 1, uid: i?._uid ?? ""};
+			// Two sets of bullets name a single bullet the data doesn't list
+			const i = uid ? this.b.db.get("item", uid) : undefined;
+			return {name: i?.name ?? c.special ?? cap(String(uid).split("|")[0]), qty: c.quantity ?? 1, uid: i?._uid ?? ""};
 		});
 		// "Any simple weapon" and the like may name the same thing twice
 		this.items.push({id, uid: ent._uid, ent, name: extra.name ?? ent.name, qty, from, paid: extra.paid, weight: (ent.weight ?? 0) * qty, contents});

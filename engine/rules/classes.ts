@@ -63,6 +63,9 @@ function fromBook (b: Build, o: Owner, key: string, title: string, ask: string, 
 }
 
 export const CLASSES: Rule[] = [
+	...([[9, "1 die", "Beginning at 9th level, you can roll one additional weapon damage die when determining the extra damage for a critical hit with a melee attack.", 1], [13, "2 dice", "At 13th level, you can roll two additional weapon damage dice when determining the extra damage for a critical hit with a melee attack.", 2], [17, "3 dice", "At 17th level, you can roll three additional weapon damage dice when determining the extra damage for a critical hit with a melee attack.", 3]] as [number, string, string, number][]).map(([l, n, q, dice]) => cls("barbarian|phb", l, `brutal critical (${n})`, [q], {
+		finish: (b, o) => b.show(o, {label: "Extra weapon dice on a critical hit", num: num(dice, `Level ${l}`, o.src)}),
+	})),
 	// ------------------------------------------------------------------ Artificer
 	cls("artificer|efa", 1, "tinker's magic", ["You can use this feature a number of times equal to your Intelligence modifier (minimum of once), and you regain all expended uses when you finish a Long Rest."], {uses: (b, o) => [{max: least1(b, "int"), back: LONG}]}),
 	...(["artificer|efa", "artificer|tce"] as const).map(c => cls(c, 7, "flash of genius", [c.endsWith("efa") ? "The bonus equals your Intelligence modifier (minimum of +1)." : "you can use your reaction to add your Intelligence modifier to the roll."], {
@@ -71,6 +74,9 @@ export const CLASSES: Rule[] = [
 	})),
 	cls("artificer|tce", 6, "tool expertise", ["Your proficiency bonus is now doubled for any ability check you make that uses your proficiency with a tool."], {finish: (b, o) => { for (const t of b.tools.values()) t.expert ??= o.src; }}),
 	cls("artificer|tce", 1, "optional rule: firearm proficiency", ["your artificer is proficient with them."], {by: "Firearm proficiency is in the class's own list, marked as depending on the table"}),
+	...([["artificer|efa", 10, "magic item adept", "You can now attune to up to four magic items at once.", 4], ["artificer|efa", 18, "magic item master", "You can now attune to up to six magic items at once.", 6], ["artificer|tce", 10, "magic item adept", "You can attune to up to four magic items at once.", 4], ["artificer|tce", 14, "magic item savant", "You can attune to up to five magic items at once.", 5], ["artificer|tce", 18, "magic item master", "You can now attune to up to six magic items at once.", 6]] as const).map(([c, l, n, q, max]) => cls(c, l, n, [q], {
+		gain: (b, o) => { if (max > b.attuneMax.value) b.attuneMax = num(max, o.src.label, o.src); if (max === 5) b.flag("any magic item", o.src); },
+	})),
 	cls("artificer|tce", 20, "soul of artifice", ["You gain a +1 bonus to all saving throws per magic item you are currently attuned to."], {gain: (b, o) => b.note("saves", "+1 for each magic item you are attuned to", o.src)}),
 
 	// ------------------------------------------------------------------ Barbarian

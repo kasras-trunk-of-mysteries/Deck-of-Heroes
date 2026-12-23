@@ -21,7 +21,20 @@ const enhance = (b: Build, o: Owner) => {
 	void all;
 };
 
+const CLAWS = "You gain a natural attack that deals 1d6 necrotic damage and restores the same number of hit points to you.";
 export const SPECIES: Rule[] = [
+	...["dragonborn|phb", "dragonborn (ravenite)|egw", "dragonborn (draconblood)|egw"].map(u => trait(`${u}#breath weapon`, ["A creature takes 2d6 damage on a failed save, and half as much damage on a successful one.", "The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level."], {
+		finish: (b, o) => b.show(o, {label: "Damage", unit: "d6", num: num(b.level >= 16 ? 5 : b.level >= 11 ? 4 : b.level >= 6 ? 3 : 2, `Character level ${b.level}`)}),
+	})),
+	trait("giff|aag#hippo build", ["You have advantage on Strength-based ability checks and Strength saving throws."], {gain: (b, o) => { b.note("checks", "Advantage on Strength checks", o.src); b.note("save:str", "Advantage", o.src); }}),
+	trait("dwarf (kaladesh)|psk#artisan's expertise", ["Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies."], {
+		finish: (b, o) => { for (const c of b.choices) if (c.id.startsWith("sp:tool")) for (const u of c.picked) { const had = b.tools.get(u); if (had) had.expert = o.src; } },
+	}),
+	trait("grimlock|dmg#blindsight", ["You have no eyes, and cannot be blinded."], {gain: (b, o) => b.addDefense("condition", "Blinded", o.src)}),
+	trait("variant; gifted aetherborn|psk#drain life", [CLAWS], {
+		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:drain`, name: "Drain Life", source: "PSK", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d6", dmgType: "N", _own: true} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); },
+	}),
+	...["firbolg|mpmm", "firbolg|vgm"].map(u => trait(`${u}#speech of beast and leaf`, ["You have advantage on all Charisma checks you make to influence them."], {gain: (b, o) => b.note("checks", "Advantage on Charisma checks to influence beasts and plants", o.src)})),
 	...["dhampir|vrgr", "hexblood|vrgr", "reborn|vrgr"].map(u => legacy(`${u}#ancestral legacy`)),
 	trait("dhampir|vrgr#vampiric bite", ["You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls when you attack with this bite.", "It deals 1d4 piercing damage on a hit.", "Your fanged bite is a natural weapon, which counts as a simple melee weapon with which you are proficient."], {
 		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:bite`, name: "Vampiric Bite", source: "VRGR", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d4", dmgType: "P", _own: true} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); hooks(b).ability.push(i => (i !== "unarmed" && i._uid === w._uid ? {use: "con", src: o.src} : null)); },

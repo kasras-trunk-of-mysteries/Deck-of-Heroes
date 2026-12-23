@@ -30,6 +30,8 @@ export interface Character {
 	dropped?: string[];
 	coins?: number;
 	worn?: {armor?: string; shield?: boolean};
+	/** Magic items the hero is attuned to. */
+	attuned?: string[];
 	details: {alignment?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
 	/** Table rules switched on for this character. */
 	table?: {mixed?: boolean; books?: string[]};
@@ -215,6 +217,8 @@ export interface Sheet {
 	features: Feature[];
 	resources: Resource[];
 	gear: GearItem[];
+	/** Everything carried that needs attunement, and how many can be attuned at once. */
+	attunement: {items: {id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string}[]; max: Num};
 	/** Copper pieces left. */
 	coins: number;
 	weight: number;

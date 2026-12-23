@@ -1,10 +1,11 @@
 // What lies on the table for each big decision, built from the rules data.
 import {closed, lineageName, plain, SIZE, type Character, type Choice, type Db, type Ent, type Kind} from "../../../engine/index.ts";
 import {ABILITY_NAME, cap, printed, type Ability} from "../../../engine/index.ts";
+import {subclassFeatureUid} from "../../../engine/loader/load.ts";
 import {firstLine} from "../lib/rich.ts";
 import artList from "../../../art/art.json";
 
-export interface DeckItem { id: string; title: string; line?: string; facts?: string[]; art?: string; blocked?: string; star?: string; kind?: Kind; uid?: string }
+export interface DeckItem { id: string; title: string; line?: string; facts?: string[]; art?: string; blocked?: string; star?: string; kind?: Kind; uid?: string; /** Named when it isn't the edition's own Player's Handbook. */ book?: string; /** Words the search also looks at. */ also?: string }
 
 const PICTURES = new Set(Object.keys(artList));
 export const pictures = [...PICTURES];
@@ -15,14 +16,19 @@ export const focus = (url?: string): string => `50% ${FOCUS.get(url) ?? 22}%`;
 export const artFor = (kind: string, name: string): string | undefined => artOf(`${kind}/${name.toLowerCase()}`);
 
 const or = (x: string[]) => (x.length < 3 ? x.join(" or ") : `${x.slice(0, -1).join(", ")} or ${x.at(-1)}`);
-const openFirst = (a: DeckItem, b: DeckItem) => Number(!!a.blocked) - Number(!!b.blocked) || a.title.localeCompare(b.title);
-const edition = (db: Db, c: Character, kind: Kind): Ent[] => db.all(kind).filter(e => { const why = closed(db, e, c); return !why || (why === "Not reviewed yet" && e.source === (c.edition === "2024" ? "XPHB" : "PHB")); });
+/** The Player's Handbook first, then the other books, each in order of name. */
+const openFirst = (a: DeckItem, b: DeckItem) => Number(!!a.blocked) - Number(!!b.blocked) || Number(!!a.book) - Number(!!b.book) || a.title.localeCompare(b.title);
+const edition = (db: Db, c: Character, kind: Kind): Ent[] => db.all(kind).filter(e => !closed(db, e, c));
+const core = (c: Character): string => (c.edition === "2024" ? "XPHB" : "PHB");
+const book = (db: Db, c: Character, e: Ent): string | undefined => (e.source === core(c) ? undefined : db.bookName(e.source));
+/** How many entries of this kind are put away: the other edition's, and older printings. */
+export const putAway = (db: Db, c: Character, kind: Kind): number => db.all(kind).filter(e => !e._versionBase && closed(db, e, c)).length;
 
 export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: string; primary: string; complexity: string}>): DeckItem[] {
 	return edition(db, c, "class").map(e => {
 		const l = likes?.get(e.name.toLowerCase());
 		return {
-			id: e._uid, title: e.name, kind: "class" as Kind, uid: e._uid, art: artFor("class", e.name), blocked: closed(db, e, c),
+			id: e._uid, title: e.name, kind: "class" as Kind, uid: e._uid, art: artFor("class", e.name), blocked: e.hd ? undefined : "Sidekicks follow another hero. They are still being built", book: book(db, c, e),
 			line: firstLine(db.fluff.get(`class:${e._uid}`)),
 			facts: l ? [`Likes ${l.likes.toLowerCase()}`, l.primary, `Complexity: ${l.complexity.toLowerCase()}`] : undefined,
 		};
@@ -31,9 +37,9 @@ export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: str
 
 export function speciesDeck (db: Db, c: Character): DeckItem[] {
 	return edition(db, c, "species").filter(e => !e._versionBase).map(e => ({
-		id: e._uid, title: e.name, kind: "species" as Kind, uid: e._uid, art: artFor("species", e.name), blocked: closed(db, e, c),
+		id: e._uid, title: e.name, kind: "species" as Kind, uid: e._uid, art: artFor("species", e.name.replace(/ \(.*/, "")), book: book(db, c, e),
 		line: firstLine(db.fluff.get(`species:${e._uid}`)),
-		facts: [`${or(e.size.map((s: string) => SIZE[s]))}, speed ${typeof e.speed === "number" ? e.speed : e.speed.walk}`],
+		facts: [`${or(e.size.map((s: string) => SIZE[s] ?? "Small, later Medium"))}, speed ${typeof e.speed === "number" ? e.speed : e.speed.walk}`],
 	})).sort(openFirst);
 }
 
@@ -42,11 +48,11 @@ export function backgroundDeck (db: Db, c: Character): DeckItem[] {
 	const wants: string[] = (cls?.primaryAbility ?? []).flatMap((a: any) => Object.keys(a));
 	return edition(db, c, "background").map(e => {
 		const from: Ability[] = e.ability?.[0]?.choose?.weighted?.from ?? [];
-		const feat = Object.keys(e.feats?.[0] ?? {})[0];
+		const feat = Object.entries(e.feats?.[0] ?? {}).find(([, v]) => v === true)?.[0];
 		return {
-			id: e._uid, title: e.name, kind: "background" as Kind, uid: e._uid, art: artFor("background", e.name), blocked: closed(db, e, c),
+			id: e._uid, title: e.name, kind: "background" as Kind, uid: e._uid, art: artFor("background", e.name), book: book(db, c, e),
 			line: firstLine(db.fluff.get(`background:${e._uid}`)),
-			facts: [from.map(a => ABILITY_NAME[a]).join(", "), Object.keys(e.skillProficiencies?.[0] ?? {}).map(cap).join(", "), feat ? printed(db.need("feat", feat)) : ""].filter(Boolean),
+			facts: [from.map(a => ABILITY_NAME[a]).join(", "), Object.keys(e.skillProficiencies?.[0] ?? {}).map(cap).join(", "), feat && db.get("feat", feat) ? printed(db.need("feat", feat)) : ""].filter(Boolean),
 			star: cls && from.some(a => wants.includes(a)) ? `Raises ${ABILITY_NAME[from.find(a => wants.includes(a))!]}` : undefined,
 		};
 	}).sort(openFirst);
@@ -56,7 +62,7 @@ export function backgroundDeck (db: Db, c: Character): DeckItem[] {
 export function choiceDeck (db: Db, choice: Choice): DeckItem[] {
 	return choice.options.map(o => {
 		const e = o.kind && o.uid ? db.get(o.kind, o.uid) : undefined;
-		if (choice.kind === "subclass") return {id: o.id, title: o.label, kind: "subclass", uid: o.uid, art: artFor("subclass", o.label), blocked: o.blocked, line: subclassLine(db, e!)};
+		if (choice.kind === "subclass") return {id: o.id, title: o.label, kind: "subclass", uid: o.uid, art: artFor("subclass", o.label), blocked: o.blocked, line: subclassLine(db, e!), book: o.note && !/^Player's Handbook/.test(o.note) ? o.note : undefined};
 		if (choice.kind === "lineage") return {id: o.id, title: o.label, kind: "species", uid: o.uid, blocked: o.blocked, line: lineageLine(e!)};
 		if (choice.kind === "gear") return {id: o.id, title: o.label, blocked: o.blocked, facts: o.lines};
 		return {id: o.id, title: o.label, blocked: o.blocked, line: cap(o.lines?.[0]?.charAt(0) ?? "") + (o.lines?.[0]?.slice(1) ?? "")};
@@ -65,11 +71,13 @@ export function choiceDeck (db: Db, choice: Choice): DeckItem[] {
 /** The book opens each subclass with one line in italics, then an introduction. */
 function subclassLine (db: Db, e: Ent): string {
 	const uid = String(e.subclassFeatures[0]).split("|");
-	const f = db.all("subclassFeature").find(x => x.name === uid[0] && x.className === e.className && x.classSource === e.classSource && x.subclassShortName === e.shortName && x.source === e.source && x.level === Number(uid[5]));
-	return firstLine(f, 60);
+	const f = db.get("subclassFeature", subclassFeatureUid(String(e.subclassFeatures[0])));
+	void uid;
+	// "3rd-level Rune Knight feature" says nothing about it, so the next line is used
+	return firstLine(f, 60, /^\d+\w\w-level .+ feature$/);
 }
 /** What sets this lineage apart: the sentences of the traits it changes. */
 function lineageLine (e: Ent): string {
-	const t = e.entries.find((x: any) => /Lineage|Legacy|Ancestry/.test(x.name ?? "") && x.name.includes("(")) ?? e.entries.find((x: any) => /Lineage|Legacy|Ancestry|Resistance/.test(x.name ?? ""));
+	const t = e.entries.find((x: any) => /Lineage|Legacy|Ancestry|Variable Trait|Fey Step|Shifting|Revelation/.test(x.name ?? "") && /[(;]/.test(x.name)) ?? e.entries.find((x: any) => /Lineage|Legacy|Ancestry|Resistance/.test(x.name ?? ""));
 	return firstLine(t, 170) || plain(lineageName(e));
 }

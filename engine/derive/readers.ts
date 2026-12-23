@@ -160,8 +160,17 @@ export const READERS: Reader[] = [
 	},
 	{
 		re: /^You have a flying speed (?:of (\d+) feet|equal to your walking speed)(?: while you aren't wearing (?:medium or )?heavy armor| while you aren't wearing (?:medium or heavy )?armor)?\.$/i, fields: ["speed"],
-		read: m => (b, o) => (m[1] ? b.moveFixed("Fly", Number(m[1]), o.src) : b.moveAs("Fly", 1, o.src)),
+		read: (m, _b, s) => (b, o) => {
+			m[1] ? b.moveFixed("Fly", Number(m[1]), o.src) : b.moveAs("Fly", 1, o.src);
+			const but = /wearing (medium or heavy |heavy )?armor/.exec(s.text);
+			if (but) b.noSpeedIn.set("Fly", {armor: !but[1] ? ["LA", "MA", "HA"] : /medium/.test(but[1]) ? ["MA", "HA"] : ["HA"], from: o.src});
+		},
 	},
+	{
+		re: /^(?:To use this speed, you can't be wearing|You can't use (?:this|your) (?:flying|climbing) speed (?:while you wear|if you're wearing|while wearing)) medium or heavy armor\.$/i, always: true,
+		read: () => (b, o) => b.noSpeedIn.set(/climbing speed/.test(JSON.stringify(o.ent.entries)) && !/flying speed/.test(JSON.stringify(o.ent.entries)) ? "Climb" : "Fly", {armor: ["MA", "HA"], from: o.src}),
+	},
+	{re: /^You also have a climbing speed of (\d+) feet as long as you are not encumbered or wearing heavy armor\.$/i, fields: ["speed"], read: m => (b, o) => { b.moveFixed("Climb", Number(m[1]), o.src); b.noSpeedIn.set("Climb", {armor: ["HA"], from: o.src}); }},
 	{
 		re: /^You have resistance to one of the following damage types(?: of your choice| \(choose when you (?:gain|select) this feat\))?: ([\w ,]+?)(?: \(choose when you (?:gain|select) this feat\))?\.$/i, fields: ["resist"],
 		read: m => { const t = damageIn(m[1]); return t && ((b, o) => b.resistField([{choose: {from: t}}], o)); },
@@ -331,20 +340,20 @@ export const READERS: Reader[] = [
 
 	// ---- advantage that always applies
 	{
-		re: new RegExp(`^You (?:also )?have advantage on (${AB} \\([\\w ]+\\)(?:,? (?:and|,) (?:${AB} )?\\([\\w ]+\\))*) checks(?: (you make|that|to|made).+)?\\.$`, "i"),
+		re: new RegExp(`^(?:You always know which direction is north, and )?you (?:also )?have advantage on (?:an? |any |all )?(${AB} \\([\\w ]+\\)(?:,? (?:and|or|,) (?:an? |any )?(?:${AB} )?\\([\\w ]+\\))*) checks?(?: (you make|that|to|made|if you).+)?\\.$`, "i"),
 		read: (m, _b, s) => {
 			const names = [...m[1].matchAll(/\(([\w ]+)\)/g)].map(x => x[1].toLowerCase());
 			if (!names.every(n => n in SKILLS)) return null;
-			const when = / checks (.+)\.$/.exec(s.text)?.[1];
-			return (b, o) => { for (const n of names) b.note(`skill:${n}`, when ? `Advantage on checks ${when}` : "Advantage", o.src); };
+			const when = / checks? (.+)\.$/.exec(s.text)?.[1];
+			return (b, o) => { for (const n of names) b.note(`skill:${n}`, when ? (/^if /.test(when) ? `Advantage ${when}` : `Advantage on checks ${when}`) : "Advantage", o.src); };
 		},
 	},
 	{
-		re: /^(?:Your instincts are so honed that y|Y)ou (?:also )?have advantage on (?:(?:all )?saving throws|death saving throws|initiative rolls)(.*)\.$/i, always: false,
+		re: /^(?:Your instincts are so honed that y|Y)ou (?:and allies within 10 feet of you )?(?:also )?have advantage on (?:(?:all )?saving throws|death saving throws|initiative rolls)(.*)\.$/i, always: false,
 		read: (m, _b, s) => {
 			if (/death saving/i.test(s.text)) return m[1] ? null : (b, o) => b.note("death", "Advantage on Death Saving Throws", o.src);
 			if (/initiative rolls/i.test(s.text)) return m[1] ? null : (b, o) => b.note("initiative", "Advantage", o.src);
-			if (!/^ (?:against|you make to|that you make|to avoid)/.test(m[1])) return null;
+			if (!/^ (?:against|you make to|that you make|to avoid|made to avoid)/.test(m[1])) return null;
 			return (b, o) => b.note("saves", `Advantage${m[1]}`, o.src);
 		},
 	},
@@ -352,6 +361,8 @@ export const READERS: Reader[] = [
 		re: new RegExp(`^You (?:also )?have advantage on (all )?((?:${AB}(?:, |,? and |,? or )?)+) saving throws(.*)\\.$`, "i"),
 		read: m => { const abs = list(m[2]); return abs.every(a => Object.values(ABILITY_NAME).includes(a)) ? (b, o) => { for (const a of abs) b.note(`save:${abilityOf(a)}`, `Advantage${m.at(-1) ? ` on saving throws${m.at(-1)}` : ""}`, o.src); } : null; },
 	},
+
+	{re: /^Your innate psychic defenses grant you advantage on (saving throws you make to avoid or end .+)\.$/i, read: m => (b, o) => b.note("saves", `Advantage on ${m[1].toLowerCase()}`, o.src)},
 
 	// ---- spells named in a class feature
 	{

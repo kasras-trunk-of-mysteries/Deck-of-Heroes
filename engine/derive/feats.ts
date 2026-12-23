@@ -41,7 +41,9 @@ function unmet (b: Build, p: any, chosen: string[] = []): string[] {
 			case "spellcasting": if (!b.flags.has("spellcasting") && !b.spells.length) why.push("the ability to cast at least one spell"); break;
 			case "feature": for (const f of v) if (!b.features.some(x => x.kind === "classFeature" && x.name === f) && !b.flags.has(f.toLowerCase())) why.push(`the ${f} feature`); break;
 			case "race": {
-				const mine = [b.species?.name, b.species?._versionBase?.name].filter(Boolean) as string[];
+				// "You are also considered an elf for any prerequisite or effect that requires you to be an elf."
+				const also = [...JSON.stringify(b.species?.entries ?? "").matchAll(/You are also considered an? ([\w ]+?) for any prerequisite/g)].map(m => cap(m[1]));
+				const mine = [b.species?.name, b.species?._versionBase?.name, ...also].filter(Boolean) as string[];
 				const ok = v.some((r: any) => (r.name === "small race" ? (b.species?.size ?? []).includes("S") : mine.some(m => isKind(m, r.name.toLowerCase()) && (!r.subrace || m.toLowerCase().includes(r.subrace.toLowerCase())))));
 				if (!ok) why.push(`the species ${v.map((r: any) => cap([r.subrace, r.name].filter(Boolean).join(" "))).join(" or ")}`);
 				break;
@@ -73,6 +75,7 @@ function unmet (b: Build, p: any, chosen: string[] = []): string[] {
 					}
 				}
 				break;
+			case "featCategory": if (!b.feats.some(u => v.includes(b.db.get("feat", u)?.category))) why.push(v.includes("D") ? "a Dragonmark feat" : "a feat of the right kind"); break;
 			case "exclusiveFeatCategory": if (b.feats.some(u => v.includes(b.db.get("feat", u)?.category))) why.push(v.includes("D") ? "no other Dragonmark feat" : "no other feat of its kind"); break;
 			default:
 				if (!FACT.has(k)) why.push("something this app can't check yet");

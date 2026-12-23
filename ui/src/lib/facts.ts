@@ -36,7 +36,7 @@ export function spellDuration (s: Ent): string {
 	}).join(" or ");
 }
 
-const FEAT_KIND: Record<string, string> = {O: "Origin Feat", G: "General Feat", FS: "Fighting Style Feat", "FS:P": "Fighting Style Feat", "FS:R": "Fighting Style Feat", EB: "Epic Boon Feat"};
+const FEAT_KIND: Record<string, string> = {D: "Dragonmark Feat", DG: "Dark Gift", O: "Origin Feat", G: "General Feat", FS: "Fighting Style Feat", "FS:P": "Fighting Style Feat", "FS:R": "Fighting Style Feat", EB: "Epic Boon Feat"};
 export function prerequisite (e: Ent): string {
 	return (e.prerequisite || []).map((p: any) => Object.entries<any>(p).map(([k, v]) => {
 		if (k === "level") return `Level ${typeof v === "number" ? v : v.level}+${v.class?.visibleStats ? ` ${v.class.name}` : ""}`;
@@ -47,6 +47,14 @@ export function prerequisite (e: Ent): string {
 		if (k === "feature") return v.map((f: string) => `${f} Feature`).join(", ");
 		if (k === "proficiency") return v.flatMap((a: any) => Object.entries<string>(a).map(([sort, w]) => (sort === "armor" ? `${w === "shield" ? "Shield" : `${cap(w)} Armor`} Training` : `${cap(w)} Weapon Proficiency`))).join(", ");
 		if (k === "otherSummary") return plain(v.entrySummary ?? v.entry);
+		if (k === "race") return list(v.map((r: any) => cap(plain(r.displayEntry ?? [r.subrace, r.name].filter(Boolean).join(" ")))));
+		if (k === "background" || k === "feat") return list(v.map((x: any) => cap(plain(typeof x === "string" ? x.split("|")[2] ?? x.split("|")[0] : x.displayEntry ?? x.name))));
+		if (k === "campaign") return `${v.join(" or ")} campaign`;
+		if (k === "pact") return `Pact of the ${v}`;
+		if (k === "item") return `needs ${v.join(", ").toLowerCase()}`;
+		if (k.startsWith("spellcasting")) return "Spellcasting";
+		if (k === "exclusiveFeatCategory") return "No other feat of its kind";
+		if (k === "other" || k === "note") return plain(String(v));
 		return "";
 	}).filter(Boolean).join(", ")).join(" or ");
 }
@@ -88,7 +96,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 		case "spell":
 			add("", spellLine(e));
 			add("Casting time", spellTime(e)); add("Range", spellRange(e)); add("Components", spellParts(e)); add("Duration", spellDuration(e));
-			add("Classes", Object.keys(e._lists?.class?.[e.source] ?? {}).sort().join(", "));
+			add("Classes", [...new Set([e._lists?.class, e._lists?.classVariant].flatMap(l => Object.values<any>(l ?? {}).flatMap(x => Object.keys(x))))].sort().join(", "));
 			break;
 		case "feat": add("", FEAT_KIND[e.category] ?? "Feat"); add("Prerequisite", prerequisite(e)); add("Raises", increase(e)); break;
 		case "item": {

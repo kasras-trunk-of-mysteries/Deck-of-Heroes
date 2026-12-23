@@ -3,6 +3,8 @@
 	import type {Choice, Option} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {spellLine} from "../lib/facts.ts";
+	import {about} from "../lib/look.ts";
+	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Entries from "../text/Entries.svelte";
 	import Foot from "./Foot.svelte";
@@ -27,12 +29,16 @@
 	}
 	const note = (o: Option): string => {
 		if (choice.kind === "spell" || choice.kind === "cantrip") { const s = db.need("spell", o.uid!); return `${spellLine(s).replace(/^Level \d /, "").replace(" Cantrip", "")}${s.meta?.ritual ? ", ritual" : ""}`; }
-		return choice.kind === "feat" ? "" : o.note ?? "";
+		return choice.kind === "feat" ? o.book ?? "" : o.note ?? o.book ?? "";
 	};
-	const hit = (o: Option) => !find || o.label.toLowerCase().includes(find.toLowerCase());
-	const free = $derived(choice.options.filter(o => (!o.blocked || choice.picked.includes(o.id)) && hit(o)));
-	const shut = $derived(choice.options.filter(o => o.blocked && !choice.picked.includes(o.id) && hit(o)));
-	const groups = $derived.by(() => {
+	const found = $derived(search(find, choice.options, o => o.label, o => about(db, o.kind, o.uid)));
+	const can = (o: Option) => !o.blocked || choice.picked.includes(o.id);
+	const free = $derived((find ? found.hits : choice.options).filter(can));
+	const also = $derived(find ? found.also.filter(can) : []);
+	const shut = $derived((find ? [...found.hits, ...found.also] : choice.options).filter(o => !can(o)));
+	const groups = $derived.by((): [string, Option[]][] => {
+		// Best matches first while searching, sorted into groups otherwise
+		if (find) return [[found.guess ? "Nothing is called that. These come closest" : "", free], ["Mentioned in their text", also]].filter(([, l]) => l.length) as [string, Option[]][];
 		const m = new Map<string, Option[]>();
 		for (const o of free) { const g = group(o); m.set(g, [...(m.get(g) ?? []), o]); }
 		return [...m].sort(([a], [b]) => (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
@@ -50,10 +56,10 @@
 <Heading title={choice.title} ask={choice.ask} />
 <div class="book">
 	<div class="leaf paper">
-		{#if choice.options.length > 14}<input class="find" type="text" placeholder="Find by name" bind:value={find} aria-label="Find by name">{/if}
+		{#if choice.options.length > 9}<input class="find" type="text" placeholder="Search {choice.options.length} entries" bind:value={find} aria-label="Search the list">{/if}
 		<div class="scroll list">
 			{#each groups as [name, options] (name)}
-				{#if name && groups.length > 1}<h3>{name}</h3>{/if}
+				{#if name && (groups.length > 1 || find)}<h3>{name}</h3>{/if}
 				{#each options as o (o.id)}
 					{@const on = choice.picked.includes(o.id)}
 					<button class="row" class:on class:see={see?.id === o.id} aria-pressed={on} onmouseenter={() => (shown = o.id)} onfocus={() => (shown = o.id)} onclick={() => tap(o)}>
@@ -75,7 +81,7 @@
 		<div class="scroll text">
 			{#if see?.kind && see.uid}
 				{#if see.blocked && !choice.picked.includes(see.id)}<p class="stop">{see.blocked}</p>{/if}
-				<Reading kind={see.kind} uid={see.uid} small mine />
+				<Reading kind={see.kind} uid={see.uid} part={see.part} small mine />
 			{:else if source?.entries && (see || lim.locked || (choice.from.kind !== "background" && choice.from.kind !== "species"))}<article class="entry"><h3>{choice.from.label}</h3><Entries entries={source.entries} depth={1} mine refs="skip" /></article>
 			{:else}<p class="none">Point at a name to read about it.</p>{/if}
 		</div>

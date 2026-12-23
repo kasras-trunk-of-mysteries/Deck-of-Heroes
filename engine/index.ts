@@ -13,6 +13,7 @@ import {SUBCLASSES} from "./rules/subclasses.ts";
 import {FEATS_OLDER, OPTIONS} from "./rules/feats.ts";
 import {SPECIES} from "./rules/species.ts";
 import {ODD} from "./rules/odd.ts";
+import {MULTICLASS} from "./rules/multiclass.ts";
 import {Ledger} from "./ledger/open.ts";
 
 export * from "./model.ts";
@@ -21,11 +22,13 @@ export {coins, price} from "./derive/gear.ts";
 export {printed} from "./derive/feats.ts";
 export {damageText, isArmor, isShield, armorKind, DAMAGE} from "./derive/combat.ts";
 export {SKILLS} from "./derive/build.ts";
+export {multiclassNeeds} from "./rules/multiclass.ts";
+export {isMagic} from "./derive/magic.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...FIGHTER_2024];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...FIGHTER_2024];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

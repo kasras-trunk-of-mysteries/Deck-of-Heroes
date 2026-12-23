@@ -14,7 +14,7 @@
 	type Page = "Combat" | "Features" | "Spells" | "Gear" | "Story";
 	const pages = $derived<Page[]>(["Combat", "Features", ...(s.spells.length ? ["Spells" as Page] : []), "Gear", "Story"]);
 	let page = $state<Page>("Combat");
-	const ORDER = ["Class", "Subclass", "Species", "Feats", "Other"];
+	const ORDER = ["Class", "Subclass", "Species", "Background", "Feats", "Other"];
 	const features = $derived(s.features.filter(f => !f.quiet).toSorted((a, b) => ORDER.indexOf(sort(a)) - ORDER.indexOf(sort(b))));
 	const top = $derived(features.filter(f => !f.parent));
 	const under = (f: Feature) => features.filter(x => x.parent === f.uid);
@@ -23,11 +23,15 @@
 	const value = (n: Feature["numbers"][number]) => `${n.plus ? signed(n.num.value) : n.num.value}${n.unit ?? ""}`;
 	function sort (f: Feature): string {
 		if (f.parent) { const p = s.features.find(x => x.uid === f.parent); if (p) return sort(p); }
-		return f.kind === "classFeature" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "feat" ? "Feats" : "Other";
+		return f.kind === "classFeature" || f.kind === "optionalfeature" || f.kind === "psionic" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "background" ? "Background" : f.kind === "feat" ? "Feats" : "Other";
 	}
 	const rests = $derived(s.choices.filter(c => c.swap?.when === "rest" && c.picked.length));
-	const byLevel = $derived([...new Set(s.spells.map(p => p.ent.level as number))].sort((a, b) => a - b));
-	const how = {cantrip: "", always: "always prepared", prepared: "prepared", ritual: "ritual only"};
+	/** Spells that lie in the book and are prepared as well are listed once, as prepared. */
+	const spells = $derived(s.spells.filter(p => p.how !== "book" || !s.spells.some(x => x.uid === p.uid && x.how !== "book")));
+	const byLevel = $derived([...new Set(spells.map(p => p.ent.level as number))].sort((a, b) => a - b));
+	const how = {cantrip: "", always: "always prepared", prepared: "prepared", ritual: "ritual only", innate: "", book: "in your spellbook"};
+	const open = $derived([...s.features.filter(f => f.open?.length).map(f => ({name: f.name, uid: f.uid.split("#")[0], kind: f.kind, lines: f.open!})), ...[...Map.groupBy(s.unfinished, u => u.from.label)].map(([name, l]) => ({name, uid: l[0].from.uid ?? "", kind: l[0].from.kind, lines: l.map(x => x.text)}))]);
+	const modeOf = {prepared: "Prepares", known: "Knows", book: "Prepares from the spellbook"};
 	const lost = $derived(s.choices.flatMap(c => c.lost.map(l => ({title: c.title, id: c.id, why: l.why}))));
 </script>
 
@@ -62,25 +66,29 @@
 					{#each game.openChoices as c}<p class="warn">{c.title} is still open. <button class="link" onclick={() => game.edit(c.id)}>Choose</button></p>{/each}
 					{#each s.warnings as w}<p class="warn">{w.text}</p>{/each}
 					<Fight />
+					{#if open.length}<details class="open"><summary>Rules to keep in mind <small>{open.reduce((n, o) => n + o.lines.length, 0)} the numbers above don't include</small></summary>
+						{#each open as o}<p class="line"><strong>{#if o.kind && o.uid && game.db!.get(o.kind, o.uid)}<button class="link" onclick={() => game.read_(o.kind!, o.uid)}>{o.name}</button>{:else}{o.name}{/if}.</strong> {o.lines.join(" ")}</p>{/each}
+					</details>{/if}
 				{:else if page === "Features"}
 					{#each from as g}<h2>{g}</h2>{#each [...top, ...orphans].filter(f => sort(f) === g) as f (f.uid + (f.parent ?? ""))}{@render feature(f)}{/each}{/each}
 					{#if rests.length}<h2>After a Long Rest</h2>{#each rests as c}<p class="line">You may change your {c.title}: {c.picked.map(p => c.options.find(o => o.id === p)?.label).join(", ")}. <button class="link" onclick={() => game.takeRest(c)}>Change</button></p>{/each}{/if}
 				{:else if page === "Spells"}
 					{#each s.casters as c (c.id)}
 						<h2>{c.name}</h2>
-						<p class="line">Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} Slots: {c.slots.map((n, i) => (n ? `${n} of level ${i + 1}` : "")).filter(Boolean).join(", ")}.{/if}</p>
+						<p class="line">Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} {c.pact ? "Pact Magic slots" : "Slots"}: {(c.pact || s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length < 2 ? c.slots : s.slots).map((n, i) => (n ? `${n} of level ${i + 1}` : "")).filter(Boolean).join(", ")}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
 					{/each}
 					{#each byLevel as l}
 						<h2>{l ? `Level ${l}` : "Cantrips"}</h2>
-						{#each s.spells.filter(p => p.ent.level === l) as p (p.uid + p.from.label)}
-							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
+						{#each spells.filter(p => p.ent.level === l) as p (p.uid + p.from.label)}
+							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
 						{/each}
 					{/each}
 				{:else if page === "Gear"}
 					<h2>Pack</h2>
-					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class="link" onclick={() => game.read_("item", g.uid)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
+					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class="link" onclick={() => game.read_("item", g.uid)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.uid)}{@const a = s.attunement.items.find(x => x.uid === g.uid)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.uid)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
 					<p class="line"><strong>Purse.</strong> {coins(s.coins)}</p>
 					<p class="line"><strong>Weight.</strong> {Math.round(s.weight * 100) / 100} lb. of <Tap num={s.carry} title="Carrying capacity" /> lb.</p>
+					{#if s.attunement.items.length}<p class="line"><strong>Attuned.</strong> {s.attunement.items.filter(a => a.on).length} of {s.attunement.max.value}</p>{/if}
 					<h2>Training</h2>
 					{#each [["Armor", s.armor], ["Weapons", s.weapons], ["Tools", s.tools], ["Languages", s.languages]] as const as [k, l]}{#if l.length}<p class="line"><strong>{k}.</strong> {l.map(x => x.name).join(", ")}</p>{/if}{/each}
 				{:else}
@@ -100,6 +108,10 @@
 <Print {who} {features} />
 
 <style>
+	.open { margin-top: 14px; }
+	.open summary { font: 700 19px/1.3 var(--title); color: var(--deep); cursor: pointer; }
+	.open summary small { font: italic 400 14.5px/1.2 var(--text, inherit); color: var(--ink-soft); margin-left: 8px; }
+	.tune { margin-left: 9px; font-style: italic; }
 	.screen { height: 100%; display: flex; flex-direction: column; padding: 16px 36px 20px; }
 	.top, .foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
 	.top > :first-child { justify-self: start; }

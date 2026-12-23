@@ -15,6 +15,7 @@
 		{#if item.art}<img src={item.art} alt="" draggable="false" style:object-position={focus(item.art)}>{/if}
 		<div class="words-side">
 			<h3>{item.title}</h3>
+			{#if item.book}<small class="book">{item.book}</small>{/if}
 			{#if item.line}<p class="line" class:three={(item.facts?.length ?? 0) > 1}>{item.line}</p>{/if}
 			{#if item.facts?.length}<ul>{#each item.facts as f}<li>{f}</li>{/each}</ul>{/if}
 		</div>
@@ -23,6 +24,7 @@
 {/if}
 
 <style>
+	.book { display: block; font: 500 calc(var(--h) * .026 + 2px)/1.2 var(--caps); color: var(--brass-light); opacity: .85; margin-top: 2px; }
 	.card {
 		position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden;
 		border-radius: 14px; border: 1.5px solid #b08a45; outline: 7px solid #1a0f08; outline-offset: -8px;

@@ -183,6 +183,8 @@ class Game {
 		this.change(c => { c.picks[choice.id] = next; });
 		return null;
 	}
+	/** Attunes to a magic item, or lets go of it. */
+	attune (uid: string): void { this.change(c => { c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid]; }); }
 	points (choice: Choice, picked: string[]): void { this.change(c => { c.picks[choice.id] = picked; }); }
 	seal (what: string): void { if (!this.hero!.sealed?.includes(what)) this.change(c => { c.sealed = [...(c.sealed ?? []), what]; }); }
 

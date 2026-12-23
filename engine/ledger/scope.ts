@@ -1,38 +1,12 @@
 // Which entries the finished parts of the app rely on, and how each one is handled.
 import type {Ent} from "../loader/copy.ts";
 import type {Db} from "../loader/load.ts";
-import {classFeatureUid, subclassFeatureUid} from "../loader/load.ts";
 import type {Rule} from "../derive/build.ts";
 import {plain, sentences, textBits} from "../text.ts";
-import {READY} from "./ready.ts";
 
-/** Every entry offered to the player that carries rules. Spells and gear are listed separately, since they are only shown or priced. */
-export function inScope (db: Db): Ent[] {
-	const from = (e: Ent) => READY.sources.includes(e.source);
-	const out: Ent[] = [];
-	for (const c of db.all("class")) {
-		if (!READY.classes.includes(c._uid)) continue;
-		out.push(c);
-		for (const r of c.classFeatures) out.push(db.need("classFeature", classFeatureUid(typeof r === "string" ? r : r.classFeature)));
-	}
-	for (const s of db.all("subclass")) {
-		if (!READY.subclasses.includes(s._uid)) continue;
-		out.push(s);
-		const seen = new Set<string>();
-		const add = (uid: string) => {
-			if (seen.has(uid)) return;
-			seen.add(uid);
-			const f = db.need("subclassFeature", uid);
-			out.push(f);
-			JSON.stringify(f.entries, (k, v) => { if (k === "subclassFeature" && typeof v === "string") add(subclassFeatureUid(v)); return v; });
-		};
-		for (const r of s.subclassFeatures) add(subclassFeatureUid(r));
-		const types = (s.optionalfeatureProgression || []).flatMap((p: any) => p.featureType);
-		out.push(...db.all("optionalfeature").filter(f => from(f) && f.featureType.some((t: string) => types.includes(t))));
-	}
-	for (const k of ["species", "background", "feat"] as const) out.push(...db.all(k).filter(from));
-	return [...new Set(out)];
-}
+/** Every entry that carries rules for building a hero. Spells and gear are listed separately, since they are only shown, priced or carried. */
+export const RULE_KINDS = ["class", "subclass", "classFeature", "subclassFeature", "species", "background", "feat", "optionalfeature", "psionic"] as const;
+export const inScope = (db: Db): Ent[] => RULE_KINDS.flatMap(k => db.all(k));
 
 /** Fields the engine applies by itself. */
 export const APPLIED = new Set([
@@ -40,13 +14,17 @@ export const APPLIED = new Set([
 	"resist", "darkvision", "senses", "additionalSpells", "feats", "speed", "size", "creatureTypes", "startingEquipment", "prerequisite", "repeatable", "category",
 	"hd", "proficiency", "startingProficiencies", "multiclassing", "classFeatures", "subclassFeatures", "featProgression", "optionalfeatureProgression", "itemMasteries", "itemMasteriesProgression",
 	"classTableGroups", "subclassTableGroups", "casterProgression", "spellcastingAbility", "cantripProgression", "preparedSpellsProgression", "primaryAbility", "subclassTitle", "entries", "featureType", "_versions",
+	"immune", "conditionImmune", "vulnerable", "blindsight", "bonusSenses", "speed", "size", "spellsKnownProgression", "spellsKnownProgressionFixed", "spellsKnownProgressionFixedByLevel", "spellsKnownProgressionFixedAllowLowerLevel", "preparedSpells", "includeSubclassesFrom", "isClassFeatureVariant", "modes", "focus", "order",
 ]);
 /** Fields that carry no rule: page numbers, art flags, search tags, and names of the entry itself. */
 export const NO_RULE = new Set([
 	"name", "source", "page", "srd52", "basicRules2024", "edition", "hasFluff", "hasFluffImages", "referenceSources", "otherSources", "shortName", "className", "classSource", "subclassShortName", "subclassSource",
 	"level", "header", "sizeEntry", "traitTags", "languageTags", "repeatableHidden", "fromFeature", "heightAndWeight", "age", "soundClip", "alias", "isBaseRace", "reprintedAs", "type",
+	"alias", "reskinOf", "isHero", "srd", "basicRules", "additionalSources", "seeAlsoFeature", "creatureTypeTags", "overwrite", "lineage", "fluff", "isReprinted", "visibleStats",
 	// How often prepared spells change is a quoted swap rule; which dice a power spends is in its text
 	"preparedSpellsChange", "consumes",
+	// Said in the entry's own text, which the sheet shows
+	"isSidekick",
 ]);
 
 /** Words that hint at something lasting. Kept wide on purpose: a sentence too many costs a second look, one too few would hide a rule. */

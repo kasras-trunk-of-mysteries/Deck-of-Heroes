@@ -1,0 +1,97 @@
+// What magic items do for whoever carries, wears or is attuned to them. All of it comes from the item's own data fields.
+import type {Ent} from "../loader/copy.ts";
+import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type GearItem, type Src} from "../model.ts";
+import {plain} from "../text.ts";
+import type {Build, Owner} from "./build.ts";
+
+export const isMagic = (i: Ent | null): boolean => !!i?.rarity && !["none", "unknown"].includes(i.rarity);
+export const plusOf = (v: unknown): number => Number(String(v ?? 0).replace("−", "-")) || 0;
+const kindOf = (i: Ent): string => String(i.type || "").split("|")[0];
+/** Worn or wielded things only help while in use, and Armor Class and attacks look after those themselves. */
+const inHand = (i: Ent): boolean => ["LA", "MA", "HA", "S"].includes(kindOf(i));
+
+export interface Attunement { id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string }
+
+/** Whether this item works for the hero right now. */
+export const working = (b: Build, g: GearItem): boolean => !!g.ent && (!g.ent.reqAttune || !!b.char.attuned?.includes(g.uid));
+
+function whoMay (b: Build, i: Ent): string | undefined {
+	const tags: any[] = i.reqAttuneTags ?? [];
+	if (!tags.length || b.flags.has("any magic item")) return undefined;
+	const classes = [...b.classLevels.keys()].map(u => u.split("|")[0]);
+	const ok = tags.some(t => Object.entries<any>(t).every(([k, v]) => {
+		const want = String(v).split("|")[0].toLowerCase();
+		if (k === "class") return classes.includes(want);
+		if (k === "race") return (b.species?.name ?? "").toLowerCase().includes(want);
+		if (k === "background") return b.background?.name.toLowerCase() === want;
+		if (k === "spellcasting") return b.casters.length > 0;
+		if (ABILITIES.includes(k as Ability)) return b.score(k as Ability) >= Number(v);
+		// Alignment and the like are for the table to judge
+		return true;
+	}));
+	return ok ? undefined : `Needs attunement ${plain(String(i.reqAttune))}`;
+}
+
+export function attunements (b: Build, gear: GearItem[]): Attunement[] {
+	const seen = new Set<string>();
+	return gear.filter(g => g.ent?.reqAttune && !seen.has(g.uid) && seen.add(g.uid)).map(g => ({
+		id: g.id, name: g.name, uid: g.uid, needs: g.ent!.reqAttune === true ? "" : plain(String(g.ent!.reqAttune)), on: working(b, g), blocked: whoMay(b, g.ent!),
+	}));
+}
+
+export function wearMagic (b: Build, gear: GearItem[]): void {
+	const done = new Set<string>();
+	for (const g of gear) {
+		const i = g.ent;
+		if (!i || !isMagic(i) || done.has(g.uid) || !working(b, g)) continue;
+		done.add(g.uid);
+		const src: Src = {label: g.name, kind: "item", uid: g.uid};
+		const o: Owner = {id: `item:${g.uid}`, src, ent: i, step: "gear", level: b.level, from: g.name};
+		if (i.ability) scores(b, i, o);
+		if (i.bonusAc && !inHand(i)) b.acBonus.push({value: plusOf(i.bonusAc), src, when: () => true});
+		if (i.bonusSavingThrow) b.saveBonus.push({on: "all", part: () => ({label: g.name, value: plusOf(i.bonusSavingThrow), src})});
+		if (i.bonusSavingThrowConcentration) b.note("save:con", `${i.bonusSavingThrowConcentration} to keep Concentration`, src);
+		if (i.bonusAbilityCheck) { b.skillBonus.push({on: () => true, part: () => ({label: g.name, value: plusOf(i.bonusAbilityCheck), src})}); b.initiative.push({label: g.name, value: plusOf(i.bonusAbilityCheck), src}); b.note("checks", `${i.bonusAbilityCheck} to every ability check`, src); }
+		if (i.bonusSpellAttack) b.spellAttack.push({label: g.name, value: plusOf(i.bonusSpellAttack), src});
+		if (i.bonusSpellSaveDc) b.spellDc.push({label: g.name, value: plusOf(i.bonusSpellSaveDc), src});
+		if (i.bonusSpellDamage) b.note("spells", `${i.bonusSpellDamage} to spell damage`, src);
+		if (i.bonusProficiencyBonus) b.pbMore.push({label: g.name, value: plusOf(i.bonusProficiencyBonus), src});
+		for (const r of [i.resist ?? []].flat()) if (typeof r === "string") b.addResist(cap(r), src);
+		for (const r of [i.immune ?? []].flat()) if (typeof r === "string") b.addDefense("immune", cap(r), src);
+		for (const r of [i.vulnerable ?? []].flat()) if (typeof r === "string") b.addDefense("vulnerable", cap(r), src);
+		for (const r of [i.conditionImmune ?? []].flat()) if (typeof r === "string") b.addDefense("condition", cap(r), src);
+		if (i.modifySpeed) speed(b, i.modifySpeed, src);
+		if (i.charges) b.resource(`${o.id}:charges`, `${g.name}: charges`, num(Number(i.charges) || 0, "Charges", src), i.rechargeAmount ? `${plain(String(i.rechargeAmount))} at ${i.recharge ?? "dawn"}` : i.recharge ? `At ${i.recharge}` : "See the item", src);
+		if (i.attachedSpells) spells(b, i, src);
+	}
+}
+
+/** "Your Strength score is 19 while you wear this", or a plain bonus. A score that is already higher stays. */
+function scores (b: Build, i: Ent, o: Owner): void {
+	for (const [k, v] of Object.entries<any>(i.ability)) {
+		if (k === "static") for (const [a, n] of Object.entries<number>(v)) { const now = b.score(a as Ability); if (now < n) b.scores[a as Ability].push({label: `${o.src.label}: ${ABILITY_NAME[a as Ability]} is ${n}`, value: n - now, src: o.src}); }
+		else if (k === "choose") for (const [n, c] of [v].flat().entries()) for (const a of b.pick({id: `${o.id}:ability${n || ""}`, kind: "ability", title: `${o.src.label}: ability`, ask: `Choose what it raises by ${c.amount ?? 1}.`, count: c.count ?? 1, options: c.from.map((x: Ability) => ({id: x, label: ABILITY_NAME[x]})), owner: o})) b.scores[a as Ability].push({label: o.src.label, value: c.amount ?? 1, src: o.src});
+		else if (ABILITIES.includes(k as Ability)) b.scores[k as Ability].push({label: o.src.label, value: Number(v), src: o.src});
+	}
+}
+
+function speed (b: Build, m: any, src: Src): void {
+	const walk = b.speed.reduce((t, p) => t + p.value, 0);
+	const name = (k: string) => cap(k);
+	for (const [k, v] of Object.entries<any>(m.static ?? {})) { if (k === "walk") { if (v > walk) b.speed.push({label: src.label, value: v - walk, src}); } else b.moveFixed(name(k), v, src); }
+	for (const [k] of Object.entries<any>(m.equal ?? {})) b.moveAs(name(k), 1, src);
+	for (const [k, v] of Object.entries<any>(m.multiply ?? {})) if (k === "walk") b.note("speed", `Speed × ${v} while it is in use`, src); else b.moveAs(name(k), v, src);
+	for (const [k, v] of Object.entries<any>(m.bonus ?? {})) if (k === "walk" || k === "*") b.moreSpeed(v, src);
+}
+
+function spells (b: Build, i: Ent, src: Src): void {
+	const add = (list: any, use: string) => { for (const s of [list].flat()) { if (typeof s !== "string") continue; const uid = b.spellUid(s); if (b.db.get("spell", uid)) b.addSpell({uid, how: "innate", ability: i.attachedSpells.ability ?? null, from: src, use}); } };
+	const a = i.attachedSpells;
+	if (Array.isArray(a)) return add(a, "From the item");
+	for (const s of [a.will ?? []].flat()) add(s, "At will");
+	for (const [n, l] of Object.entries<any>(a.charges ?? {})) add(l, `${n.replace("e", "")} ${parseInt(n, 10) === 1 ? "charge" : "charges"}`);
+	for (const kind of ["daily", "rest", "limited"]) for (const [n, l] of Object.entries<any>(a[kind] ?? {})) add(l, `${n.replace("e", "")} per ${kind === "daily" ? "day" : kind === "rest" ? "rest" : "item"}`);
+	for (const s of [a.ritual ?? []].flat()) add(s, "As a ritual");
+	for (const s of [a.other ?? []].flat()) add(s, "From the item");
+}
+export {sum};

@@ -28,6 +28,8 @@
 	{#each s.speeds as v} {v.name} <Tap num={v.num} title={v.name} /> feet.{/each}
 	{#each s.senses as v} {v.name} <Tap num={v.num} title={v.name} /> feet.{/each}
 	{#if s.resist.length} Resistance to {s.resist.map(r => `${r.type}${r.when ? ` ${r.when}` : ""}`).join(", ")}.{/if}
+	{#each [["immune", "Immune to"], ["condition", "Can't be affected by"], ["vulnerable", "Vulnerable to"]] as const as [k, words]}{@const l = s.defenses.filter(d => d.kind === k)}{#if l.length} {words} {l.map(d => `${d.type}${d.when ? ` ${d.when}` : ""}`).join(", ")}.{/if}{/each}
+	{#each s.classNumbers as c} {c.label} {c.value}.{/each}
 </p>
 <table>
 	<thead><tr><th>Attack</th><th class="n">To hit</th><th>Damage</th></tr></thead>
@@ -48,7 +50,7 @@
 {#each notes as n}<p class="note"><strong>{n.from}{n.on.length < s.attacks.length && n.on.join() !== n.from ? ` (${n.on.join(", ")})` : ""}.</strong> {n.text}</p>{/each}
 {#if s.resources.length}
 	<h3>Limited uses</h3>
-	<table><tbody>{#each uses as r (r.id)}<tr><td>{#if r.from.kind && r.from.uid}<button class="link" onclick={() => game.read_(r.from.kind!, r.from.uid!)}>{r.name}</button>{:else}{r.name}{/if}</td><td class="pips"><Tap num={r.max} title={r.name} />{r.die ? ` × ${r.die}` : ""}<span class="boxes" aria-hidden="true">{"□".repeat(Math.min(r.max.value, 12))}</span></td><td class="back">{r.back}</td></tr>{/each}</tbody></table>
+	<table><tbody>{#each uses as r (r.id)}<tr><td>{#if r.from.kind && r.from.uid}<button class="link" onclick={() => game.read_(r.from.kind!, r.from.uid!)}>{r.name}</button>{:else}{r.name}{/if}</td><td class="pips">{#if r.max.value >= 99}unlimited{:else}<Tap num={r.max} title={r.name} />{/if}{r.die ? ` × ${r.die}` : ""}<span class="boxes" aria-hidden="true">{r.max.value > 12 ? "" : "□".repeat(r.max.value)}</span></td><td class="back">{r.back}</td></tr>{/each}</tbody></table>
 {/if}
 
 <style>

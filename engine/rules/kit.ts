@@ -4,6 +4,7 @@ import type {Build, Owner, Rule} from "../derive/build.ts";
 import {tableValue} from "../derive/classes.ts";
 import {cell, hooksOf} from "../derive/derive.ts";
 import type {Ent} from "../loader/copy.ts";
+import {parseSpellFilter, spellsFor} from "../derive/spellfilter.ts";
 
 type Extra = Omit<Rule, "kind" | "uid" | "quotes">;
 /** A class feature: `cls("bard|phb", 2, "jack of all trades", [...])`. The book it is printed in only matters when it isn't the class's own. */
@@ -37,5 +38,24 @@ export const hooks = (b: Build) => hooksOf.get(b)!;
 export const prop = (i: Ent, p: string): boolean => (i.property || []).some((x: any) => String(x.uid ?? x).split("|")[0] === p);
 export const isMelee = (i: Ent): boolean => String(i.type).split("|")[0] === "M";
 export const isRanged = (i: Ent): boolean => String(i.type).split("|")[0] === "R";
+/** "Whenever you gain a sorcerer level, you can replace one spell you gained from this feature": the spells it gave, each swappable for one of the same level. */
+export function swapGranted (b: Build, o: Owner, schools: string[], lists: string[]): void {
+	b.defer(40, () => {
+		const mine = b.spells.filter(s => s.from.uid === b.char.picks[`${o.cls}:subclass`]?.[0] && s.ent.level > 0 && s.how === "always");
+		const swaps = level(b, o) - 1;
+		let used = 0;
+		for (const l of [...new Set(mine.map(s => s.ent.level as number))]) {
+			const own = mine.filter(s => s.ent.level === l), had = own.map(s => s.uid);
+			const id = `${o.id}:swap${l}`, now = b.char.picks[id] ?? had;
+			const changed = now.filter(u => !had.includes(u)).length;
+			const pool = spellsFor(b.db, [parseSpellFilter(`level=${l}|school=${schools.join(";")}|class=${lists.join(";")}`)], b.edition, b.allowed).filter(s => !had.includes(s._uid));
+			const options = b.spellOptions([...own.map(s => s.ent), ...pool], uid => (!had.includes(uid) && !now.includes(uid) && used + changed >= swaps ? `One swap for each level after the first, and all ${swaps} are used` : undefined));
+			const got = b.pick({id, kind: "spell", title: `${o.src.label}: level ${l}`, ask: `These ${own.length} come with your subclass. Each time you gain a level you may trade one for another of the same level.`, count: own.length, options, owner: o, step: "spells", optional: true, fallback: had});
+			used += got.filter(u => !had.includes(u)).length;
+			b.spells = b.spells.filter(s => !own.includes(s) || got.includes(s.uid));
+			for (const u of got) if (!had.includes(u)) b.addSpell({uid: u, how: "always", ability: own[0].ability, from: own[0].from});
+		}
+	});
+}
 /** Advantage, always on or with the condition named. */
 export const adv = (b: Build, o: Owner, on: string[], text = "Advantage"): void => { for (const x of on) b.note(x, text, o.src); };
