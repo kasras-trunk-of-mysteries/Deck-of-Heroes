@@ -312,6 +312,24 @@ export const READERS: Reader[] = [
 		read: m => (b, o) => b.addSense(cap(m[1].toLowerCase()), Number(m[2]), o.src),
 	},
 	{
+		// Dragonmarks: a die on top of certain skills and tools, every time
+		re: /^(?:.*, )?you can roll (?:a |1)d4 and add the number rolled to the ability check\.$/i, always: true,
+		read: (_m, _b, s) => {
+			const m = /^When(?:ever)? you make (.+? check)((?: or (?:an|any) ability check .+?)?), you can roll/i.exec(s.full);
+			if (!m) return null;
+			const skills = Object.keys(SKILLS).filter(k => new RegExp(`\\b${k}\\b`, "i").test(m[1]));
+			const tools = /ability check (.+)$/i.exec(m[2])?.[1];
+			return skills.length ? (b, o) => {
+				for (const k of skills) b.note(`skill:${k}`, "You can roll 1d4 and add it", o.src);
+				if (tools) b.note("checks", `You can roll 1d4 and add it to checks ${tools}`, o.src);
+			} : null;
+		},
+	},
+	{
+		re: /^When you use the .+ benefit of your (.+) feat, you can roll 1d6 instead of 1d4\.$/i, when: "finish", always: true,
+		read: m => (b, o) => { for (const n of b.notes) if (n.from.label.toLowerCase() === m[1].toLowerCase() && n.text.includes("1d4")) { n.text = n.text.replace("1d4", "1d6"); n.from = o.src; } },
+	},
+	{
 		// Stonecunning, Artificer's Lore: a skill that is better about one subject
 		re: new RegExp(`^Whenever you make an? ${AB} \\((\\w[\\w ]*)\\) check related to (.+?), you (?:are considered proficient in the [\\w ]+ skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus|can add twice your proficiency bonus, instead of any proficiency bonus you normally apply)\\.$`, "i"), when: "finish", always: true,
 		read: m => (b, o) => b.note(`skill:${m[2].toLowerCase()}`, `${signed(b.mod(abilityOf(cap(m[1]))) + 2 * b.pb)} in all when it is about ${m[3]}`, o.src),

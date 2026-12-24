@@ -58,8 +58,19 @@ const EXPLAINS = [
 	/doesn't count against (?:the|your) number of/, /\bdon't count against the number of/,
 ];
 
+/** Things the sheet counts. A sentence that mentions one of them is never settled by its wording alone: someone has to have read it. */
+const COUNTED = [
+	/\b(?:learn|know|speak)\b.*\b(?:language|cantrip|spell|plan|invocation|maneuver|discipline|infusion|rune|metamagic|draconic|option)/i, /\badd(?:s|ed|ing)? (?:your|half|twice|double|\d|its|the)|bonus equal|[+]\d|\bbonus to\b/i,
+	/proficien|expertise/i, /resistance|immun|vulnerab/i, /\bspeeds?\b/i, /hit point maximum|armor class|\bAC\b/i, /\badditional\b|\bincreases? (?:by|to)|\bincreased\b|\btwice\b|\bmaximum\b/i,
+	/\bof your choice|\bchoose\b/i, /\badvantage\b/i, /darkvision|blindsight|truesight|tremorsense|telepath/i, /\binstead of\b|\bcan use your\b|\buse your\b/i,
+];
+
 /** How read.ts names a sentence. */
 export const readKey = (sentence: string): string => fingerprint(sentence as unknown as Ent).slice(0, 10);
+
+/** The reasons that rest on a wording pattern alone. */
+const BARE = "says nothing lasting", MOMENTARY = "only while playing", EXPLAINED = "explains", NUMBERLESS = "no number";
+const BY_WORDING = new Set([BARE, MOMENTARY, EXPLAINED, NUMBERLESS]);
 
 export class Ledger {
 	private quotes = new Map<string, string[]>();
@@ -89,19 +100,24 @@ export class Ledger {
 	}
 	/** Why a sentence needs no attention, or nothing if it does. */
 	settled (e: Ent, s: Said, quotes: string[], read: Set<string>, db?: Db): string | null {
+		const why = this.reason(e, s, quotes, read, db);
+		if (why && (!BY_WORDING.has(why) || !COUNTED.some(r => r.test(s.full)))) return why;
+		const key = readKey(s.full);
+		if (READ.has(key)) { this.known.add(key); return "read"; }
+		return null;
+	}
+	private reason (e: Ent, s: Said, quotes: string[], read: Set<string>, db?: Db): string | null {
 		const t = s.full;
-		if (!soundsPermanent(t)) return "says nothing lasting";
 		if (quotes.some(q => t.includes(q) || q.includes(t))) return "hand-written";
 		if (read.has(t)) return "read";
 		if (fieldSentence(e, s.text, db) || fieldSentence(e, t, db)) return "field";
 		if (readsNumber(t)) return "number";
 		const note = IN_PLAY.find(([q]) => t.includes(q));
 		if (note) { this.used.add(note[0]); return "in play"; }
-		if (EXPLAINS.some(r => r.test(s.text))) return "explains";
-		if (NO_NUMBER.some(r => r.test(t)) && !/\b(?:you|You) (?:also )?(?:gain|have) (?:proficiency|resistance|immunity|expertise|an? (?:\w+ )?speed)\b/i.test(t)) return "no number";
-		if (!FOR_GOOD.test(t) && (MOMENT.some(r => r.test(s.text)) || MOMENT.slice(5).some(r => r.test(s.intro)) || s.passing && !/^You (?:gain|have|learn|know) (?:proficiency|training|expertise)/i.test(s.text))) return "in play";
-		const key = readKey(t);
-		if (READ.has(key)) { this.known.add(key); return "read"; }
+		if (!soundsPermanent(t)) return BARE;
+		if (EXPLAINS.some(r => r.test(s.text))) return EXPLAINED;
+		if (NO_NUMBER.some(r => r.test(t)) && !/\b(?:you|You) (?:also )?(?:gain|have) (?:proficiency|resistance|immunity|expertise|an? (?:\w+ )?speed)\b/i.test(t)) return NUMBERLESS;
+		if (!FOR_GOOD.test(t) && (MOMENT.some(r => r.test(s.text)) || MOMENT.slice(5).some(r => r.test(s.intro)) || s.passing && !/^You (?:gain|have|learn|know) (?:proficiency|training|expertise)/i.test(s.text))) return MOMENTARY;
 		return null;
 	}
 	open (e: Ent, entries: any, b: {db: Db; coreSource: string}): string[] {

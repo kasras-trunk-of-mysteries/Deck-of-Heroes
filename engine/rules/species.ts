@@ -23,6 +23,12 @@ const enhance = (b: Build, o: Owner) => {
 
 const CLAWS = "You gain a natural attack that deals 1d6 necrotic damage and restores the same number of hit points to you.";
 export const SPECIES: Rule[] = [
+	trait("vedalken|ggr#tireless precision", ["Whenever you make an ability check with the chosen skill or tool, roll a d4 and add the number rolled to the check's total."], {
+		finish: (b, o) => {
+			for (const k of b.char.picks["sp:skill"] ?? []) b.note(`skill:${k}`, "Roll 1d4 and add it", o.src);
+			for (const t of b.char.picks["sp:tool"] ?? []) b.note("checks", `Roll 1d4 and add it to checks with ${b.db.get("item", t)?.name ?? t}`, o.src);
+		},
+	}),
 	trait("tauren; taunka lineage|wow", ["Your shaggy hide gives you a +1 bonus to Armor Class and Resistance to Cold damage."], {gain: (b, o) => { b.acBonus.push({value: 1, src: o.src, when: () => true}); b.addResist("Cold", o.src); }}),
 	trait("worgen|wow#darkflight", ["Your Speed increases by 10 feet.", "You have Resistance to Necrotic damage."], {
 		gain: (b, o) => b.addResist("Necrotic", o.src, "in your bestial form"),

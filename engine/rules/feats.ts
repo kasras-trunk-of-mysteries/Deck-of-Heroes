@@ -36,6 +36,10 @@ const element = (b: Build, o: Owner) => {
 const abilityFor = (b: Build, o: Owner): Ability | null => (b.pick({id: `${o.id}:spellAbility`, kind: "ability", title: `${o.src.label}: spellcasting ability`, ask: "Choose the ability you cast these spells with.", count: 1, options: (["int", "wis", "cha"] as Ability[]).map(a => ({id: a, label: ABILITY_NAME[a]})), owner: o, step: "spells"})[0] as Ability) ?? null;
 
 export const FEATS_OLDER: Rule[] = [
+	feat("watchers|rhw", ["Whenever you take the Search action, you can roll 1d4 and add the number rolled to any ability check made as part of that action."], {gain: (b, o) => b.note("checks", "You can roll 1d4 and add it to checks made with the Search action", o.src)}),
+	feat("shield master|phb", ["If you aren't incapacitated, you can add your shield's AC bonus to any Dexterity saving throw you make against a spell or other harmful effect that targets only you."], {
+		gain: (b, o) => b.note("save:dex", "Add your shield's Armor Class bonus against an effect that targets only you", o.src),
+	}),
 	feat("actor|phb", ["You have advantage on Charisma (Deception) and Charisma (Performance) checks when trying to pass yourself off as a different person."], {gain: (b, o) => adv(b, o, ["skill:deception", "skill:performance"], "Advantage to pass yourself off as someone else")}),
 	feat("alert|phb", ["You gain a +5 bonus to initiative.", "You can't be surprised while you are conscious."], {gain: (b, o) => { b.initiative.push({label: "Alert", value: 5, src: o.src}); b.addDefense("condition", "Surprise", o.src, "while conscious"); }}),
 	feat("defensive duelist|phb", ["you can use your reaction to add your proficiency bonus to your AC for that attack"], {finish: (b, o) => b.show(o, plus("Parry bonus to AC", pbPart(b)))}),

@@ -4585,7 +4585,7 @@
 			"0z9lqwa015pute"
 		],
 		"subclassFeature:improved reanimation|artificer|efa|reanimator|rhw|9|rhw": [
-			"reference",
+			"hand-written",
 			"0e9h2pa0dv0trd"
 		],
 		"subclassFeature:macabre modifications|artificer|efa|reanimator|rhw|9|rhw": [
@@ -4741,7 +4741,7 @@
 			"1dhcm1q0rdh7rt"
 		],
 		"subclassFeature:improved defender|artificer|tce|battle smith|tce|15|tce": [
-			"reference",
+			"hand-written",
 			"1dofvk11yiityn"
 		],
 		"subclassFeature:giant power|barbarian|phb|giant|bgg|3|bgg": [
@@ -5965,7 +5965,7 @@
 			"0ylv29v0dzlcap"
 		],
 		"subclassFeature:eyes of night|cleric|phb|twilight|tce|1|tce": [
-			"reference",
+			"hand-written",
 			"02ek4iq0d1vzs7"
 		],
 		"subclassFeature:vigilant blessing|cleric|phb|twilight|tce|1|tce": [
@@ -6673,7 +6673,7 @@
 			"1whv2v00nt5q3e"
 		],
 		"subclassFeature:mighty summoner|druid|phb|shepherd|xge|6|xge": [
-			"reference",
+			"hand-written",
 			"1ew7x521xqfjax"
 		],
 		"subclassFeature:guardian spirit|druid|phb|shepherd|xge|10|xge": [
@@ -7389,7 +7389,7 @@
 			"1ep128a1b989d4"
 		],
 		"subclassFeature:draconic disciple|monk|phb|ascendant dragon|ftd|3|ftd": [
-			"reference",
+			"hand-written",
 			"0ze5jwa1yvlk6r"
 		],
 		"subclassFeature:wings unfurled|monk|phb|ascendant dragon|ftd|6|ftd": [
@@ -8289,7 +8289,7 @@
 			"0s786u40ld5kop"
 		],
 		"subclassFeature:aura of elemental shielding|paladin|xphb|noble genies|frhof|7|frhof": [
-			"reference",
+			"hand-written",
 			"0k1a9by10qp22j"
 		],
 		"subclassFeature:elemental rebuke|paladin|xphb|noble genies|frhof|15|frhof": [
@@ -8389,7 +8389,7 @@
 			"1r65k1i0oksz6l"
 		],
 		"subclassFeature:aura of alacrity|paladin|xphb|glory|xphb|7|xphb": [
-			"reference",
+			"hand-written",
 			"0vwf5n40fo1738"
 		],
 		"subclassFeature:glorious defense|paladin|xphb|glory|xphb|15|xphb": [
@@ -8437,7 +8437,7 @@
 			"1qn4a4u1boh07a"
 		],
 		"subclassFeature:bond of fang and scale|ranger|phb|drakewarden|ftd|7|ftd": [
-			"reference",
+			"hand-written",
 			"1b4y1891b4jdm2"
 		],
 		"subclassFeature:drake's breath|ranger|phb|drakewarden|ftd|11|ftd": [
@@ -8445,7 +8445,7 @@
 			"0ygig6c0ryny78"
 		],
 		"subclassFeature:perfected bond|ranger|phb|drakewarden|ftd|15|ftd": [
-			"reference",
+			"hand-written",
 			"0eoxdw00mbx4t8"
 		],
 		"subclassFeature:beast master|ranger|phb|beast master|phb|3|phb": [
@@ -8553,7 +8553,7 @@
 			"0belgep06wlu3p"
 		],
 		"subclassFeature:beguiling twist|ranger|phb|fey wanderer|tce|7|tce": [
-			"reference",
+			"hand-written",
 			"1x2k9yf1ds893p"
 		],
 		"subclassFeature:fey reinforcements|ranger|phb|fey wanderer|tce|11|tce": [
@@ -8593,7 +8593,7 @@
 			"04m9zcp003gwvk"
 		],
 		"subclassFeature:dread ambusher|ranger|phb|gloom stalker|xge|3|xge": [
-			"reference",
+			"hand-written",
 			"0e91eaz0lijqgg"
 		],
 		"subclassFeature:gloom stalker magic|ranger|phb|gloom stalker|xge|3|xge": [
@@ -8761,7 +8761,7 @@
 			"1w3ox0h1gnprsf"
 		],
 		"subclassFeature:beguiling twist|ranger|xphb|fey wanderer|xphb|7|xphb": [
-			"reference",
+			"hand-written",
 			"0iopc311skbl67"
 		],
 		"subclassFeature:fey reinforcements|ranger|xphb|fey wanderer|xphb|11|xphb": [
@@ -9025,11 +9025,11 @@
 			"0t74ici046lko0"
 		],
 		"subclassFeature:superior mobility|rogue|phb|scout|xge|9|xge": [
-			"reference",
+			"hand-written",
 			"15qt3gh1wahqea"
 		],
 		"subclassFeature:ambush master|rogue|phb|scout|xge|13|xge": [
-			"reference",
+			"hand-written",
 			"0cjlyvd08xx9gu"
 		],
 		"subclassFeature:sudden strike|rogue|phb|scout|xge|17|xge": [
@@ -9269,7 +9269,7 @@
 			"18udrrv0he689c"
 		],
 		"subclassFeature:lunar empowerment|sorcerer|phb|lunar|dsotdq|14|dsotdq": [
-			"reference",
+			"hand-written",
 			"1q3s5ru1073j5d"
 		],
 		"subclassFeature:lunar phenomenon|sorcerer|phb|lunar|dsotdq|18|dsotdq": [
@@ -10053,7 +10053,7 @@
 			"0np42ql0wrpj18"
 		],
 		"subclassFeature:create thrall|warlock|xphb|great old one|xphb|14|xphb": [
-			"reference",
+			"hand-written",
 			"1b7paz60juxs4c"
 		],
 		"subclassFeature:chronurgy magic|wizard|phb|chronurgy|egw|2|egw": [
@@ -10145,7 +10145,7 @@
 			"0f4h90l1xtf2hr"
 		],
 		"subclassFeature:durable summons|wizard|phb|conjuration|phb|14|phb": [
-			"reference",
+			"hand-written",
 			"155bcwb035ezz6"
 		],
 		"subclassFeature:school of divination|wizard|phb|divination|phb|2|phb": [
@@ -10257,7 +10257,7 @@
 			"03lsijb11j181o"
 		],
 		"subclassFeature:undead thralls|wizard|phb|necromancy|phb|6|phb": [
-			"reference",
+			"hand-written",
 			"0t1jaie09139gi"
 		],
 		"subclassFeature:inured to undeath|wizard|phb|necromancy|phb|10|phb": [
@@ -10285,7 +10285,7 @@
 			"17xyxsj1pgpxib"
 		],
 		"subclassFeature:shapechanger|wizard|phb|transmutation|phb|10|phb": [
-			"reference",
+			"hand-written",
 			"1xbxd7r05ztq4s"
 		],
 		"subclassFeature:master transmuter|wizard|phb|transmutation|phb|14|phb": [
@@ -10341,7 +10341,7 @@
 			"077t5d414x32ix"
 		],
 		"subclassFeature:one with the word|wizard|phb|scribes|tce|14|tce": [
-			"reference",
+			"hand-written",
 			"1k490on0uw5w65"
 		],
 		"subclassFeature:war magic|wizard|phb|war|xge|2|xge": [
@@ -10385,7 +10385,7 @@
 			"10z54vo0x849wn"
 		],
 		"subclassFeature:durable summons|wizard|xphb|conjurer|au|6|au": [
-			"reference",
+			"hand-written",
 			"09rotce1tp7ugq"
 		],
 		"subclassFeature:focused conjuration|wizard|xphb|conjurer|au|10|au": [
@@ -10441,7 +10441,7 @@
 			"19cwmr61jt108d"
 		],
 		"subclassFeature:undead thralls|wizard|xphb|necromancer|au|6|au": [
-			"reference",
+			"hand-written",
 			"1lcdtqs0sad7e1"
 		],
 		"subclassFeature:harvest undead|wizard|xphb|necromancer|au|10|au": [
@@ -11977,7 +11977,7 @@
 			"13dlxdr0mhiv88"
 		],
 		"species:tauren; taunka lineage|wow": [
-			"calculated",
+			"hand-written",
 			"0a5fb2q02876io"
 		],
 		"species:thri-kreen|aag": [
@@ -12105,7 +12105,7 @@
 			"0l493v0122bgu0"
 		],
 		"species:vedalken|ggr": [
-			"choice",
+			"hand-written",
 			"1qwdmp31fufg38"
 		],
 		"species:vedalken|psk": [
@@ -12129,7 +12129,7 @@
 			"1ssox9s0y7ddne"
 		],
 		"species:worgen|wow": [
-			"calculated",
+			"hand-written",
 			"1o6g20r0bkiefa"
 		],
 		"species:yuan-ti|mpmm": [
@@ -13305,7 +13305,7 @@
 			"0ggzeam0u469n9"
 		],
 		"feat:familiar friend|au": [
-			"choice",
+			"hand-written",
 			"10kuot31ndz7z4"
 		],
 		"feat:fey teleportation|xge": [
@@ -13877,7 +13877,7 @@
 			"09o7y571nra8e7"
 		],
 		"feat:shield master|phb": [
-			"reference",
+			"hand-written",
 			"0ng805a008xa4m"
 		],
 		"feat:shield master|xphb": [
@@ -14121,7 +14121,7 @@
 			"19e7rdf1p998ta"
 		],
 		"feat:watchers|rhw": [
-			"choice",
+			"hand-written",
 			"0iuoh3q0a9uqv6"
 		],
 		"feat:weapon master|phb": [
@@ -14613,11 +14613,11 @@
 			"1lyiirx0s7q7ic"
 		],
 		"optionalfeature:investment of the chain master|tce": [
-			"calculated",
+			"hand-written",
 			"0t9vs7w0258tht"
 		],
 		"optionalfeature:investment of the chain master|xphb": [
-			"reference",
+			"hand-written",
 			"14kx7sw0azk7ph"
 		],
 		"optionalfeature:lance of lethargy|xge": [
@@ -15701,7 +15701,7 @@
 			"1f7xwuf0ylo6wy"
 		],
 		"reward:boon of quick casting|dmg": [
-			"reference",
+			"hand-written",
 			"1algu2c0pgt233"
 		],
 		"reward:boon of recovery|dmg": [
@@ -15721,7 +15721,7 @@
 			"0tz2pwq1j6xglb"
 		],
 		"reward:boon of spell mastery|dmg": [
-			"reference",
+			"hand-written",
 			"04qhyxz0ktu1m6"
 		],
 		"reward:boon of spell recall|dmg": [
