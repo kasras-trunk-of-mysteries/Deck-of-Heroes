@@ -41,7 +41,7 @@
 	<div class="top noprint">
 		<button class="words" onclick={() => (resting ? game.finish() : game.back())}>{resting ? "Back to the sheet" : game.path[0]?.id === stop?.id ? (game.rise ? "Not yet" : "Back to the table") : "Back"}</button>
 		{#if game.rise || resting}<span></span>{:else}<Seals />{/if}
-		<div class="undo"><button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button>{#if game.future.length}<button class="words" onclick={() => game.redo()}>Redo</button>{/if}</div>
+		<div class="undo"><button class="words" onclick={() => (game.drawer = true)}>Table rules</button><button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button>{#if game.future.length}<button class="words" onclick={() => game.redo()}>Redo</button>{/if}</div>
 	</div>
 	<main>
 		{#if resting}
@@ -77,7 +77,7 @@
 	.build { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 316px; gap: 0 34px; padding: 16px 36px 20px; }
 	.top { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; padding-bottom: 14px; }
 	.top > :first-child { justify-self: start; }
-	.undo { justify-self: end; display: flex; gap: 8px; }
+	.undo { justify-self: end; display: flex; gap: 18px; }
 	main { min-width: 0; min-height: 0; }
 	.stage { height: 100%; display: flex; flex-direction: column; }
 	.fill { flex: 1; min-height: 0; }

@@ -47,7 +47,7 @@ Rules data for development goes in `rules-dev/data` (git-ignored): the `data` fo
 - `npm run check`: types. `npm run audit`: rules ledger
 - `node tools/walks.mjs`: clicks through everything at five window sizes, checks that all of it is visible and clickable, takes pictures
 - `node tools/keys.mjs`: builds a hero by keyboard only. `tools/later.mjs`: skips everything, then fills it in; DM override. `tools/creatures.mjs`: companions, Wild Shape,
-  sidekicks, gifts. `tools/cards.mjs`: every class, species and background card
+  sidekicks, gifts. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/cards.mjs`: every class, species and background card
 - `npm run build`: audit, interface, rules data, exe. Fails if the data isn't the pinned release (`tools/rulesdata.ts`) or a picture is missing
 - `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file
 

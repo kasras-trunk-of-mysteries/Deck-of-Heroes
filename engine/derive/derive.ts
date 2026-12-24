@@ -7,6 +7,7 @@ import {Build, SKILLS, type Owner, type Rule} from "./build.ts";
 import {fixedHp, finishClass, gainClassLevel, recommendedIn, tableValue, type ClassState} from "./classes.ts";
 import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
 import {featField} from "./feats.ts";
+import {ownOrigin} from "./origin.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
 import {attunements, wearMagic} from "./magic.ts";
 import {askSidekick, companions, gainSidekick, growthOf} from "./companions.ts";
@@ -71,7 +72,8 @@ function gainSpecies (b: Build, e: Ent, wait: string[], older: boolean): void {
 	const speed = typeof e.speed === "number" ? e.speed : e.speed?.walk;
 	b.speed.push({label: o.src.label, value: speed, src: o.src});
 	if (typeof e.speed === "object") for (const [k, v] of Object.entries<any>(e.speed)) if (k !== "walk") v === true ? b.moveAs(cap(k), 1, o.src) : b.moveFixed(cap(k), v, o.src);
-	b.fields(e, o, [...wait, ...(older ? ["ability"] : []), ...(rule?.replaces ?? [])]);
+	const skip = [...wait, ...(older ? ["ability"] : []), ...(rule?.replaces ?? [])];
+	b.fields(ownOrigin(b, e, o, skip), o, skip);
 	if (e.feats) featField(b, e.feats, o, "sp:feat", [...recommendedIn(e.entries)]);
 	// Each trait stands on its own, and some wait for a later level
 	for (const t of e.entries || []) {

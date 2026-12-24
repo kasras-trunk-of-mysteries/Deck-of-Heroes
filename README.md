@@ -17,7 +17,7 @@ Good to know:
 - **Search** is on every long list and forgives spelling: "firbal" finds Fireball.
 - **DM override**: tap any number on the sheet to see how it adds up, and to change it if your Dungeon Master says so. Choices the rules forbid can be allowed the same way.
 - **Add something your DM gave you** (sheet, Features) gives feats, blessings, spells, skills and more outside the rules of your class.
-- **Table rules** has the switch that mixes both editions.
+- **Table rules** (top right while building) has the switch that mixes both editions, and for 2014 heroes the one that lets them change what their species brings.
 
 ## What it can build
 

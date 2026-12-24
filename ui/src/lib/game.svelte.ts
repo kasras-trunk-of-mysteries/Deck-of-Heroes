@@ -191,8 +191,11 @@ class Game {
 	// ------------------------------------------------------------ moving along the path
 
 	go (id: string): void { this.at = id; }
-	/** Still undecided, and not put off for later. */
-	private waits (p: Stop): boolean { return !p.done && !this.hero?.later?.includes(p.id); }
+	/** Still undecided, and not put off for later. Something optional waits until it was seen once, but not in a finished hero. */
+	private waits (p: Stop): boolean {
+		const c = this.hero;
+		return (!p.done || (!!p.offer && !c?.sealed?.includes(p.id) && !c?.sealed?.includes("hero"))) && !c?.later?.includes(p.id);
+	}
 	/** Everything still undecided, put off or not. The name is up to the player. */
 	todo = $derived(this.path.filter(p => !p.done && !["finish", "gained", "level", "shop", "hp"].includes(p.id)));
 	/** Leaves this one for later and moves on. */
@@ -202,11 +205,14 @@ class Game {
 		this.next();
 	}
 	next (): void {
+		if (this.stop?.choice?.optional) this.seal(this.stop.id);
 		const here = this.path.findIndex(p => p.id === this.stop?.id);
 		const later = this.path.slice(here + 1);
+		// A new level shows everything it brings, also the swaps nobody has to make
+		if (this.rise) { if (later.length) this.at = later[0].id; return; }
 		const open = later.find(p => this.waits(p)) ?? this.path.find((p, i) => this.waits(p) && i !== here);
 		// While changing a finished hero, "Next" stays within the part being changed and then returns to the sheet
-		const near = later[0]?.group === this.path[here]?.group || this.rise ? later[0] : undefined;
+		const near = later[0]?.group === this.path[here]?.group ? later[0] : undefined;
 		if (open) this.at = open.id;
 		else if (near) this.at = near.id;
 		else if (this.hero!.sealed?.includes("hero")) this.finish();

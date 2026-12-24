@@ -42,7 +42,8 @@ export interface Character {
 	/** Things the Dungeon Master gave beyond the rules: a feat, a charm, a skill, a spell. Each is "kind:uid". */
 	extras?: string[];
 	/** Table rules switched on for this character. */
-	table?: {mixed?: boolean; books?: string[]};
+	/** "origin": the table uses "Customizing Your Origin" from Tasha's Cauldron of Everything. */
+	table?: {mixed?: boolean; books?: string[]; origin?: boolean};
 	/** Which steps the player has confirmed, for the wax seals. */
 	sealed?: string[];
 }

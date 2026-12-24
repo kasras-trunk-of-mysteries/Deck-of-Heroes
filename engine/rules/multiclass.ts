@@ -27,6 +27,14 @@ const check = (b: Build): void => {
 
 export const MULTICLASS: Rule[] = [
 	{
+		kind: "variantrule", uid: "customizing your origin|tce", by: "engine/derive/origin.ts, when the table uses it",
+		quotes: [
+			"take any ability score increase you gain in your race or subrace and apply it to an ability score of your choice. If you gain more than one increase, you can't apply those increases to the same ability score, and you can't increase a score above 20.",
+			"you may replace each language in your Languages trait with a language from the following list: Abyssal, Celestial, Common, Deep Speech, Draconic, Dwarvish, Elvish, Giant, Gnomish, Goblin, Halfling, Infernal, Orc, Primordial, Sylvan, or Undercommon.",
+			"You can replace each of those proficiencies with a different one of your choice, following the restrictions on the Proficiency Swaps table.",
+		],
+	},
+	{
 		kind: "variantrule", uid: "multiclassing-2024", book: "xphb",
 		quotes: ["To qualify for a new class, you must have a score of at least 13 in the primary ability of the new class and your current classes.", "If you gain the Extra Attack feature from more than one class, the features don't stack.", "If you have multiple ways to calculate your Armor Class, you can benefit from only one at a time.", "When you gain your first level in a class other than your initial class, you gain only some of the new class's starting proficiencies"],
 		finish: check,

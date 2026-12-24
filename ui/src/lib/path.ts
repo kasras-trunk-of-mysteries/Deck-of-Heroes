@@ -4,12 +4,13 @@ import {ABILITIES, type Character, type Choice, type Sheet} from "../../../engin
 export const GROUPS = ["Class", "Species", "Background", "Abilities", "Training", "Spells", "Gear", "Name"] as const;
 export type Group = (typeof GROUPS)[number];
 export type View = "class" | "level" | "species" | "background" | "abilities" | "raise" | "cards" | "book" | "shop" | "finish" | "hp" | "gained";
-export interface Stop { id: string; group: Group; view: View; title: string; done: boolean; choice?: Choice }
+/** `offer`: nothing has to be chosen here, but the player should hear of it once. */
+export interface Stop { id: string; group: Group; view: View; title: string; done: boolean; offer?: boolean; choice?: Choice }
 
 /** Choices small enough, and different enough, to lie on the table as cards. The rest open as a book. */
 const AS_CARDS = new Set(["subclass", "lineage", "size", "gear"]);
 export const viewOf = (c: Choice): View =>
-	c.kind === "points" || (c.kind === "ability" && c.id.endsWith(":ability")) ? "raise"
+	c.kind === "points" || (c.kind === "ability" && /:ability\d*$/.test(c.id)) ? "raise"
 		: AS_CARDS.has(c.kind) && !c.id.endsWith(":kind") ? "cards"
 			: "book";
 
@@ -18,7 +19,7 @@ export const mostOf = (c: Choice): number => (c.kind === "points" ? c.count : Ma
 export const choiceDone = (c: Choice): boolean => !!c.optional || c.picked.length >= mostOf(c);
 
 const GROUP_OF: Record<Choice["step"], Group> = {class: "Training", species: "Species", background: "Background", abilities: "Abilities", languages: "Training", features: "Training", spells: "Spells", gear: "Gear"};
-const stopFor = (c: Choice, group: Group): Stop => ({id: c.id, group, view: viewOf(c), title: c.title, done: choiceDone(c), choice: c});
+const stopFor = (c: Choice, group: Group): Stop => ({id: c.id, group, view: viewOf(c), title: c.title, done: choiceDone(c), offer: !!c.optional && !c.picked.length, choice: c});
 
 export function buildPath (c: Character, s: Sheet): Stop[] {
 	const out: Stop[] = [{id: "class", group: "Class", view: "class", title: "Class", done: c.levels.length > 0}];
@@ -46,7 +47,8 @@ export function buildPath (c: Character, s: Sheet): Stop[] {
 /** What a new level brings: Hit Points first, then new picks, then the swaps the rules allow. */
 export interface Rise { from: number; before: Record<string, string[]>; counts: Record<string, number> }
 export function risePath (c: Character, s: Sheet, r: Rise): Stop[] {
-	const grown = s.choices.filter(x => x.count > (r.counts[x.id] ?? 0) && !(x.optional && !(x.id in r.counts)));
+	// New spells that come already filled in, and may be traded for others, are left for the sheet to mention
+	const grown = s.choices.filter(x => x.count > (r.counts[x.id] ?? 0) && !(x.optional && !(x.id in r.counts) && x.picked.length));
 	const swaps = s.choices.filter(x => x.swap?.when === "level" && !grown.includes(x) && r.before[x.id]?.length);
 	return [
 		{id: "hp", group: "Class", view: "hp", title: "Hit Points", done: !!c.sealed?.includes(`hp${s.level}`)},
