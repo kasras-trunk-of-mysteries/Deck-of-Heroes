@@ -57,7 +57,8 @@ export function askPackage (b: Build, bag: Bag, o: Owner, steps: any[], id: stri
 		for (const [n, e] of (packs._ ?? []).entries()) give(b, bag, o, e, `${sid}:_:${n}`);
 		const keys = Object.keys(packs).filter(k => k !== "_");
 		if (!keys.length) continue;
-		const options: Option[] = keys.map(key => ({id: key, label: `${one ? "Package" : "Option"} ${key.toUpperCase()}`, lines: packs[key].map((e: any) => describe(b, e))}));
+		// The older books offer "(a) chain mail or (b) leather armor, longbow, and 20 arrows": the first thing names the card
+		const options: Option[] = keys.map(key => { const lines = packs[key].map((e: any) => describe(b, e)); return one ? {id: key, label: `Package ${key.toUpperCase()}`, lines} : {id: key, label: cap(lines[0]), lines: lines.slice(1).map(cap)}; });
 		const got = b.pick({id: sid, kind: "gear", title: `${o.src.label}: starting gear`, ask: one ? "Choose one package." : "Choose one.", count: 1, options, owner: o, step: "gear"})[0];
 		if (got) for (const [n, e] of (packs[got] as any[]).entries()) give(b, bag, o, e, `${sid}:${got}:${n}`);
 	}

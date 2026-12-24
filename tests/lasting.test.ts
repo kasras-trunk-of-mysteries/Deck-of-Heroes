@@ -65,6 +65,19 @@ describe("lasting rules inside texts about play", () => {
 		expect(notes(hero("fighter|xphb", 4, "", {}, {extras: ["feat:arcane eloquence|au"]}), "skill:persuasion")).toEqual(["You can roll 1d4 and add it"]);
 		expect(notes(hero("fighter|phb", 1, "", {"sp:skill": ["arcana"]}, {species: "vedalken|ggr"}), "skill:arcana")).toEqual(["Roll 1d4 and add it"]);
 	});
+	it("marks in both lists what the other one took", () => {
+		const s = hero("rogue|phb", 1, "", {"sp:language": ["Dwarvish"], "bg:language": ["Elvish"]}, {species: "tabaxi|mpmm", background: "acolyte|phb"});
+		const why = (id: string, o: string) => s.choices.find((c: any) => c.id === id).options.find((x: any) => x.id === o).blocked;
+		expect(why("sp:language", "Elvish")).toBe("You already know this from Acolyte");
+		expect(why("bg:language", "Dwarvish")).toBe("You already know this from Tabaxi");
+		expect(s.choices.find((c: any) => c.id === "sp:language").picked).toEqual(["Dwarvish"]);
+	});
+	it("grapples by contest in 2014 and by saving throw in 2024", () => {
+		const text = (c: string) => hero(c, 1).attacks.find((a: any) => a.id === "unarmed").notes[0].text;
+		expect(text("fighter|phb")).toContain("Strength (Athletics) check against");
+		// 8 + Strength 15 (+2) + Proficiency Bonus 2
+		expect(text("fighter|xphb")).toContain("DC 12");
+	});
 	it("asks which spell a boon changes", () => {
 		const picks = {"wizard|phb:book": ["shield|phb", "fireball|phb"], "wizard|phb:spells": ["shield|phb", "fireball|phb"]};
 		const names = (r: string) => hero("wizard|phb", 9, "", picks, {extras: [`reward:${r}`]}).choices.find((c: any) => c.id.startsWith("dm:"))?.options.map((o: any) => o.label);

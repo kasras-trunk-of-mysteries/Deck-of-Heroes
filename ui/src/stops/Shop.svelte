@@ -54,7 +54,7 @@
 	const holding = $derived(sheet.ac.parts.some((p, i) => i > 0 && p.src?.kind === "item" && isShield(db.need("item", p.src.uid!))));
 
 	// "The DM decides whether your character starts with more than the standard equipment"
-	const start = $derived(sheet.level > 1 ? game.book!.higher.find(h => sheet.level >= h.from && sheet.level <= h.to) : undefined);
+	const start = $derived(sheet.level > 1 && !sheet.sidekick ? game.book!.higher.find(h => sheet.level >= h.from && sheet.level <= h.to) : undefined);
 	const purse = $derived.by(() => { const m = /^([\d,]+) GP plus 1d10 × (\d+) GP/i.exec(start?.money ?? ""); return m ? {base: Number(m[1].replace(",", "")), times: Number(m[2])} : null; });
 	const higher = () => game.change(c => { c.coins = 100 * (purse!.base + rollDie(10) * purse!.times); });
 </script>

@@ -70,6 +70,8 @@ export interface PickRequest {
 	step?: Step;
 	/** Taken when nothing has been saved, because the text names a starting pick. */
 	fallback?: string[];
+	/** Asked again once everything is settled: did a later choice bring this option already? */
+	again?: (id: string) => string | undefined;
 }
 
 export const SKILLS: Record<string, Ability> = {
@@ -222,7 +224,18 @@ export class Build {
 		}
 	}
 	onFinish (run: () => void): void { this.finishers.push(run); }
-	finish (): void { for (const f of this.finishers) f(); }
+	finish (): void { for (const f of this.finishers) f(); this.crossCheck(); }
+	/** Marks what a later choice already brought, so picking it here too can't quietly undo that choice. */
+	private crossCheck (): void {
+		for (const [c, again] of this.again) {
+			const why = new Map(c.options.flatMap(o => { const w = !o.blocked && !o.allowed && !c.picked.includes(o.id) ? again(o.id) : undefined; return w ? [[o.id, w] as const] : []; }));
+			// Never at the price of leaving too little to choose from
+			if (why.size && c.options.filter(o => !o.blocked && !why.has(o.id)).length >= c.count) c.options = c.options.map(o => (why.has(o.id) ? {...o, blocked: why.get(o.id)} : o));
+		}
+	}
+	private again: [Choice, (id: string) => string | undefined][] = [];
+	private hasSkill = (s: string): string | undefined => { const h = this.skills.get(s); return h && `You already have this from ${h.trained.label}`; };
+	private hasTool = (t: string): string | undefined => { const h = this.tools.get(t); return h && `You already have this from ${h.from.label}`; };
 
 	// ------------------------------------------------------------ choices
 
@@ -248,6 +261,7 @@ export class Build {
 			id: r.id, kind: r.kind, title: r.title, ask: r.ask, count, given: r.count, options, picked, lost, each: r.each, optional: r.optional,
 			swap: r.swap, step: r.step ?? r.owner.step, level: r.owner.level, from: r.owner.src,
 		});
+		if (r.again) this.again.push([this.choices.at(-1)!, r.again]);
 		return picked;
 	}
 
@@ -382,7 +396,7 @@ export class Build {
 
 	abilityField (list: any[], o: Owner): void {
 		const spread = (from: Ability[], points: number, each: number, max: number, ask: string, by = 1, id = `${o.id}:ability`): string[] => {
-			const options: Option[] = from.map(a => ({id: a, label: ABILITY_NAME[a], note: `${this.score(a) || "–"}`, blocked: this.score(a) >= max ? `Already ${max}, the most this can give` : undefined}));
+			const options: Option[] = from.map(a => ({id: a, label: ABILITY_NAME[a], note: `${this.score(a) || "–"}`, max, blocked: this.score(a) >= max ? `Already ${max}, the most this can give` : undefined}));
 			// A second point in the same score must still fit under the limit
 			const got = this.pick({id, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: points, each, options, owner: o});
 			for (const a of got) this.raise(a as Ability, by, max, o.src);
@@ -446,7 +460,7 @@ export class Build {
 		this.defer(kind === "skill" ? 20 : 21, () => {
 			const options = kind === "skill" ? this.skillOptions(from) : this.toolOptions(from.flatMap(n => this.db.get("item", this.toolUid(n)) ?? this.db.get("item", `${n}|phb`) ?? []));
 			const noun = kind === "skill" ? (count === 1 ? "skill" : "skills") : (count === 1 ? "tool" : "tools");
-			for (const s of this.pick({id, kind, title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun} to be proficient in.`, count, options: this.free(options, count), owner: o, ...extra})) {
+			for (const s of this.pick({id, kind, title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun} to be proficient in.`, count, options: this.free(options, count), owner: o, again: kind === "skill" ? this.hasSkill : this.hasTool, ...extra})) {
 				kind === "skill" ? this.trainSkill(s, o.src) : this.trainTool(this.toolUid(s), o.src);
 			}
 		});
@@ -485,7 +499,7 @@ export class Build {
 				const have = this.languages.get(l.name.toLowerCase());
 				return {id: l.name, label: l.name, note: l.typicalSpeakers?.map(plain).join(", "), kind: "language" as Kind, uid: l._uid, blocked: have ? `You already know this from ${have.from.label}` : undefined};
 			});
-			for (const l of this.pick({id, kind: "language", title: `${o.src.label}: languages`, ask: `Choose ${count} ${count === 1 ? "language" : "languages"}.`, count, options, owner: o, ...extra})) this.addLanguage(l, o.src);
+			for (const l of this.pick({id, kind: "language", title: `${o.src.label}: languages`, ask: `Choose ${count} ${count === 1 ? "language" : "languages"}.`, count, options, owner: o, again: x => { const h = this.languages.get(x.toLowerCase()); return h && `You already know this from ${h.from.label}`; }, ...extra})) this.addLanguage(l, o.src);
 		});
 	}
 
@@ -503,7 +517,7 @@ export class Build {
 					...this.skillOptions(from.includes("anySkill") ? Object.keys(SKILLS) : from.filter(f => f in SKILLS)).map(x => ({...x, id: `skill:${x.id}`})),
 					...(from.includes("anyTool") ? this.toolOptions(this.toolList()).map(x => ({...x, id: `tool:${x.id}`, note: "Tool"})) : []),
 				];
-				for (const id of this.pick({id: `${o.id}:mixed${i || ""}`, kind: "skillOrTool", title: `${o.src.label}: skills or tools`, ask: `Choose any mix of ${n} skills or tools.`, count: n, options, owner: o})) {
+				for (const id of this.pick({id: `${o.id}:mixed${i || ""}`, kind: "skillOrTool", title: `${o.src.label}: skills or tools`, ask: `Choose any mix of ${n} skills or tools.`, count: n, options, owner: o, again: x => (x.startsWith("skill:") ? this.hasSkill(x.slice(6)) : this.hasTool(x.slice(5)))})) {
 					const [kind, name] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
 					kind === "skill" ? this.trainSkill(name, o.src) : this.trainTool(this.toolUid(name), o.src);
 				}
@@ -733,7 +747,7 @@ export class Build {
 			const have = new Map(this.spells.map(s => [s.uid, s.from.label]));
 			const noun = cantrip ? (count === 1 ? "cantrip" : "cantrips") : (count === 1 ? "spell" : "spells");
 			const options = this.spellOptions(list, uid => (have.has(uid) ? `You already have this from ${have.get(uid)}` : undefined));
-			for (const uid of this.pick({id, kind: cantrip ? "cantrip" : "spell", title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun}.`, count, options: this.free(options, count), owner: o, step: "spells", ...extra})) use(uid);
+			for (const uid of this.pick({id, kind: cantrip ? "cantrip" : "spell", title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun}.`, count, options: this.free(options, count), owner: o, step: "spells", again: x => { const h = this.spells.find(s => s.uid === x && s.how !== "book"); return h && `You already have this from ${h.from.label}`; }, ...extra})) use(uid);
 		});
 	}
 

@@ -70,6 +70,8 @@ export interface Option {
 	note?: string;
 	/** Named when it isn't the edition's own Player's Handbook. */
 	book?: string;
+	/** For a point in an ability score: how high it may bring that score. */
+	max?: number;
 	/** What a gear package holds, item by item. */
 	lines?: string[];
 	kind?: Kind;

@@ -23,13 +23,15 @@
 	<div><b><Tap num={s.speed} title="Speed" /></b><span>Speed</span></div>
 </div>
 <p class="also">
-	Proficiency Bonus <Tap num={s.pb} title="Proficiency Bonus" plus />.{#if s.hitDice.length} Hit Dice {s.hitDice.map(h => `${h.count}d${h.faces}`).join(", ")}.{/if} Passive Perception <Tap num={s.passivePerception} title="Passive Perception" />.
-	{#each s.acOther as o} Armor Class <Tap num={o.num} title="Armor Class, {o.label}" /> {o.label}.{/each}
-	{#each s.speeds as v} {v.name} <Tap num={v.num} title={v.name} /> feet.{/each}
-	{#each s.senses as v} {v.name} <Tap num={v.num} title={v.name} /> feet.{/each}
-	{#if s.resist.length} Resistance to {s.resist.map(r => `${r.type}${r.when ? ` ${r.when}` : ""}`).join(", ")}.{/if}
-	{#each [["immune", "Immune to"], ["condition", "Can't be affected by"], ["vulnerable", "Vulnerable to"]] as const as [k, words]}{@const l = s.defenses.filter(d => d.kind === k)}{#if l.length} {words} {l.map(d => `${d.type}${d.when ? ` ${d.when}` : ""}`).join(", ")}.{/if}{/each}
-	{#each s.classNumbers as c} {c.label} {c.value}.{/each}
+	<span>Proficiency Bonus <Tap num={s.pb} title="Proficiency Bonus" plus />.</span>
+	{#if s.hitDice.length}<span>Hit Dice {s.hitDice.map(h => `${h.count}d${h.faces}`).join(", ")}.</span>{/if}
+	<span>Passive Perception <Tap num={s.passivePerception} title="Passive Perception" />.</span>
+	{#each s.acOther as o}<span>Armor Class <Tap num={o.num} title="Armor Class, {o.label}" /> {o.label}.</span>{/each}
+	{#each s.speeds as v}<span>{v.name} <Tap num={v.num} title={v.name} /> feet.</span>{/each}
+	{#each s.senses as v}<span>{v.name} <Tap num={v.num} title={v.name} /> feet.</span>{/each}
+	{#if s.resist.length}<span>Resistance to {s.resist.map(r => `${r.type}${r.when ? ` ${r.when}` : ""}`).join(", ")}.</span>{/if}
+	{#each [["immune", "Immune to"], ["condition", "Can't be affected by"], ["vulnerable", "Vulnerable to"]] as const as [k, words]}{@const l = s.defenses.filter(d => d.kind === k)}{#if l.length}<span>{words} {l.map(d => `${d.type}${d.when ? ` ${d.when}` : ""}`).join(", ")}.</span>{/if}{/each}
+	{#each s.classNumbers.filter(c => !s.resources.some(r => r.name === c.label)) as c}<span>{c.label} {c.value}.</span>{/each}
 </p>
 <table>
 	<thead><tr><th>Attack</th><th class="n">To hit</th><th>Damage</th></tr></thead>
@@ -60,6 +62,7 @@
 	.big b { font: 700 46px/1 var(--title); color: var(--deep); }
 	.big span { font: 500 15px/1.1 var(--caps); color: var(--ink-soft); }
 	.also { font-size: 15.5px; line-height: 1.4; margin: 9px 0; }
+	.also > span { margin-right: .4em; }
 	table { width: 100%; border-collapse: collapse; font-size: 16.5px; line-height: 1.25; }
 	th { font: 500 15px/1.1 var(--caps); color: var(--ink-soft); text-align: left; padding: 6px 8px 3px 0; border-bottom: 1px solid var(--ink-soft); }
 	td { padding: 6px 8px 6px 0; vertical-align: baseline; border-bottom: 1px solid rgb(122 90 34 / .28); }

@@ -3,6 +3,7 @@
 	import {fade} from "svelte/transition";
 	import {backgroundDeck, choiceDeck, classDeck, putAway, speciesDeck} from "../cards/deck.ts";
 	import Deck from "../cards/Deck.svelte";
+	import {advice} from "../lib/advice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import type {Stop} from "../lib/path.ts";
 	import Abilities from "../stops/Abilities.svelte";
@@ -23,8 +24,7 @@
 	function take (kind: "class" | "species" | "background", id: string): void {
 		game.change(c => {
 			// Scores nobody has touched follow the new class
-			const spread = kind === "class" && c.abilities.auto && game.book!.spread.get(db.need("class", id).name.toLowerCase());
-			if (spread) c.abilities.scores = {...spread};
+			if (kind === "class" && c.abilities.auto) c.abilities.scores = {...advice(db, db.need("class", id), game.book!.spread).scores};
 			if (kind === "class") { if (c.levels.length) for (const l of c.levels) l.cls = id; else c.levels = [{cls: id}]; } else c[kind] = id;
 		});
 		game.next();

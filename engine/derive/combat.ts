@@ -192,13 +192,18 @@ const propName = (b: Build, abbr: string): string => {
 };
 
 function unarmed (b: Build, hooks: WeaponHooks): Attack {
-	const src: Src = {label: "Unarmed Strike", kind: "variantrule", uid: "unarmed strike|xphb"};
+	const src: Src = b.edition === "2014" ? {label: "Unarmed Strike"} : {label: "Unarmed Strike", kind: "variantrule", uid: "unarmed strike|xphb"};
 	const others = hooks.ability.map(h => h("unarmed")).filter(x => x != null && !x.when).map(x => x!.use);
 	const ability = (["str", ...others] as Ability[]).reduce((x, y) => (b.mod(y) > b.mod(x) ? y : x));
 	const hit = sum([b.modPart(ability), {label: "Proficiency Bonus", value: b.pb}, ...hooks.fists]), more = hooks.fists.reduce((t, p) => t + p.value, 0);
 	const damage: Damage[] = [];
 	for (const u of hooks.unarmed) damage.push({label: "Hit", dice: u.dice, bonus: sum([b.modPart(ability), ...hooks.fists]), type: u.type ?? "Bludgeoning", when: u.when});
 	if (!damage.length) damage.push({label: "Hit", dice: "", bonus: sum([{label: "Base", value: 1, src}, b.modPart(ability), ...hooks.fists]), type: "Bludgeoning"});
+	// 2014 has a contest where 2024 has a saving throw
+	if (b.edition === "2014") {
+		const wrestle: Src = {label: "Grapple", kind: "action", uid: "grapple|phb"};
+		return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", reach: 5, hit, damage, properties: [], notes: [{on: "attack", text: "Or grapple or shove instead: your Strength (Athletics) check against the target's Strength (Athletics) or Dexterity (Acrobatics) check, whichever it chooses", from: wrestle}], trained: true};
+	}
 	return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", reach: 5, hit, damage, properties: [], notes: [{on: "attack", text: `Or grapple or shove instead: the target saves against DC ${b.dc(b.flags.has("grapple with other ability") ? ability : "str").value + more}`, from: src}], trained: true};
 }
 

@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Six scores: the book's standard array, point buy, or real dice. Then the points a background or feat adds.
 	import {untrack} from "svelte";
-	import {ABILITIES, ABILITY_NAME, signed, type Ability, type Choice, type Scores} from "../../../engine/index.ts";
+	import {ABILITIES, ABILITY_NAME, signed, type Ability, type Choice} from "../../../engine/index.ts";
+	import {advice, lay, orderOf} from "../lib/advice.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {countNum} from "../lib/dm.ts";
@@ -13,10 +14,9 @@
 	let {raise}: {raise?: Choice} = $props();
 	const hero = $derived(game.hero!), sheet = $derived(game.sheet!);
 	const cls = $derived(sheet.classes[0]);
-	const spread = $derived(cls ? game.book!.spread.get(cls.name.toLowerCase()) : undefined);
+	const tips = $derived(advice(game.db!, cls ? game.db!.get("class", cls.uid) : undefined, game.book!.spread));
 	/** Abilities in the order this class wants them, so any six numbers can be laid out sensibly. */
-	const order = $derived([...ABILITIES].sort((a, b) => (spread ? spread[b]! - spread[a]! : 0)));
-	const lay = (values: number[]): Scores => { const v = [...values].sort((x, y) => y - x); return Object.fromEntries(order.map((a, i) => [a, v[i]])); };
+	const order = $derived(orderOf(tips.scores));
 	const COST: Record<number, number> = {8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9};
 	const method = $derived(hero.abilities.method);
 	const budget = $derived(27 + (hero.dm?.num?.["points:buy"] ?? 0));
@@ -30,7 +30,7 @@
 		held = null;
 		if (m === method && set) return;
 		game.change(c => {
-			c.abilities = m === "dice" ? {method: m, scores: {}} : {method: m, scores: spread ? {...spread} : lay([15, 14, 13, 12, 10, 8]), auto: true};
+			c.abilities = m === "dice" ? {method: m, scores: {}} : {method: m, scores: {...tips.scores}, auto: true};
 		});
 	};
 	// The suggested spread is dealt out the first time, so a newcomer can simply go on
@@ -40,7 +40,7 @@
 		rolling++;
 		held = null;
 		const sets = Array.from({length: 6}, () => Array.from({length: 4}, () => rollDie(6)));
-		game.change(c => { c.abilities = {method: "dice", dice: sets, scores: lay(sets.map(best))}; });
+		game.change(c => { c.abilities = {method: "dice", dice: sets, scores: lay(sets.map(best), order)}; });
 	}
 	const best = (d: number[]) => d.reduce((a, b) => a + b, 0) - Math.min(...d);
 	function tap (a: Ability): void {
@@ -56,16 +56,16 @@
 	const count = (a: string) => raise?.picked.filter(p => p === a).length ?? 0;
 	const left = $derived(raise ? raise.count - raise.picked.length : 0);
 	const opt = (a: Ability) => raise?.options.find(o => o.id === a);
-	const canAdd = (a: Ability) => !!opt(a) && !opt(a)!.blocked && (raise!.count === 1 ? !count(a) : left > 0 && count(a) < (raise!.each ?? 1)) && sheet.abilities[a].score.value < 20 + (raise!.ask.includes("30") ? 10 : 0);
+	const canAdd = (a: Ability) => !!opt(a) && !opt(a)!.blocked && (raise!.count === 1 ? !count(a) : left > 0 && count(a) < (raise!.each ?? 1)) && sheet.abilities[a].score.value < (opt(a)!.max ?? 20);
 	const add = (a: Ability) => game.points(raise!, raise!.count === 1 ? [a] : [...raise!.picked, a]);
 	const drop = (a: Ability) => { const p = [...raise!.picked]; p.splice(p.lastIndexOf(a), 1); game.points(raise!, p); };
-	const primary = $derived(cls ? game.book!.likes.get(cls.name.toLowerCase())?.primary : undefined);
+	const primary = $derived(tips.relies ?? (cls ? game.book!.likes.get(cls.name.toLowerCase())?.primary : undefined));
 </script>
 
 {#if raise}
 	<Heading title={raise.title} ask={raise.ask} />
 {:else}
-	<Heading title="Ability scores" ask={method === "points" ? `You have ${budget} points. Higher scores cost more.` : method === "dice" ? "Roll four dice six times. The lowest die of each roll is set aside." : cls ? `The book suggests this spread for a ${cls.name}. Tap two abilities to swap their numbers.` : "Tap two abilities to swap their numbers."} />
+	<Heading title="Ability scores" ask={method === "points" ? `You have ${budget} points. Higher scores cost more.` : method === "dice" ? "Roll four dice six times. The lowest die of each roll is set aside." : `${tips.say ? `${tips.say} ` : ""}Tap two abilities to swap their numbers.`} />
 	<div class="ways">
 		{#each [["array", "Standard array"], ["points", "Point buy"], ["dice", "Roll dice"]] as const as [m, name]}<button class:on={method === m} onclick={() => use(m)}>{name}</button>{/each}
 	</div>

@@ -30,7 +30,7 @@ export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: str
 		return {
 			id: e._uid, title: e.name, kind: "class" as Kind, uid: e._uid, art: artFor("class", e.name), book: book(db, c, e),
 			line: firstLine(db.fluff.get(`class:${e._uid}`)),
-			facts: l ? [`Likes ${l.likes.toLowerCase()}`, l.primary, `Complexity: ${l.complexity.toLowerCase()}`] : e.isSidekick ? ["Follows another hero", "Starts from any creature's stat block"] : undefined,
+			facts: l ? [`Likes ${l.likes.toLowerCase()}`, l.primary, `Complexity: ${l.complexity.toLowerCase()}`] : e.isSidekick ? ["Follows another hero", "Starts from any creature's stat block"] : [or((e.primaryAbility ?? []).flatMap((a: any) => Object.keys(a)).map((a: string) => ABILITY_NAME[a as Ability])), e.hd ? `Hit Die d${e.hd.faces}` : ""].filter(Boolean),
 		};
 	}).sort(openFirst);
 }
