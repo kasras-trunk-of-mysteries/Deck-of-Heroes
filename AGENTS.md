@@ -1,7 +1,7 @@
 # AGENTS.md: notes for AI assistants working on this repo
 
 ## What this is
-Deck of Heroes: a D&D 5e character builder for Windows. One exe (C#, .NET Framework 4.8, WebView2) around an embedded
+Deck of Heroes: a D&D 5e character builder for Windows, with a play mode for the finished hero. One exe (C#, .NET Framework 4.8, WebView2) around an embedded
 Svelte interface and a pure TypeScript rules engine. The rules data is a pinned 5etools release packed into the exe, so it works offline from the first start.
 The old browser version is on the `master` branch.
 
@@ -20,19 +20,24 @@ The old browser version is on the `master` branch.
   - `loader/`: reads the 5etools files and resolves copies, versions and variants exactly as 5etools does (`tools/parity.mjs` compares)
   - `derive/`: the calculation. `build.ts` has the `Build` class that rules talk to (`pick`, `note`, `flag`, `modPart`...)
   - `derive/readers.ts` and `derive/autonumbers.ts`: read lasting effects, save DCs, limited uses and free castings from the wording
+  - `derive/when.ts` and `derive/turn.ts`: "My turn". What a sentence costs is read from its wording; anything unclear goes to "check the text", never into a guess
+  - `play.ts`: damage, dying, rests and everything that runs out. `PLAY_RULES` holds the quotes it follows, checked by the audit
+  - `loader/terms.ts`: the words of the game that can be tapped, each in the hero's own edition
   - `rules/`: hand-written rules, each with its quotes. One rule per entry (or named part, `uid#part`); two for the same one stop the engine
   - `ledger/`: what is in scope, what counts as covered, and `reviewed.json` with a fingerprint per reviewed entry. `open.ts` finds the sentences no rule accounts for
-- `ui/src/`: `table/` (screens around the table), `stops/` (one per kind of decision), `cards/`, `sheet/`, `text/` (book text), `lib/`
+- `ui/src/`: `table/` (screens around the table), `stops/` (one per kind of decision), `cards/`, `sheet/`, `play/`, `text/` (book text), `lib/`
   - `lib/game.svelte.ts`: all state, undo, autosave. `lib/path.ts`: which decisions come in which order
+  - `lib/ahead.ts` and `lib/facts.ts`: levels 1 to 20, and what two cards are compared by
   - `lib/bridge.ts`: messages to the exe. In a plain browser it uses local storage instead
 - `app/`: the exe. `Table.cs` (window, serves the interface and the packed rules, answers the bridge),
-  `HeroStore.cs` (one file per hero), `Folder.cs` (where things live)
+  `HeroStore.cs` (one file per hero, dated copies, games, PDFs), `Folder.cs` (where things live)
 - `art/`: `art.json` lists the pictures with sources and crops, `family.json` says which subclasses, species and backgrounds share one. `tools/art.mjs` turns them into cards
 - `tests/`: rules, whole heroes worked out by hand (`golden`), sweeps, ledger, book text on screen, and `tests/exe/run.mjs` for the real exe
 
 ## Saved characters
 Only decisions are saved (`Character` in `engine/model.ts`); everything else is derived. Choice ids such as
 `fighter|xphb:L1:fighting style` must stay stable, or saved heroes lose picks. Picks that no longer fit are reported in `choice.lost`, not deleted.
+What happens during play is a file of its own (`Play` in `engine/play.ts`, `characters/play/<id>.json`) and never touches the hero.
 
 ## Adding rules
 1. Run `node tools/audit.ts --list` and read every sentence it names. It also lists sentences that only a wording pattern settled.
@@ -47,9 +52,11 @@ Rules data for development goes in `rules-dev/data` (git-ignored): the `data` fo
 - `npm run check`: types. `npm run audit`: rules ledger
 - `node tools/walks.mjs`: clicks through everything at five window sizes, checks that all of it is visible and clickable, takes pictures
 - `node tools/keys.mjs`: builds a hero by keyboard only. `tools/later.mjs`: skips everything, then fills it in; DM override. `tools/creatures.mjs`: companions, Wild Shape,
-  sidekicks, gifts. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/cards.mjs`: every class, species and background card
+  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/cards.mjs`: every class, species and background card
 - `npm run build`: audit, interface, rules data, exe. Fails if the data isn't the pinned release (`tools/rulesdata.ts`) or a picture is missing
-- `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file
+- `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file with and without a copy, a game, earlier versions, the PDF.
+  `tests/exe/pdf.ps1` draws a PDF with Windows' own reader. Only the exe shows what printing really looks like: its window colour once filled the margins
+- `node tools/parity.mjs` and `node tools/parity-text.mjs`: our loader and the words we show for every link, compared with 5etools' own code. Needs their `js/` and `node/` folders, see `DOH_5E_JS`
 
 On this PC, Git and Node may be missing from PATH in new shells: `C:\Program Files\Git\cmd`, `C:\Program Files\nodejs`.
 

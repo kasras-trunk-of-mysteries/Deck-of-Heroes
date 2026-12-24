@@ -54,6 +54,11 @@ export const bridge = {
 	savePlay: (id: string, json: string): Promise<void> => (host ? ask("savePlay", {hero: id, json}) : local.savePlay(id, json)),
 	/** Saves the finished sheet as a PDF and returns where it lies. A plain browser can only print. */
 	pdf: async (name: string): Promise<string | null> => { if (host) return ask("pdf", {name}); print(); return null; },
+	/** Opens the print window. The program's own dark background would otherwise fill the margins of the paper. */
+	print: async (): Promise<void> => {
+		if (host) { await ask("paper", {on: "yes"}); addEventListener("afterprint", () => void ask("paper", {on: "no"}), {once: true}); }
+		window.print();
+	},
 	showFile: (file: string): void => { if (host) void ask("showFile", {file}); },
 	save: (id: string, name: string, json: string): Promise<void> => (host ? ask("save", {hero: id, name, json}) : local.save(id, name, json)),
 	discard: (id: string): Promise<void> => (host ? ask("discard", {hero: id}) : local.discard(id)),

@@ -69,3 +69,11 @@ describe("the page shows every word of the Player's Handbook entry", () => {
 		expect(Object.fromEntries(all.map(e => [e._uid, (() => { try { return lost(kind, e); } catch (x) { return [`BROKEN ${(x as Error).message.split("\n")[0]}`]; } })()]).filter(r => r[1].length))).toEqual({});
 	});
 });
+
+it("links and markings print the words of the book, not the address behind them", () => {
+	const says: [string, string][] = [
+		["{@subclass Alchemist|Artificer|EFA|EFA}", "Alchemist"], ["{@subclass Berserker|Barbarian|XPHB|XPHB|Berserker's}", "Berserker's"], ["{@class Cleric|PHB|War|War}", "War"],
+		["{@d20 8} to hit", "+8 to hit"], ["{@d20 1d20+5}", "1d20+5"], ["{@area B13|04d}", "area B13"], ["{@area Chapter 1|004|x}", "Chapter 1"], ["{@ability int 12}", "12 (+1)"], ["{@ability str 7}", "7 (−2)"],
+	];
+	for (const [tagged, want] of says) expect(plain(tagged)).toBe(want);
+});

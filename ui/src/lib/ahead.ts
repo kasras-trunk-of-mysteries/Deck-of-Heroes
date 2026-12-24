@@ -1,9 +1,9 @@
 // What a class and a subclass bring at each level, for looking ahead and for laying two of them side by side.
-import {cap, plain, type Db, type Ent} from "../../../engine/index.ts";
+import {cap, plain, swaps, type Db, type Ent} from "../../../engine/index.ts";
 import {tableCell} from "./facts.ts";
 import {classUid, subclassUid} from "./refs.ts";
 
-export interface Gain { name: string; entries: any[]; /** Brought by the subclass. */ sub?: boolean; optional?: boolean }
+export interface Gain { name: string; entries: any[]; /** Brought by the subclass. */ sub?: boolean; /** Only if the table wants it: which book offers it, and in place of what. */ optional?: string }
 export interface Level { level: number; gains: Gain[]; /** Numbers of the class table that change here. */ table: string[] }
 
 const rowsOf = (g: any): any[][] => g.rows ?? g.rowsSpellProgression;
@@ -20,6 +20,8 @@ function changes (groups: any[], i: number): string[] {
 /** The class a subclass belongs to. */
 export const classOf = (db: Db, sub: Ent): Ent => db.need("class", `${sub.className}|${sub.classSource}`);
 
+const choice = (db: Db, f: Ent): string | undefined => (f.isClassFeatureVariant ? [`optional, from ${db.bookName(f.source)}`, swaps(db, f) && `instead of ${swaps(db, f)}`].filter(Boolean).join(", ") : undefined);
+
 export function ahead (db: Db, cls: Ent, sub?: Ent): Level[] {
 	const levels: Level[] = Array.from({length: 20}, (_, i) => ({
 		level: i + 1, gains: [],
@@ -29,13 +31,13 @@ export function ahead (db: Db, cls: Ent, sub?: Ent): Level[] {
 		const f = db.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature));
 		// Where the subclass's own features are known, they take the place of "Subclass feature"
 		if (sub && typeof r !== "string" && r.gainSubclassFeature) continue;
-		levels[f.level - 1].gains.push({name: f.name, entries: f.entries, optional: !!f.isClassFeatureVariant});
+		levels[f.level - 1].gains.push({name: f.name, entries: f.entries, optional: choice(db, f)});
 	}
 	for (const r of (sub?.subclassFeatures ?? []) as string[]) {
 		const f = db.need("subclassFeature", subclassUid(r));
 		// The entry that opens a level only introduces the features gained there
 		const parts = (f.entries as any[]).filter(x => x?.type === "refSubclassFeature").map(x => db.need("subclassFeature", subclassUid(x.subclassFeature)));
-		for (const p of parts.length ? parts : [f]) levels[f.level - 1].gains.push({name: p.name, entries: p.entries, sub: true, optional: !!p.isClassFeatureVariant});
+		for (const p of parts.length ? parts : [f]) levels[f.level - 1].gains.push({name: p.name, entries: p.entries, sub: true, optional: choice(db, p)});
 	}
 	return levels;
 }

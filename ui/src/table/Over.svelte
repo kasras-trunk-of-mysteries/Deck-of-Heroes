@@ -131,8 +131,8 @@
 	</div>
 {/if}
 
-{#if game.word && (game.stage !== "play" || game.covered)}
-	<div class="word" in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
+{#if game.word && (game.stage !== "play" || game.covered && game.word.over)}
+	<div class="word" class:high={game.stage === "sheet"} in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
 {/if}
 
 <style>
@@ -165,4 +165,5 @@
 	.ends { display: flex; justify-content: center; gap: 24px; padding-top: 12px; }
 	.shut { align-self: center; margin-top: 14px; }
 	.word { position: fixed; left: 50%; bottom: 26px; translate: -50% 0; z-index: 120; padding: 11px 24px 12px; border-radius: 5px; background: #1c100a; border: 1px solid var(--brass-dark); color: var(--chalk); box-shadow: var(--shadow); }
+	.high { bottom: 96px; }
 </style>

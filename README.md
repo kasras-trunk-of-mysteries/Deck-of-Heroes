@@ -1,13 +1,13 @@
 # Deck of Heroes
 
-A D&D 5e character builder for Windows. One file to double-click: no installation, no download, no internet. You build a hero by choosing cards at a candle-lit table.
+A D&D 5e character builder for Windows. One file to double-click: no installation, no download, no internet. You build a hero by choosing cards at a candle-lit table, and play them from the finished sheet.
 
 ## Using it
 
 1. Put `Deck of Heroes.exe` in a folder of its own and double-click it. It needs Windows 11 and nothing else.
 2. Choose "New hero", then the 2014 or the 2024 rules.
 
-Beside the exe a folder called `Deck of Heroes Data` appears. Its `characters` folder holds one file per hero, saved after every change. Copy these files to back up or share heroes. Heroes you remove are moved to `characters\removed`.
+Beside the exe a folder called `Deck of Heroes Data` appears. Its `characters` folder holds one file per hero, saved after every change. Copy these files to share heroes. In it, `earlier` holds dated copies of every hero, `play` what happened to them in the game, and `removed` the heroes you took off the table. Sheets you save as a PDF land in `sheets`.
 
 If Windows shows "Windows protected your PC", click *More info*, then *Run anyway*. That appears because the program isn't signed with a paid certificate.
 
@@ -16,14 +16,18 @@ Good to know:
 - **Decide later** is on every screen. What is still open is listed on the sheet and under "Name".
 - **Search** is on every long list and forgives spelling: "firbal" finds Fireball.
 - **DM override**: tap any number on the sheet to see how it adds up, and to change it if your Dungeon Master says so. Choices the rules forbid can be allowed the same way.
+- **Levels 1 to 20** and **Compare** are under every class and subclass card: what each level brings, and two cards side by side with the differences marked. Every other deck has Compare too.
+- **Words of the game** with a dotted line under them open their exact rule when tapped. While playing, "Look up a word" finds any other.
+- **My turn** (sheet) sorts what your hero can do into action, bonus action, reaction and free. What the book doesn't say clearly stands under "Check the text".
+- **Start playing** (sheet) keeps track of Hit Points, death saves, spell slots, limited uses, conditions and Concentration. "Take a rest" gives back exactly what the rules say. None of it changes the hero itself.
+- **Save as PDF** (sheet) writes the whole sheet with spells and features, for a phone or a printer.
+- **Go back to an earlier version**: the three dots on a hero's card. The version you had until then is kept as well.
 - **Add something your DM gave you** (sheet, Features) gives feats, blessings, spells, skills and more outside the rules of your class.
 - **Table rules** (top right while building) has the switch that mixes both editions, and for 2014 heroes the one that lets them change what their species brings.
 
 ## What it can build
 
 Everything a player can choose in the books by Wizards of the Coast that 5etools 2.42.0 contains, in both editions: 43 classes counting each edition and setting (25 by name), 367 subclasses, 372 species and lineages, 175 backgrounds, 326 feats, 1038 spells, every item, multiclassing, companions, familiars, Wild Shape, sidekicks, blessings, charms and dark gifts. The World of Warcraft books and the playtest Mystic are included and marked with their book. Books by other publishers aren't in it.
-
-It builds and levels up heroes. It doesn't track Hit Points or spell slots during play.
 
 ## Building it
 

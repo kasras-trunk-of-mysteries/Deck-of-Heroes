@@ -71,7 +71,7 @@ const jobs = {
 	async gifts () {
 		const {p, shot} = await page("gifts");
 		await open(p, "Old druid"); await tab(p, "Features");
-		await p.locator(".more .link").click(); await shot("kinds");
+		await p.getByRole("button", {name: "Add something your DM gave you"}).click(); await shot("kinds");
 		await p.locator(".kind").first().click(); await shot("charms");
 		await p.locator(".find").fill("lukcy"); await p.waitForTimeout(400); await shot("search");
 		await p.locator(".row", {hasText: /^Lucky/}).first().click();

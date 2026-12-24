@@ -28,6 +28,7 @@ export {damageText, isArmor, isShield, armorKind, DAMAGE} from "./derive/combat.
 export {SKILLS} from "./derive/build.ts";
 export {multiclassNeeds} from "./rules/multiclass.ts";
 export {isMagic} from "./derive/magic.ts";
+export {swaps} from "./derive/classes.ts";
 export {companionBlock, creaturesIn, masterOf, ONLY_NAMED} from "./derive/companions.ts";
 export {crOf, crText, creatureLine, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
 export {EXTRA_KINDS, extraName} from "./derive/extras.ts";

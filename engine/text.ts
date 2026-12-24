@@ -3,10 +3,10 @@ import type {Ent} from "./loader/copy.ts";
 
 // Tags whose visible text is not in the usual place (third part, else first)
 const SHOW_FIRST = new Set([
-	"filter", "book", "adventure", "area", "link", "5etools", "tip", "note", "i", "italic", "b", "bold", "u", "underline", "s", "strike",
+	"filter", "book", "adventure", "link", "5etools", "tip", "note", "i", "italic", "b", "bold", "u", "underline", "s", "strike",
 	"sup", "sub", "kbd", "code", "color", "style", "highlight", "font", "footnote", "homebrew", "comic", "comicH1", "comicNote", "help", "loader", "unit",
 ]);
-const SHOW_AT: Record<string, number> = {classFeature: 5, subclassFeature: 7, deity: 3, card: 3, quickref: 4};
+const SHOW_AT: Record<string, number> = {subclass: 4, classFeature: 5, subclassFeature: 7, deity: 3, card: 3, quickref: 4};
 
 /** "mw,rw" stands for "Melee or Ranged Weapon". */
 function attackWords (codes: string): string {
@@ -24,7 +24,10 @@ export function tagText (tag: string, body: string): string {
 	switch (tag) {
 		case "dc": return `DC ${p[1] || p[0]}`;
 		case "hit": return p[1] || (/^[+-]/.test(p[0]) ? p[0] : `+${p[0]}`);
-		case "dice": case "damage": case "d20": case "initiative": return p[1] || p[0].replace(/;/g, "/");
+		case "d20": return p[1] || (/^\d+$/.test(p[0]) ? `+${p[0]}` : p[0]);
+		case "ability": { const [, score] = p[0].split(" "), mod = Math.floor((Number(score) - 10) / 2); return p[1] || `${score} (${mod < 0 ? "−" : "+"}${Math.abs(mod)})`; }
+		case "area": return p[2]?.includes("x") ? p[0] : `${p[2]?.includes("u") ? "Area" : "area"} ${p[0]}`;
+		case "dice": case "damage": case "initiative": return p[1] || p[0].replace(/;/g, "/");
 		case "scaledice": case "scaledamage": return p[4] || p[2];
 		case "chance": case "savingThrow": case "skillCheck": case "abilityCheck": return p[1] || (tag === "chance" ? `${p[0]} percent` : p[0]);
 		case "coinflip": return p[0] || "flip a coin";

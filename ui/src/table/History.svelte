@@ -7,7 +7,8 @@
 	let {hero}: {hero: Character} = $props();
 	const db = game.db!;
 	const now = $derived(game.heroes.find(h => h.id === hero.id) ?? hero);
-	const all = $derived(bridge.versions(hero.id).then(l => l.flatMap(j => { try { return [JSON.parse(j) as Character]; } catch { return []; } }).sort((a, b) => b.updated.localeCompare(a.updated)).filter(v => v.updated !== now.updated)));
+	/** Each version once: a file that came from elsewhere may be kept twice, only written differently. */
+	const all = $derived(bridge.versions(hero.id).then(l => l.flatMap(j => { try { return [JSON.parse(j) as Character]; } catch { return []; } }).sort((a, b) => b.updated.localeCompare(a.updated)).filter((v, i, l) => v.updated !== now.updated && v.updated !== l[i - 1]?.updated)));
 	const day = (iso: string): string => {
 		const d = new Date(iso), ago = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5);
 		return ago === 0 ? "Today" : ago === 1 ? "Yesterday" : d.toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() && {year: "numeric"})});
@@ -28,6 +29,8 @@
 			{/each}
 		</div>
 	{:else}<p>There is no earlier version yet. Copies are made by themselves as soon as you change something.</p>{/if}
+{:catch e}
+	<p>The earlier versions couldn't be read: {e.message}</p>
 {/await}
 
 <style>

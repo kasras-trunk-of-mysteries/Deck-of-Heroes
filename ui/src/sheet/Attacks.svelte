@@ -43,6 +43,7 @@
 	th { font: 500 15px/1.1 var(--caps); color: var(--ink-soft); text-align: left; padding: 6px 8px 3px 0; border-bottom: 1px solid var(--ink-soft); }
 	td { padding: 6px 8px 6px 0; vertical-align: baseline; border-bottom: 1px solid rgb(122 90 34 / .28); }
 	.n { text-align: center; }
+	th.n { white-space: nowrap; }
 	td.n { font: 700 21px/1 var(--title); }
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); line-height: 1.2; }
 	.dmg { display: block; }

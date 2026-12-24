@@ -68,7 +68,7 @@
 	<div class="top">
 		<button class="words" onclick={() => game.toTable()}>Back to the table</button>
 		<nav>{#each pages as p}<button class:on={p === page} aria-current={p === page ? "page" : undefined} onclick={() => (page = p)}>{p}</button>{/each}</nav>
-		<div class="end"><button class="words" disabled={making} onclick={() => void pdf()}>{making ? "Writing…" : "Save as PDF"}</button><button class="words" onclick={() => window.print()}>Print</button></div>
+		<div class="end"><button class="words" disabled={making} onclick={() => void pdf()}>{making ? "Writing…" : "Save as PDF"}</button><button class="words" onclick={() => void bridge.print()}>Print</button></div>
 	</div>
 	<div class="book">
 		<div class="leaf paper">

@@ -55,7 +55,7 @@ class Game {
 	/** Whether a paper lies over the table, so the keys belong to it. */
 	covered = $derived(!!(this.notes.length || this.sum || this.drawer || this.history || this.ahead || this.versus || this.resting || this.casting || this.words));
 	/** A short line at the bottom, with an optional way back or another thing to do. */
-	word = $state.raw<{text: string; undo?: () => void; label?: string} | null>(null);
+	word = $state.raw<{text: string; undo?: () => void; label?: string; /** Said while something lay open over the table. */ over?: boolean} | null>(null);
 	private wordTimer: ReturnType<typeof setTimeout> | undefined;
 	private saveTimer: ReturnType<typeof setTimeout> | undefined;
 	/** When an earlier version of each hero was last put aside. */
@@ -157,7 +157,7 @@ class Game {
 	}
 	say (text: string, undo?: () => void, label?: string): void {
 		clearTimeout(this.wordTimer);
-		this.word = {text, undo, label};
+		this.word = {text, undo, label, over: this.covered};
 		this.wordTimer = setTimeout(() => { this.word = null; }, undo ? 9000 : 4500);
 	}
 
@@ -326,6 +326,7 @@ class Game {
 		if (next !== this.play) {
 			this.playPast = [...this.playPast.slice(-99), this.play!];
 			this.setPlay(next);
+			this.word = null;
 		}
 		if (words) this.say(words);
 	}
@@ -344,8 +345,9 @@ class Game {
 		if (!p) return;
 		this.playPast = this.playPast.slice(0, -1);
 		this.setPlay(p);
+		this.word = null;
 	}
-	async stopPlay (): Promise<void> { await this.savePlayNow(); this.stage = "sheet"; }
+	async stopPlay (): Promise<void> { this.word = null; await this.savePlayNow(); this.stage = "sheet"; }
 
 	openChoices = $derived(this.sheet?.choices.filter(c => !choiceDone(c)) ?? []);
 

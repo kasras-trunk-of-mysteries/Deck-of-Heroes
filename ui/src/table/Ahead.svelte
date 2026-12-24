@@ -21,7 +21,7 @@
 			<div>
 				{#each l.gains as g, i}
 					{@const key = `${l.level}.${i}`}
-					<button class="gain" class:sub={g.sub} aria-expanded={open.includes(key)} onclick={() => flip(key)}>{cap(g.name)}{#if g.optional}<small>optional</small>{/if}</button>
+					<button class="gain" class:sub={g.sub} aria-expanded={open.includes(key)} onclick={() => flip(key)}>{cap(g.name)}{#if g.optional}<small>{g.optional}</small>{/if}</button>
 					{#if open.includes(key)}<div class="entry"><Entries entries={g.entries} depth={1} /></div>{/if}
 				{/each}
 				{#if l.table.length}<p>{l.table.join(" · ")}</p>{/if}

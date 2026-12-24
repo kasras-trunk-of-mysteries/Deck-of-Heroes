@@ -173,6 +173,7 @@ sealed class Table : Form {
 				case "versions": value = heroes.Versions(Arg("hero")); break;
 				case "play": value = heroes.Play(Arg("hero")); break;
 				case "savePlay": heroes.SavePlay(Arg("hero"), Arg("json")); break;
+				case "paper": view.DefaultBackgroundColor = Arg("on") == "yes" ? Color.White : Wood; break;
 				case "pdf": value = heroes.SaveSheet(Arg("name"), await Pdf()); break;
 				case "showFile": if (File.Exists(Arg("file"))) Process.Start("explorer.exe", $"/select,\"{Arg("file")}\""); break;
 				case "discard": heroes.Discard(Arg("hero")); break;
@@ -189,10 +190,15 @@ sealed class Table : Form {
 	}
 	void Send (object what) { if (!IsDisposed && view.CoreWebView2 is {} core) core.PostWebMessageAsJson(json.Serialize(what)); }
 
-	/// <summary>The page as it would be printed, with a table of contents that a phone can jump through.</summary>
+	/// <summary>
+	/// The page as it would be printed, with a table of contents that a phone can jump through.
+	/// The window's own colour would fill the margins of the paper, so it is white for that moment. The page covers it, so nothing flickers.
+	/// </summary>
 	async Task<byte[]> Pdf () {
 		var (w, h) = RegionInfo.CurrentRegion.IsMetric ? ("8.27", "11.69") : ("8.5", "11");
-		var made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":{w},\"paperHeight\":{h}}}");
+		view.DefaultBackgroundColor = Color.White;
+		string made;
+		try { made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":{w},\"paperHeight\":{h}}}"); } finally { view.DefaultBackgroundColor = Wood; }
 		return Convert.FromBase64String((string)json.Deserialize<Dictionary<string, object>>(made)["data"]);
 	}
 

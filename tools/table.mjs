@@ -76,7 +76,7 @@ async function sit (hero, width, height) {
 		// Earlier versions
 		await page("Story"); await p.locator("textarea").first().fill("Owes the ferryman two silver."); await p.locator("textarea").first().blur(); await wait(700);
 		await p.getByText("Back to the table").click(); await wait(400);
-		await p.locator(".wrap").first().hover(); await p.locator(".wrap .more").first().click(); await p.getByText("Earlier versions").click(); await see("history");
+		await p.locator(".wrap").first().hover(); await p.locator(".wrap .more").first().click(); await p.getByText("Go back to an earlier version").click(); await see("history");
 		must(await p.locator(".row", {hasText: "Go back to this"}).count() >= 1, "there is no earlier version");
 	} catch (e) { said.push(e.message.slice(0, 600)); } finally { await browser.close(); }
 	console.log(said.length ? `BAD  ${hero.name} ${width}x${height}\n${said.join("\n")}` : `ok   ${hero.name} ${width}x${height}`);

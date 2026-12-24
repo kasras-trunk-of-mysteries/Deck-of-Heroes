@@ -52,5 +52,6 @@
 	.wood { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 74% at 46% 40%, rgb(255 176 82 / .16), transparent 70%), radial-gradient(ellipse 92% 96% at 46% 42%, transparent 34%, rgb(8 4 2 / .82) 100%), url("/tex/table.webp") center / cover; }
 	.wood i { position: absolute; inset: 0; background: radial-gradient(ellipse 58% 54% at 46% 34%, rgb(255 170 74 / .13), transparent 72%); animation: candle 5.3s ease-in-out infinite; }
 	@keyframes candle { 0%, 100% { opacity: .75; } 23% { opacity: 1; } 41% { opacity: .82; } 47% { opacity: .62; } 55% { opacity: .95; } 78% { opacity: .8; } }
-	@media print { .app { zoom: 1 !important; } .app, .view { height: auto !important; } }
+	/* Printed while the page still fades in, everything would be pale */
+	@media print { .app { zoom: 1 !important; } .app, .view { height: auto !important; } .view { opacity: 1 !important; } }
 </style>

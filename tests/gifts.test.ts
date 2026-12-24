@@ -82,6 +82,20 @@ describe("rules that stand beside something temporary", () => {
 		const h = derive({...newCharacter("2014", "t", "x"), levels: Array.from({length: 7}, () => ({cls: "paladin|phb"})), picks: {[c.id]: [id]}, table: {mixed: true}} as unknown as Character, db);
 		expect(h.resources.find(r => /Harness/.test(r.name))?.max.value).toBe(2);
 	});
+	it("an optional feature takes the place of the one its text names, and only for the subclass it is meant for", () => {
+		const with_ = (cls: string, n: number, take: string, sub?: string) => derive({...newCharacter("2024", "t", "x"), levels: Array.from({length: n}, () => ({cls})), picks: {[`${cls}:variants`]: [take], ...(sub ? {[`${cls}:subclass`]: [sub]} : {})}} as unknown as Character, db);
+		const has = (s: Sheet, name: string) => s.features.some(f => f.name === name);
+		// "This feature replaces the Barbarian's Primal Knowledge feature."
+		const totems = with_("barbarian|xphb", 3, "totems|barbarian|xphb|3|wow");
+		expect([has(totems, "Totems"), has(totems, "Primal Knowledge")]).toEqual([true, false]);
+		// "This feature replaces the Roving feature for a Hunter with the Beast Master subclass."
+		const pet = "pet specialization|ranger|xphb|6|wow";
+		const master = with_("hunter|wow", 6, pet, "beast master|ranger|xphb|xphb"), other = with_("hunter|wow", 6, pet, "hunter|ranger|xphb|xphb");
+		expect([has(master, "Pet Specialization"), has(master, "Roving")]).toEqual([true, false]);
+		expect([has(other, "Pet Specialization"), has(other, "Roving")]).toEqual([false, true]);
+		expect(other.choices.find(c => c.id === "hunter|wow:variants")?.lost).toHaveLength(1);
+		expect(at("2024", "ranger|xphb", 6, "hunter|ranger|xphb|xphb").choices.some(c => c.id === "ranger|xphb:variants")).toBe(false);
+	});
 	it("a feature that comes back at a later level keeps both texts", () => {
 		const s = at("2024", "barbarian|xphb", 17, "berserker|barbarian|xphb|xphb");
 		const f = s.features.find(x => x.name === "Improved Brutal Strike")!;

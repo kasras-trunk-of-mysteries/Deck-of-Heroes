@@ -1,6 +1,6 @@
 // Words of the game, looking ahead over 20 levels, and laying two cards side by side.
 import {beforeAll, describe, expect, it} from "vitest";
-import {addTerms, glossary, lookUp, TERM_BOOKS, type Db} from "../engine/index.ts";
+import {addTerms, derive, glossary, lookUp, newCharacter, TERM_BOOKS, type Db} from "../engine/index.ts";
 import {getDb, readJson} from "../tools/read-node.ts";
 import {ahead, classOf, names} from "../ui/src/lib/ahead.ts";
 import {sideFacts} from "../ui/src/lib/facts.ts";
@@ -48,6 +48,12 @@ describe("levels 1 to 20", () => {
 			for (const g of own) if (!g.entries?.length) bad.push(`${sub._uid}: ${g.name} has no text`);
 		}
 		expect(bad).toEqual([]);
+	});
+	it("says which book an optional feature is from and what it replaces", () => {
+		expect(ahead(db, db.need("class", "barbarian|xphb"))[2].gains.find(g => g.name === "Totems")?.optional).toMatch(/^optional, from .*Warcraft.*, instead of Primal Knowledge$/);
+		const asked = (edition: "2014" | "2024", uid: string) => derive({...newCharacter(edition, "x", "2026-01-01"), levels: Array.from({length: 4}, () => ({cls: uid}))} as any, db).choices.find(c => c.id.endsWith(":variants"))?.ask;
+		expect(asked("2024", "barbarian|xphb")).toMatch(/Warcraft/);
+		expect(asked("2014", "barbarian|phb")).toMatch(/^Extra features from Tasha's Cauldron of Everything\./);
 	});
 	it("matches the 2024 Fighter's table", () => {
 		const l = ahead(db, db.need("class", "fighter|xphb"));

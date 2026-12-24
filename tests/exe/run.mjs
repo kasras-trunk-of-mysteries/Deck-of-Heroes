@@ -25,7 +25,7 @@ class Player {
 		this.data = path.join(this.dir, "Deck of Heroes Data");
 		// Side by side, because Windows stops drawing a window that is completely covered
 		const n = Number(name);
-		fs.writeFileSync(path.join(this.cache, "window.txt"), `  1300 800 normal`);
+		fs.writeFileSync(path.join(this.cache, "window.txt"), `${n * 60} ${n * 30} 1300 800 normal`);
 	}
 	async start () {
 		const port = await freePort();
@@ -55,6 +55,13 @@ class Player {
 	}
 	async clean () { try { this.proc?.kill(); await wait(400); fs.rmSync(this.base, {recursive: true, force: true, maxRetries: 8, retryDelay: 250}); } catch (e) { console.log(`(left behind: ${this.base}: ${e.message})`); } }
 	heroes () { return fs.readdirSync(path.join(this.data, "characters")).filter(f => f.endsWith(".json")); }
+}
+
+/** What a person would see on paper: white to the edges, and dark ink. */
+function printed (file) {
+	const pages = execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "tests/exe/pdf.ps1"), "-pdf", file], {encoding: "utf8"}).trim().split(/\s*\n/).map(l => l.split(" "));
+	assert.ok(pages.length > 1);
+	for (const [edge, dark] of pages) { assert.equal(edge, "ffffffff", "the paper's edge is white"); assert.ok(Number(dark) < 25, `the ink is dark (${dark} of 100)`); }
 }
 
 /** Clicks through a whole hero with whatever is allowed first. */
@@ -108,11 +115,15 @@ const cases = {
 		await q.locator(".wrap .hero").click();
 		await q.locator("nav button", {hasText: "Story"}).click();
 		assert.equal(await q.locator("textarea").inputValue(), "Owes the ferryman two silver.");
-		// Printing, through the same engine the print dialog uses
+		// Printing, through the same engine the print dialog uses. The dialog itself would wait for a person
+		await q.evaluate(() => { window.print = () => { window.asked = true; }; });
+		await q.getByRole("button", {name: "Print", exact: true}).click();
+		await q.waitForFunction(() => window.asked);
 		const cdp = await q.context().newCDPSession(q);
 		const pdf = Buffer.from((await cdp.send("Page.printToPDF", {printBackground: true, preferCSSPageSize: true})).data, "base64");
+		await q.evaluate(() => dispatchEvent(new Event("afterprint")));
 		fs.writeFileSync(path.join(shots, "sheet.pdf"), pdf);
-		assert.ok(pdf.length > 60000);
+		printed(path.join(shots, "sheet.pdf"));
 		// Copy, remove, bring back
 		await q.getByText("Back to the table").click();
 		await q.locator(".wrap").hover(); await q.locator(".wrap .more").click(); await q.getByText("Make a copy").click(); await wait(300);
@@ -162,6 +173,80 @@ const cases = {
 		assert.equal(fs.readFileSync(path.join(w.data, "characters/broken.json"), "utf8"), "{", "the damaged file is left as it is");
 		await w.close();
 	},
+	async "a damaged hero comes back from its latest copy" (w) {
+		const kept = path.join(w.data, "characters/earlier/tamsin"), whole = fs.readFileSync(path.join(root, "tests/heroes/tamsin.json"), "utf8");
+		fs.mkdirSync(kept, {recursive: true});
+		fs.writeFileSync(path.join(kept, "2026-01-01 10.00.00.json"), whole.replace("Tamsin Underbough", "An older name"));
+		fs.writeFileSync(path.join(kept, "2026-01-02 10.00.00.json"), whole);
+		// Half a file, as a power cut leaves it
+		fs.writeFileSync(path.join(w.data, "characters/Tamsin Underbough.json"), whole.slice(0, whole.length / 2));
+		await w.start();
+		await w.see("The file of Tamsin Underbough was damaged, so the latest copy took its place.");
+		await w.shot("mended");
+		assert.equal(fs.readFileSync(path.join(w.data, "characters/Tamsin Underbough.json"), "utf8"), whole);
+		assert.equal(fs.readFileSync(path.join(w.data, "characters/removed/Tamsin Underbough, damaged.json"), "utf8"), whole.slice(0, whole.length / 2), "the damaged file isn't thrown away");
+		assert.deepEqual(w.trouble, []);
+		await w.close();
+	},
+	async "a game, an earlier version and the sheet as a PDF" (w) {
+		const file = path.join(w.data, "characters/Brannoch.json"), read = f => JSON.parse(fs.readFileSync(f, "utf8"));
+		fs.mkdirSync(path.dirname(file), {recursive: true});
+		fs.copyFileSync(path.join(root, "tests/heroes/brannoch.json"), file);
+		const before = read(file);
+		let p = await w.start();
+		await w.see("New hero");
+		const open = async () => { await p.locator(".wrap .hero").first().click(); await p.locator(".screen .book").waitFor(); };
+		const hp = async () => Number(await p.locator(".now b").textContent());
+		// Playing, and the window closed in the middle of a fight
+		await open();
+		await p.getByRole("button", {name: "Start playing"}).click();
+		await p.locator(".now b").waitFor();
+		const full = await hp();
+		await p.getByLabel("How many Hit Points").fill("5");
+		await p.getByRole("button", {name: "Damage", exact: true}).click();
+		assert.equal(await hp(), full - 5);
+		await w.close();
+		assert.equal(read(path.join(w.data, "characters/play/brannoch.json")).id, "brannoch", "the game has a file of its own");
+		const {updated: _a, ...is} = read(file), {updated: _b, ...was} = before;
+		assert.deepEqual(is, was, "playing doesn't touch the hero");
+		p = await w.start();
+		await w.see("Brannoch");
+		await open();
+		await p.getByRole("button", {name: "Start playing"}).click();
+		await p.locator(".now b").waitFor();
+		assert.equal(await hp(), full - 5, "the next day the hero is as hurt as before");
+		await w.shot("play");
+		await p.getByRole("button", {name: "Back to the sheet"}).click();
+		// The sheet as a PDF, twice, and once more while the first is open in another program
+		const sheets = path.join(w.data, "sheets"), save = async name => { await p.getByRole("button", {name: "Save as PDF"}).click(); await w.see(`Saved as ${name}`); await wait(300); };
+		await p.getByRole("button", {name: "Save as PDF"}).waitFor();
+		await save("Brannoch.pdf"); await w.shot("pdf-saved");
+		const pdf = fs.readFileSync(path.join(sheets, "Brannoch.pdf"));
+		assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+		fs.writeFileSync(path.join(shots, "saved.pdf"), pdf);
+		printed(path.join(shots, "saved.pdf"));
+		await wait(4600);
+		await save("Brannoch.pdf");
+		assert.deepEqual(fs.readdirSync(sheets), ["Brannoch.pdf"], "a new one takes the place of the old one");
+		const reader = spawn("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open($env:DOH_F, 'Open', 'Read', 'Read'); 'open'; Start-Sleep 20"], {env: {...process.env, DOH_F: path.join(sheets, "Brannoch.pdf")}});
+		await new Promise(r => reader.stdout.once("data", r));
+		try { await wait(4600); await save("Brannoch (2).pdf"); } finally { reader.kill(); }
+		// A change, then back to the version before it
+		await p.locator("nav button", {hasText: "Story"}).click();
+		await p.locator("textarea").first().fill("Sold the family axe."); await p.locator("textarea").first().blur();
+		await p.getByText("Back to the table").click(); await wait(500);
+		assert.match(fs.readFileSync(file, "utf8"), /Sold the family axe/);
+		const copies = () => fs.readdirSync(path.join(w.data, "characters/earlier/brannoch")).sort();
+		for (const f of copies()) assert.match(f, /^\d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.json$/);
+		await p.locator(".wrap").first().hover(); await p.locator(".wrap .more").first().click(); await p.getByText("Go back to an earlier version").click();
+		await p.getByRole("button", {name: "Go back to this"}).first().waitFor(); await w.shot("earlier");
+		await p.getByRole("button", {name: "Go back to this"}).last().click(); await w.see("Brannoch is as before."); await wait(300);
+		assert.doesNotMatch(fs.readFileSync(file, "utf8"), /Sold the family axe/, "the older version lies on the table again");
+		assert.ok(copies().some(f => /Sold the family axe/.test(fs.readFileSync(path.join(w.data, "characters/earlier/brannoch", f), "utf8"))), "and the newer one is kept");
+		assert.deepEqual(w.heroes(), ["Brannoch.json"], "copies are not heroes of their own");
+		assert.deepEqual(w.trouble, []);
+		await w.close();
+	},
 };
 const wanted = process.argv.slice(2);
 const list = Object.entries(cases).filter(([n]) => !wanted.length || wanted.some(x => n.includes(x)));
@@ -173,7 +258,7 @@ const results = await Promise.all(list.map(async ([name, f], i) => {
 		await w.shot(`failed-${i}`).catch(() => {});
 		const log = path.join(w.cache, "trouble.txt");
 		process.exitCode = 1;
-		return `FAIL  ${name}\n      ${String(e.message).split("\n").slice(0, 8).join("\n      ")}${fs.existsSync(log) ? `\n${fs.readFileSync(log, "utf8").slice(0, 1500)}` : ""}`;
+		return `FAIL  ${name}\n      ${String(e.message).split("\n").slice(0, 8).join("\n      ")}${w.trouble?.length ? `\n      on the page: ${w.trouble.join("; ")}` : ""}${fs.existsSync(log) ? `\n${fs.readFileSync(log, "utf8").slice(0, 1500)}` : ""}`;
 	} finally { await w.clean(); }
 }));
 console.log(results.join("\n"));
