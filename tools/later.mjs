@@ -21,13 +21,14 @@ const title = async () => (await p.locator("h1").first().innerText()).trim();
 const later = p.getByRole("button", {name: "Decide later"});
 
 /** Skips until the last screen. Returns the screens passed. */
-async function skipAll () {
+async function skipAll (level = 1) {
 	const seen = [];
 	for (let i = 0; i < 60; i++) {
 		await p.waitForTimeout(330);
 		const t = await title();
 		if (/^Who is this/.test(t)) return seen;
 		seen.push(t);
+		if (/^How seasoned/.test(t)) for (let l = 1; l < level; l++) await p.getByRole("button", {name: "One level higher"}).click();
 		if (await later.count()) await later.first().click(); else await plate().click();
 	}
 	return seen;
@@ -57,7 +58,8 @@ for (const edition of ["2024", "2014"]) {
 	await p.waitForTimeout(500);
 	await plate().click();
 	await p.waitForTimeout(500);
-	const more = await skipAll();
+	const more = await skipAll(edition === "2014" ? 9 : 7);
+	say(new Set(more).size === more.length, `${edition}: no question comes twice`);
 	say(more.length > 1, `${edition}: the class's own choices can wait too (${more.join(", ")})`);
 	await shot(`${edition} finish`);
 	await plate().click();
@@ -65,6 +67,8 @@ for (const edition of ["2024", "2014"]) {
 	await shot(`${edition} sheet`);
 	const warn = await p.locator(".warn").first().innerText();
 	say(/Still open: .*Species/.test(warn), `${edition}: the sheet lists what is open`);
+	const open = await p.locator(".warn").first().locator(".link").allInnerTexts();
+	say(new Set(open).size === open.length, `${edition}: each open choice is listed once (${open.join(", ")})`);
 	// The Dungeon Master's word
 	const read = async label => Number((await p.getByRole("button", {name: new RegExp(`^${label} -?\\d+, show`)}).first().innerText()).replace("−", "-").replace("+", ""));
 	const set = async (label, to) => {

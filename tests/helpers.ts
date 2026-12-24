@@ -24,12 +24,16 @@ export function dealer (seed: number): (n: number) => number {
 }
 
 /** Fills every open choice with legal options until nothing is left to choose. Fails if it can't. */
+/** The same question twice would show up twice on screen, and one answer would count for both. */
+export function twice (s: Sheet): string[] { const ids = s.choices.map(c => c.id); return ids.filter((x, i) => ids.indexOf(x) !== i); }
+
 export function fill (char: Character, db: Db, seed = 1): {char: Character; sheet: Sheet} {
 	const deal = dealer(seed);
 	const c: Character = {...char, picks: {...char.picks}};
 	for (let round = 0; round < 60; round++) {
 		const s = derive(c, db);
 		const open = s.choices.find(x => x.picked.length < x.count);
+		if (twice(s).length) throw new Error(`Asked twice: ${twice(s).join(", ")}`);
 		if (!open) return {char: c, sheet: s};
 		const picked = [...open.picked];
 		while (picked.length < open.count) {

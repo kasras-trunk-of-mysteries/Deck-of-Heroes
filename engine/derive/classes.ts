@@ -19,7 +19,7 @@ export function tableValue (groups: any[] | undefined, column: RegExp, level: nu
 export const progression = (p: Record<string, number> | number[], level: number): number =>
 	Array.isArray(p) ? p[level - 1] ?? 0 : Object.entries(p).filter(([l]) => Number(l) <= level).reduce((best, [, n]) => Math.max(best, n), 0);
 
-export interface ClassState { uid: string; ent: Ent; level: number; subclass?: Ent; first: boolean; /** Features given up for an optional one. */ dropped: Set<string>; variants: Set<string> }
+export interface ClassState { uid: string; ent: Ent; level: number; subclass?: Ent; /** The subclass is asked for once, even if it is left open and later levels bring its features. */ asked?: boolean; first: boolean; /** Features given up for an optional one. */ dropped: Set<string>; variants: Set<string> }
 
 export function classOwner (c: ClassState, b: Build, ent: Ent, kind: Kind, label: string, level: number, id: string): Owner {
 	return {id, src: {label, kind, uid: ent._uid}, ent, step: "features", level, cls: c.uid, from: `${c.ent.name} ${c.level}`};
@@ -57,7 +57,8 @@ export function gainClassLevel (b: Build, c: ClassState): void {
 		const f = b.db.need("classFeature", uid);
 		if (f.isClassFeatureVariant && !c.variants.has(uid)) continue;
 		if (c.dropped.has(f.name.toLowerCase())) continue;
-		if (r.gainSubclassFeature && !c.subclass) {
+		if (r.gainSubclassFeature && !c.subclass && !c.asked) {
+			c.asked = true;
 			const o = classOwner(c, b, f, "classFeature", c.ent.subclassTitle, b.now, `${c.uid}:subclass`);
 			// Some classes are another class in different dress, and take its subclasses as well
 			const from = [c.uid, ...(c.ent.includeSubclassesFrom ?? []).map((u: string) => u.toLowerCase())];
@@ -214,7 +215,8 @@ function chooseParts (b: Build, c: ClassState, f: Ent, kind: "classFeature" | "s
 /** Feat slots written as a progression, such as Fighting Style. */
 function featSlots (b: Build, c: ClassState, e: Ent, id: string, n: number): void {
 	for (const p of e.featProgression || []) {
-		if (p.name === "Epic Boon" && b.edition === "2024") continue; // the class feature's text allows any feat, so its own rule asks
+		// The feature's own text allows any feat, not only the boons in this list, so it does the asking
+		if ((e.classFeatures as any[] | undefined)?.some(r => classFeatureUid(typeof r === "string" ? r : r.classFeature).startsWith(`${p.name.toLowerCase()}|`) && /another .*feat.* of your choice/.test(JSON.stringify(b.db.need("classFeature", classFeatureUid(typeof r === "string" ? r : r.classFeature)).entries)))) continue;
 		if (Array.isArray(p.progression) || !p.progression[n]) continue;
 		for (let i = 0; i < p.progression[n]; i++) {
 			const o = classOwner(c, b, e, e._kind, p.name, b.now, `${id}:L${n}:${p.name.toLowerCase()}${i || ""}`);

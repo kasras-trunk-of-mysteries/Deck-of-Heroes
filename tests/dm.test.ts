@@ -2,7 +2,7 @@
 import {beforeAll, describe, expect, it} from "vitest";
 import {derive, missing, newCharacter, type Character, type Db} from "../engine/index.ts";
 import {getDb} from "../tools/read-node.ts";
-import {choice, fighter} from "./helpers.ts";
+import {choice, fighter, twice} from "./helpers.ts";
 
 let db: Db;
 beforeAll(async () => { db = await getDb(); });
@@ -73,10 +73,11 @@ describe("choices left for later", () => {
 		expect(s.ac.value).toBe(10);
 	});
 	it("every class of both editions works with nothing picked, at level 1 and 20", () => {
-		for (const c of db.all("class")) for (const n of [1, 20]) {
-			const s = derive({...newCharacter(c.source === "XPHB" ? "2024" : "2014", "x", ""), levels: Array(n).fill({cls: c._uid}), table: {mixed: true}}, db);
+		for (const c of db.all("class")) for (const n of [1, 20]) for (const edition of ["2014", "2024"] as const) {
+			const s = derive({...newCharacter(edition, "x", ""), levels: Array(n).fill({cls: c._uid}), table: {mixed: true}}, db);
 			expect(s.level).toBe(n);
 			expect(missing(s)).toBeGreaterThanOrEqual(0);
+			expect(twice(s), c._uid).toEqual([]);
 		}
 	});
 });
