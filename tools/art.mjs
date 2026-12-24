@@ -31,7 +31,7 @@ if (!process.argv.includes("--no-fetch")) for (const [k, a] of Object.entries(li
 		console.log(`${k}: ${r.status}, asked to wait ${r.headers?.get("retry-after") ?? "a while"}`);
 		await wait(1000 * (Number(r.headers?.get("retry-after")) || 20 * (t + 1)));
 	}
-	await wait(4000);
+	await wait(1500);
 }
 
 const browser = await chromium.launch({channel: "msedge"});
@@ -41,7 +41,7 @@ const got = Object.entries(list).filter(([k]) => fs.existsSync(path.join(src, `$
 for (const [k, a] of got) {
 	const data = fs.readFileSync(path.join(src, `${file(k)}.img`)).toString("base64");
 	const webp = await page.evaluate(async ({data, crop, W, H}) => {
-		const img = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob());
+		const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
 		const w0 = img.width, h0 = img.height;
 		let w = crop ? crop[2] * w0 : Math.min(w0, h0 * W / H);
 		let h = w * H / W;
@@ -51,6 +51,9 @@ for (const [k, a] of got) {
 		c.width = W; c.height = H;
 		const g = c.getContext("2d", {willReadFrequently: true});
 		g.imageSmoothingQuality = "high";
+		// Some drawings come without a background
+		g.fillStyle = "#e9dcc0";
+		g.fillRect(0, 0, W, H);
 		g.drawImage(img, x, y, w, h, 0, 0, W, H);
 		// One warm, candle-lit look for the whole deck: grey pictures turn sepia, colours lose a little coldness
 		const d = g.getImageData(0, 0, W, H), p = d.data;

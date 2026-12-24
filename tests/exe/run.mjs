@@ -1,9 +1,8 @@
-// Runs the real exe the way a player would, from an empty folder, and through everything that can go wrong on the first day.
-// node tests/exe/run.mjs [case ...]     DOH_ZIP must point at the 5etools release zip
+// Runs the real exe the way a player would: from an empty folder, with nothing on the path but Windows and no internet.
+// node tests/exe/run.mjs [case ...]
 import assert from "node:assert/strict";
 import {execFileSync, spawn} from "node:child_process";
 import fs from "node:fs";
-import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -11,35 +10,10 @@ import {chromium} from "@playwright/test";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const EXE = path.join(root, "dist/Deck of Heroes.exe");
-const ZIP = process.env.DOH_ZIP;
 const shots = path.join(root, "build/exe");
 fs.mkdirSync(shots, {recursive: true});
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const freePort = () => new Promise(r => { const s = net.createServer().listen(0, "127.0.0.1", () => { const {port} = s.address(); s.close(() => r(port)); }); });
-
-/** A stand-in for the download page that can misbehave on request. */
-async function shop (trick = {}) {
-	const size = fs.statSync(ZIP).size;
-	const seen = [];
-	const s = http.createServer((q, a) => {
-		const from = Number(/bytes=(\d+)-/.exec(q.headers.range ?? "")?.[1] ?? 0);
-		seen.push({from, agent: q.headers["user-agent"]});
-		const turn = seen.length;
-		a.writeHead(from ? 206 : 200, {"content-length": size - from, ...(from ? {"content-range": `bytes ${from}-${size - 1}/${size}`} : {})});
-		let sent = 0;
-		const file = fs.createReadStream(ZIP, {start: from, highWaterMark: 1 << 18});
-		file.on("data", d => {
-			if (trick.spoil === turn && !sent) { d = Buffer.from(d); d[1000] ^= 255; }
-			sent += d.length;
-			if (!a.write(d)) { file.pause(); a.once("drain", () => file.resume()); }
-			if (trick.cut?.[turn - 1] && sent > trick.cut[turn - 1]) { file.destroy(); q.socket.destroy(); }
-		});
-		file.on("end", () => a.end());
-		a.on("close", () => file.destroy());
-	});
-	await new Promise(r => s.listen(trick.port ?? 0, "127.0.0.1", r));
-	return {url: `http://127.0.0.1:${s.address().port}/rules.zip`, seen, close: () => { s.closeAllConnections(); s.close(); }};
-}
 
 class Player {
 	constructor (name) {
@@ -53,13 +27,13 @@ class Player {
 		const n = Number(name);
 		fs.writeFileSync(path.join(this.cache, "window.txt"), `  1300 800 normal`);
 	}
-	async start (source) {
+	async start () {
 		const port = await freePort();
 		this.proc = spawn(path.join(this.dir, "Deck of Heroes.exe"), [], {cwd: os.tmpdir(), env: {
 			// Nothing but Windows itself on the path: no Node, no Git, no .NET SDK
 			SystemRoot: process.env.SystemRoot, windir: process.env.windir, PATH: `${process.env.SystemRoot}\\System32;${process.env.SystemRoot}`, TEMP: process.env.TEMP, TMP: process.env.TMP,
 			USERPROFILE: process.env.USERPROFILE, LOCALAPPDATA: process.env.LOCALAPPDATA, APPDATA: process.env.APPDATA, ProgramData: process.env.ProgramData, "ProgramFiles(x86)": process.env["ProgramFiles(x86)"], ProgramFiles: process.env.ProgramFiles,
-			...(source && {DOH_SOURCE: source}), DOH_CACHE: this.cache, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows`,
+			DOH_CACHE: this.cache, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --proxy-server=127.0.0.1:9 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows`,
 		}});
 		this.gone = new Promise(r => this.proc.once("exit", r));
 		for (let i = 0; ; i++) {
@@ -90,6 +64,8 @@ async function build (p, name) {
 	await plate().click();
 	for (let i = 0; i < 60; i++) {
 		await wait(280);
+		const called = p.locator("input.name");
+		if (await called.count()) { await called.fill(name); await called.blur(); }
 		if (await p.locator(".screen .book").count()) return;
 		for (let k = 0; k < 40 && await plate().isDisabled(); k++) {
 			const point = p.locator('.steps button[aria-label^="Add"]:not([disabled])').first(), row = p.locator(".row[aria-pressed=false]").nth(k), box = p.locator("input.name");
@@ -104,24 +80,15 @@ async function build (p, name) {
 	throw new Error("The hero was never finished");
 }
 
-const NOWHERE = "http://127.0.0.1:9/rules.zip";
 const cases = {
-	async "first day, with the connection cut twice" (w) {
-		const s = await shop({cut: [9e6, 14e6]});
-		const p = await w.start(s.url);
-		await w.see("Fetching the rulebooks");
-		await w.shot("download");
+	async "first day, next day, no internet" (w) {
+		const p = await w.start();
+		const asked = [];
+		p.context().on("request", r => { if (!r.url().startsWith("https://deck.example/")) asked.push(r.url()); });
 		await w.see("New hero");
-		s.close();
-		assert.deepEqual(s.seen.map(x => x.from > 0), [false, true, true], "it carries on instead of starting over");
-		assert.ok(s.seen[2].from > s.seen[1].from);
-		assert.equal(s.seen[0].agent, "rules-download/1.0");
-		assert.deepEqual(fs.readdirSync(w.dir).sort(), ["Deck of Heroes Data", "Deck of Heroes.exe"], "only the data folder appears beside the exe");
-		assert.deepEqual(fs.readdirSync(w.data).sort(), ["characters", "rules"]);
-		assert.deepEqual(fs.readdirSync(path.join(w.data, "rules")).sort(), ["data", "version.txt"], "no leftovers from the download");
-		assert.ok(!fs.existsSync(path.join(w.data, "rules/data/adventure")));
-		assert.ok(fs.existsSync(path.join(w.data, "rules/data/book/book-xphb.json")));
 		await w.shot("table");
+		assert.deepEqual(fs.readdirSync(w.dir).sort(), ["Deck of Heroes Data", "Deck of Heroes.exe"], "only the data folder appears beside the exe");
+		assert.deepEqual(fs.readdirSync(w.data), ["characters"], "and it holds nothing but the heroes");
 		await build(p, "Mirelle: \"the Quick\"?");
 		await w.shot("sheet");
 		await wait(700);
@@ -133,8 +100,9 @@ const cases = {
 		await w.close();
 		assert.match(fs.readFileSync(path.join(w.data, "characters", w.heroes()[0]), "utf8"), /Owes the ferryman two silver\./);
 		assert.deepEqual(w.trouble, []);
-		// The next day, without any internet
-		const q = await w.start(NOWHERE);
+		assert.deepEqual(asked, [], "nothing is ever asked of the internet");
+		// The next day
+		const q = await w.start();
 		await w.see("Mirelle");
 		await w.shot("next-day");
 		await q.locator(".wrap .hero").click();
@@ -158,59 +126,45 @@ const cases = {
 		assert.equal(await Promise.race([new Promise(r => again.once("exit", r)), wait(6000).then(() => "still open")]), 0);
 		await w.close();
 	},
-	async "a damaged download is thrown away and fetched again" (w) {
-		const s = await shop({spoil: 1});
-		await w.start(s.url);
-		await w.see("New hero", 60000);
-		s.close();
-		assert.deepEqual(s.seen.map(x => x.from), [0, 0]);
-	},
-	async "no internet, then internet" (w) {
-		const port = await freePort();
-		const p = await w.start(`http://127.0.0.1:${port}/rules.zip`);
-		await w.see("The download stopped", 60000);
-		await w.see("no internet connection");
-		await w.shot("no-internet");
-		const s = await shop({port});
-		await p.getByText("Carry on").click();
-		await w.see("New hero", 60000);
-		s.close();
-	},
 	async "a folder that can't be written to" (w) {
 		const who = `${process.env.USERDOMAIN}\\${process.env.USERNAME}`;
 		execFileSync("icacls", [w.dir, "/deny", `${who}:(OI)(CI)(WD,AD)`], {stdio: "ignore"});
 		try {
-			await w.start(NOWHERE);
+			await w.start();
 			await w.see("This folder can't be written to");
 			await w.shot("read-only");
 			assert.deepEqual(fs.readdirSync(w.dir), ["Deck of Heroes.exe"]);
 		} finally { execFileSync("icacls", [w.dir, "/remove:d", who], {stdio: "ignore"}); }
 	},
-	async "the rules zip lying beside the exe is used without internet" (w) {
-		fs.copyFileSync(ZIP, path.join(w.dir, "5etools-v2.42.0.zip"));
-		const p = await w.start(NOWHERE);
-		await w.see("New hero", 60000);
-		// Damaged rules are noticed, explained, and can be fetched again
+	async "a folder from the first version, with its downloaded rules and a hero" (w) {
+		fs.mkdirSync(path.join(w.data, "rules/data"), {recursive: true}); fs.mkdirSync(path.join(w.data, "characters"));
+		fs.writeFileSync(path.join(w.data, "rules/version.txt"), "old");
+		for (const f of fs.readdirSync(path.join(root, "tests/heroes"))) fs.copyFileSync(path.join(root, "tests/heroes", f), path.join(w.data, "characters", f));
+		const before = w.heroes().length;
+		const p = await w.start();
+		await w.see("New hero");
+		assert.equal(await p.locator(".wrap .hero").count(), before);
+		await p.locator(".wrap .hero").first().click();
+		await p.locator(".screen .book").waitFor();
+		await w.shot("old-folder");
+		assert.deepEqual(w.trouble, []);
+		assert.ok(fs.existsSync(path.join(w.data, "rules/version.txt")), "it leaves what it doesn't need alone");
 		await w.close();
-		fs.writeFileSync(path.join(w.data, "rules/data/feats.json"), "{");
-		const q = await w.start(NOWHERE);
-		await w.see("The deck couldn't be opened");
-		await w.shot("damaged");
-		await q.getByText("Fetch the rulebooks again").click();
-		await w.see("New hero", 60000);
-		void p;
+	},
+	async "a damaged hero doesn't keep the others from opening" (w) {
+		fs.mkdirSync(path.join(w.data, "characters"), {recursive: true});
+		fs.writeFileSync(path.join(w.data, "characters/broken.json"), "{");
+		const f = fs.readdirSync(path.join(root, "tests/heroes"))[0];
+		fs.copyFileSync(path.join(root, "tests/heroes", f), path.join(w.data, "characters", f));
+		const p = await w.start();
+		await w.see("New hero");
+		assert.equal(await p.locator(".wrap .hero").count(), 1);
+		assert.equal(fs.readFileSync(path.join(w.data, "characters/broken.json"), "utf8"), "{", "the damaged file is left as it is");
+		await w.close();
 	},
 };
-
-// Fetches 48 MB from the real release page, so it only runs when asked for by name
-cases["real: straight from the release page"] = async w => {
-	const p = await w.start(undefined);
-	await w.see("New hero", 170000);
-	await build(p, "Tarn");
-	assert.deepEqual(w.trouble, []);
-};
 const wanted = process.argv.slice(2);
-const list = Object.entries(cases).filter(([n]) => (wanted.length ? wanted.some(x => n.includes(x)) : !n.startsWith("real")));
+const list = Object.entries(cases).filter(([n]) => !wanted.length || wanted.some(x => n.includes(x)));
 const results = await Promise.all(list.map(async ([name, f], i) => {
 	await wait(i * 700);
 	const w = new Player(String(i));

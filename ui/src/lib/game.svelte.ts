@@ -1,14 +1,13 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
 import {ABILITIES, derive, loadRules, newCharacter, plain, type Ability, type Character, type Choice, type Db, type Edition, type Kind, type Num, type Scores, type Sheet} from "../../../engine/index.ts";
-import {bridge, type Progress} from "./bridge.ts";
+import {bridge} from "./bridge.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
 
-type Stage = "loading" | "install" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet";
+type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet";
 interface BookTables { likes: Map<string, {likes: string; primary: string; complexity: string}>; spread: Map<string, Scores>; measures: Record<Ability, string>; alignments: {name: string; text: string}[]; trinkets: string[]; higher: {from: number; to: number; money: string; magic: string}[] }
 
 class Game {
 	stage = $state<Stage>("loading");
-	progress = $state<Progress | null>(null);
 	loaded = $state(0);
 	trouble = $state("");
 	folder = $state("");
@@ -51,16 +50,8 @@ class Game {
 			this.folder = s.folder;
 			this.still = !!s.settings?.still;
 			if (s.state === "blocked") { this.trouble = s.reason ?? ""; this.stage = "blocked"; return; }
-			if (s.state === "missing") { await this.install(); return; }
 			await this.read(s.rules);
 		} catch (e) { this.fail(e); }
-	}
-	async install (): Promise<void> {
-		this.stage = "install";
-		this.trouble = "";
-		this.progress = null;
-		try { await bridge.install(p => { this.progress = p; }); } catch (e) { this.trouble = (e as Error).message; return; }
-		try { await this.read((await bridge.start()).rules); } catch (e) { this.fail(e); }
 	}
 	async chooseFolder (): Promise<void> {
 		const s = await bridge.chooseFolder();

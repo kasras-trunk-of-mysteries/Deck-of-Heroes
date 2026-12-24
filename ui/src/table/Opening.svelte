@@ -1,31 +1,20 @@
 <script lang="ts">
-	// The first thing on screen: the download on day one, and a short wait on every day after.
+	// The first thing on screen: a short wait while the rules are read.
 	import {game} from "../lib/game.svelte.ts";
-	const mb = (n: number) => `${Math.round(n / 1048576)} MB`;
-	const p = $derived(game.progress);
-	const part = $derived(game.stage === "loading" ? game.loaded : p?.total ? p.done / p.total : 0);
-	const say = $derived(game.stage === "loading" ? "Shuffling the deck"
-		: !p ? "Finding the rulebooks"
-			: p.phase === "download" ? `Fetching the rulebooks: ${mb(p.done)} of ${mb(p.total)}`
-				: p.phase === "check" ? "Checking that every page arrived" : "Putting the books on the shelf");
 </script>
 
 <div class="opening">
 	<h1>Deck of Heroes</h1>
 	{#if game.stage === "blocked"}
-		<p>This folder can't be written to, so there is nowhere to keep the rulebooks and your heroes.</p>
+		<p>This folder can't be written to, so there is nowhere to keep your heroes.</p>
 		<p class="soft">{game.folder}</p>
 		<button class="plate" onclick={() => game.chooseFolder()}>Choose another folder</button>
 	{:else if game.stage === "failed"}
 		<p>The deck couldn't be opened.</p><p class="soft">{game.trouble}</p>
-		<button class="plate" onclick={() => game.install()}>Fetch the rulebooks again</button>
-	{:else if game.trouble}
-		<p>The download stopped. What has already arrived is kept.</p><p class="soft">{game.trouble}</p>
-		<button class="plate" onclick={() => game.install()}>Carry on</button>
+		<button class="plate" onclick={() => location.reload()}>Try again</button>
 	{:else}
-		<div class="bar" role="progressbar" aria-valuenow={Math.round(part * 100)} aria-valuemin="0" aria-valuemax="100"><i style:width="{part * 100}%"></i></div>
-		<p>{say}</p>
-		{#if game.stage === "install"}<p class="soft">This happens only once. Afterwards the deck works without the internet.</p>{:else}<p class="soft">&nbsp;</p>{/if}
+		<div class="bar" role="progressbar" aria-valuenow={Math.round(game.loaded * 100)} aria-valuemin="0" aria-valuemax="100"><i style:width="{game.loaded * 100}%"></i></div>
+		<p>Shuffling the deck</p>
 	{/if}
 </div>
 

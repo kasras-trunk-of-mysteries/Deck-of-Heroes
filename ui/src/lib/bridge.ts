@@ -1,16 +1,12 @@
 // Talks to the Windows program around the page. In a plain browser (development and tests) it falls back to local storage.
 type Reply = {id: number; ok: boolean; value?: any; error?: string};
-export type Progress = {phase: "download" | "check" | "unpack"; done: number; total: number; note?: string};
 
 const host = (window as any).chrome?.webview as {postMessage (m: any): void; addEventListener (t: "message", f: (e: {data: any}) => void): void} | undefined;
 const waiting = new Map<number, {resolve: (v: any) => void; reject: (e: Error) => void}>();
 let next = 1;
-let onProgress: ((p: Progress) => void) | undefined;
 
 host?.addEventListener("message", e => {
-	const m = e.data;
-	if (m.event === "progress") { onProgress?.(m); return; }
-	const r = m as Reply;
+	const r = e.data as Reply;
 	const w = waiting.get(r.id);
 	waiting.delete(r.id);
 	if (r.ok) w?.resolve(r.value);
@@ -23,7 +19,7 @@ const ask = <T = any>(op: string, args: Record<string, unknown> = {}): Promise<T
 	host!.postMessage({id, op, ...args});
 });
 
-export interface Start { rules: string; state: "ready" | "missing" | "blocked"; folder: string; reason?: string; settings?: Settings }
+export interface Start { rules: string; state: "ready" | "blocked"; folder: string; reason?: string; settings?: Settings }
 export interface Settings { still?: boolean }
 
 const KEY = "deck-of-heroes:";
@@ -39,8 +35,6 @@ const local = {
 export const bridge = {
 	inApp: !!host,
 	start: (): Promise<Start> => (host ? ask("start") : local.start()),
-	/** Downloads, checks and unpacks the rules data. Can be called again after a failure: it carries on where it stopped. */
-	install: (progress: (p: Progress) => void): Promise<void> => { onProgress = progress; return host ? ask("install") : Promise.resolve(); },
 	/** Lets the player pick another folder when this one can't be written to. */
 	chooseFolder: (): Promise<Start> => (host ? ask("chooseFolder") : local.start()),
 	list: (): Promise<string[]> => (host ? ask("list") : local.list()),

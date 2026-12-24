@@ -36,6 +36,10 @@ const element = (b: Build, o: Owner) => {
 const abilityFor = (b: Build, o: Owner): Ability | null => (b.pick({id: `${o.id}:spellAbility`, kind: "ability", title: `${o.src.label}: spellcasting ability`, ask: "Choose the ability you cast these spells with.", count: 1, options: (["int", "wis", "cha"] as Ability[]).map(a => ({id: a, label: ABILITY_NAME[a]})), owner: o, step: "spells"})[0] as Ability) ?? null;
 
 export const FEATS_OLDER: Rule[] = [
+	// The data's field names Detect Magic only
+	feat("mark of detection|efa", ["You always have the Detect Magic and Detect Poison and Disease spells prepared.", "You can cast each spell once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest."], {
+		finish: (b, o) => { const like = b.spells.find(s => s.uid === "detect magic|xphb" && s.from.uid === o.src.uid); b.addSpell({uid: "detect poison and disease|xphb", how: "always", ability: like?.ability ?? null, from: o.src, free: {max: num(1, "Uses", o.src), back: LONG}}); },
+	}),
 	feat("watchers|rhw", ["Whenever you take the Search action, you can roll 1d4 and add the number rolled to any ability check made as part of that action."], {gain: (b, o) => b.note("checks", "You can roll 1d4 and add it to checks made with the Search action", o.src)}),
 	feat("shield master|phb", ["If you aren't incapacitated, you can add your shield's AC bonus to any Dexterity saving throw you make against a spell or other harmful effect that targets only you."], {
 		gain: (b, o) => b.note("save:dex", "Add your shield's Armor Class bonus against an effect that targets only you", o.src),
@@ -83,7 +87,10 @@ export const FEATS_OLDER: Rule[] = [
 	}),
 	feat("aberrant dragonmark|erlw", ["You learn a cantrip of your choice from the sorcerer spell list.", "choose a 1st-level spell from the sorcerer spell list."], {by: "The feat's own spell field asks for both"}),
 	feat("aberrant dragonmark|efa", ["You know one cantrip of your choice from the Sorcerer spell list.", "choose a level 1 spell from that spell list.", "You always have that spell prepared."], {by: "The feat's own spell field asks for both"}),
-	feat("strike of the giants|bgg", ["The saving throw DC for these effects equals 8 + your proficiency bonus + your Strength or Constitution modifier."], {finish: (b, o) => b.show(o, {label: "Save DC", num: b.dc(b.mod("con") > b.mod("str") ? "con" : "str")})}),
+	// The data tucks the last two sentences into Storm Strike, so its other five versions lose them
+	feat("strike of the giants|bgg", ["Once per turn, when you hit a target with a melee weapon attack or a ranged weapon attack using a thrown weapon, you can imbue the attack with an additional effect", "The saving throw DC for these effects equals 8 + your proficiency bonus + your Strength or Constitution modifier.", "You can use this feat a number of times equal to your proficiency bonus, and you regain all expended uses when you finish a long rest."], {
+		uses: (b, o) => [{max: sum([{...pbPart(b), src: o.src}]), back: LONG}],
+		finish: (b, o) => b.show(o, {label: "Save DC", num: b.dc(b.mod("con") > b.mod("str") ? "con" : "str")})}),
 	feat("rune shaper|bgg", ["You know a number of runes equal to half your proficiency bonus (rounded down), chosen from the Rune Spells table.", "Each time you gain a level, you can replace one of the runes you know with another one from the Rune Spells table.", "You learn the comprehend languages spell.", "You can cast this spell without expending a spell slot, and you must finish a long rest before you can cast it in this way again.", "Once you cast the spell in this way, you can't do so again until you finish a long rest."], {
 		replaces: ["additionalSpells"],
 		gain: (b, o) => {

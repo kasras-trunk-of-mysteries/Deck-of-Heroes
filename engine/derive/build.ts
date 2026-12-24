@@ -8,7 +8,7 @@ import {
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain} from "../text.ts";
 import type {Sidekick} from "./companions.ts";
-import {readDcs, readUses} from "./autonumbers.ts";
+import {readDcs, readFree, readUses} from "./autonumbers.ts";
 import {inField, readable} from "./readers.ts";
 
 /** Something that grants rules: a species, a feat taken in one place, a class feature and so on. */
@@ -495,9 +495,13 @@ export class Build {
 	askLanguage (id: string, types: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}, only?: string[]): void {
 		this.defer(22, () => {
 			const src = this.coreSource.toUpperCase();
-			const options = this.db.all("language").filter(l => l.source === src && types.includes(l.type) && (!only || only.includes(l.name.toLowerCase()))).map(l => {
+			// "With your DM's permission, you can instead choose a language from the Exotic Languages table or a secret language": shown, but closed until the DM allows it
+			const askDm = !only && types.length === 1 && types[0] === "standard";
+			const ours = this.db.all("language").filter(l => l.source === src && (askDm ? l.type : types.includes(l.type)) && (!only || only.includes(l.name.toLowerCase())));
+			const options = (askDm ? [...ours.filter(l => l.type === "standard"), ...ours.filter(l => l.type !== "standard")] : ours).map(l => {
 				const have = this.languages.get(l.name.toLowerCase());
-				return {id: l.name, label: l.name, note: l.typicalSpeakers?.map(plain).join(", "), kind: "language" as Kind, uid: l._uid, blocked: have ? `You already know this from ${have.from.label}` : undefined};
+				const closed = askDm && l.type !== "standard" ? (this.edition === "2014" ? "Only with your DM's permission" : "A rare language, only with your DM's permission") : undefined;
+				return {id: l.name, label: l.name, note: l.typicalSpeakers?.map(plain).join(", "), kind: "language" as Kind, uid: l._uid, blocked: have ? `You already know this from ${have.from.label}` : closed};
 			});
 			for (const l of this.pick({id, kind: "language", title: `${o.src.label}: languages`, ask: `Choose ${count} ${count === 1 ? "language" : "languages"}.`, count, options, owner: o, again: x => { const h = this.languages.get(x.toLowerCase()); return h && `You already know this from ${h.from.label}`; }, ...extra})) this.addLanguage(l, o.src);
 		});
@@ -761,7 +765,8 @@ export class Build {
 	/** Kinds of weapon whose mastery property the hero can use. Only weapons with proficiency count. */
 	askMastery (id: string, count: number, o: Owner, swap?: Choice["swap"]): void {
 		this.defer(35, () => {
-			const src = this.coreSource.toUpperCase();
+			// Only the 2024 weapons have mastery properties, also for a hero of the older rules at a table that mixes both
+			const src = "XPHB";
 			// A Barbarian's mastery covers melee weapons only
 			const melee = /Melee weapons of your choice/.test(JSON.stringify(o.ent.classFeatures ? this.features.filter(f => f.name === "Weapon Mastery" && f.ent.className === o.ent.name).map(f => f.entries) : ""));
 			const options: Option[] = this.db.all("item").filter(i => i._isBase && i.source === src && i.weapon && i.mastery?.length && (!melee || String(i.type).startsWith("M"))).map(i => ({
@@ -816,6 +821,26 @@ export class Build {
 		for (const u of uses) {
 			this.resource(`${o.id}:${u.name.toLowerCase()}`, u.name, u.max, u.back, o.src, "die" in u ? u.die as string : undefined);
 			f.numbers.push({label: uses.length > 1 ? u.name : "Uses", num: u.max, note: `per ${u.back}`});
+		}
+		// Once a day, but it still costs a slot. The data marks these as if they were free
+		if (/\bonce using a warlock spell slot\b/.test(plain(JSON.stringify(f.entries)))) for (const s of this.spells) if (s.from.uid === o.src.uid && s.free) { s.use = `Once per ${s.free.back}, with a Warlock spell slot`; delete s.free; }
+		// Free castings the data doesn't mark, only the text does
+		const back = rule?.uses || uses.length ? null : readFree(f.entries);
+		if (back) {
+			const once = () => num(1, "Uses", o.src);
+			const cast = this.spells.filter(s => s.how !== "cantrip" && s.how !== "book");
+			const mine = cast.filter(s => s.from.uid === o.src.uid);
+			// Often the subclass gives the spell and the feature only names it
+			const named = new Map([...JSON.stringify(f.entries).matchAll(/\{@spell ([^|}]+)(?:\|([^|}]*))?/g)].map(m => [m[1].toLowerCase(), `${m[1]}|${m[2] || "PHB"}`.toLowerCase()]));
+			const theirs = cast.filter(s => named.has(s.uid.split("|")[0]) && s.how !== "prepared");
+			if (mine.length) { if (!mine.some(s => s.free || s.use)) for (const s of mine) s.free = {max: once(), back}; }
+			else if (theirs.length) { for (const s of theirs) s.free ??= {max: once(), back}; }
+			// Named only in the text, with no field that knows about lineages and levels: the hero can cast it this way and no other
+			else if (named.size && !o.ent.additionalSpells) for (const uid of named.values()) this.addSpell({uid, how: "innate", ability: o.ability ?? this.castingAbility(o), from: o.src, free: {max: once(), back}});
+			else if (!this.spells.some(s => s.from.uid === o.src.uid && s.free)) {
+				this.resource(`${o.id}:${o.src.label.toLowerCase()}`, o.src.label, once(), back, o.src);
+				f.numbers.push({label: "Uses", num: once(), note: `per ${back}`});
+			}
 		}
 	}
 	/** Adds a number to a feature's card. */

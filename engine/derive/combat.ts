@@ -64,7 +64,8 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 	if (armor?.ent?.stealth && !(b.flags.has("quiet medium armor") && armorKind(armor.ent) === "medium")) b.note("skill:stealth", `Disadvantage while wearing ${armor.name}`, srcOf(armor.ent));
 	const sometimes = b.acSometimes.map(x => ({label: x.label, num: sum([...totals[0].num.parts, x.part()])}));
 	const same = <T extends {num: Num}>(x: T): T => ({...x, num: {...x.num, id: "ac"}});
-	return {ac: same(totals[0]).num, other: [...sometimes, ...totals.slice(1)].map(same), worn: {armor, shield}};
+	// Every formula in totals holds at the same moment, so only the best one is worth showing
+	return {ac: same(totals[0]).num, other: sometimes.map(same), worn: {armor, shield}};
 }
 
 // ---------------------------------------------------------------- attacks
@@ -167,7 +168,9 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	for (const h of hooks.notes) { const x = h(i); if (x) notes.push(x); }
 	for (const x of others) if (x.when && b.mod(x.use) > b.mod(ability)) notes.push({on: "attack", text: `${ABILITY_NAME[x.use]} instead ${x.when}: ${signed(sum(hit).value - b.mod(ability) + b.mod(x.use))} to hit, and ${signed(b.mod(x.use) - b.mod(ability))} damage`, from: x.src});
 
-	const m = i.mastery?.[0];
+	// A weapon of the 2014 books has no mastery property written down. For a hero who has masteries it is the same weapon as the 2024 one
+	const twin = i.mastery?.length || !b.masteries.length ? undefined : b.db.get("item", `${baseOf(i).split("|")[0]}|xphb`);
+	const m = i.mastery?.[0] ?? twin?.mastery?.[0];
 	let mastery: Attack["mastery"];
 	if (m) {
 		const [name, src] = String(m.uid ?? m).split("|");
@@ -176,7 +179,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 		let n: FeatureNumber | undefined;
 		if (/DC 8 plus the ability modifier used to make the attack roll and your Proficiency Bonus/.test(text)) n = {label: "Save DC", num: b.dc(ability)};
 		if (/damage to that creature equal to the ability modifier you used/.test(text)) n = {label: "Damage", num: sum([b.modPart(ability)])};
-		mastery = {name: rule.name, known: b.masteries.includes(baseOf(i)), text, num: n};
+		mastery = {name: rule.name, known: b.masteries.includes(baseOf(i)) || !!twin && b.masteries.includes(twin._uid), text, num: n};
 	}
 	return {
 		id: i._uid, name: i.name, uid: i._uid, kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),

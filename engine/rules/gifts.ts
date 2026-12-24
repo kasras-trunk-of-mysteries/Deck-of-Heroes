@@ -167,6 +167,8 @@ export const GIFTS: Rule[] = [
 	}),
 
 	// ------------------------------------------------------------------ Supernatural gifts, dark gifts and secrets
+	gift("frightful presence|ftd", ["Once you use this ability a number of times equal to your proficiency bonus, you can't use it again until you finish a long rest."], {uses: (b, o) => [{max: num(b.pb, "Proficiency Bonus", o.src), back: "Long Rest"}]}),
+	gift("blessing of the solipsistic mind|pabtso", ["You regain the ability to focus your inner mind when you finish a long rest."], {uses: (b, o) => [{max: num(1, "Uses", o.src), back: "Long Rest"}]}),
 	secret("anvilwrought|mot", ["You are immune to disease."], {gain: (b, o) => b.addDefense("condition", "Disease", o.src)}),
 	secret("midwinter child|idrotf", ["I have resistance to cold damage."], {gain: (b, o) => b.addResist("Cold", o.src)}),
 	secret("littlest yeti|idrotf", ["I speak Yeti and have advantage on Charisma checks made to influence yeti or improve their attitudes."], {gain: (b, o) => { b.addLanguage("Yeti", o.src); b.note("checks", "Advantage on Charisma checks to influence yeti", o.src); }}),

@@ -22,7 +22,16 @@ const enhance = (b: Build, o: Owner) => {
 };
 
 const CLAWS = "You gain a natural attack that deals 1d6 necrotic damage and restores the same number of hit points to you.";
+const LONG = "Long Rest";
 export const SPECIES: Rule[] = [
+	// The data's fields stop at the 1st-level spells of these two marks
+	trait("dwarf (mark of warding)|erlw#wards and seals", ["Starting at 3rd level, you can also cast the arcane lock spell with it.", "Once you cast any of these spells with this trait, you can't cast that spell with it again until you finish a long rest."], {
+		finish: (b, o) => { for (const uid of ["alarm|phb", "mage armor|phb"]) for (const s of b.spells) if (s.uid === uid && s.from.uid === o.src.uid) s.free = {max: num(1, "Uses", o.src), back: LONG}; },
+		gain: (b, o) => { if (b.level >= 3) b.addSpell({uid: "arcane lock|phb", how: "always", ability: "int", from: o.src, free: {max: num(1, "Uses", o.src), back: LONG}}); },
+	}),
+	trait("half-elf (variant; mark of storm)|erlw#headwinds", ["Starting at 3rd level, you can cast the gust of wind spell once with this trait, and you regain the ability to cast it when you finish a long rest."], {
+		gain: (b, o) => { if (b.level >= 3) b.addSpell({uid: "gust of wind|phb", how: "always", ability: "cha", from: o.src, free: {max: num(1, "Uses", o.src), back: LONG}}); },
+	}),
 	trait("vedalken|ggr#tireless precision", ["Whenever you make an ability check with the chosen skill or tool, roll a d4 and add the number rolled to the check's total."], {
 		finish: (b, o) => {
 			for (const k of b.char.picks["sp:skill"] ?? []) b.note(`skill:${k}`, "Roll 1d4 and add it", o.src);

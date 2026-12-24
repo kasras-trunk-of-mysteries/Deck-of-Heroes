@@ -134,6 +134,13 @@ export const CLASSES: Rule[] = [
 		uses: (b, o) => [{max: column(b, o, "Wild Shape"), back: BOTH}],
 		finish: (b, o) => { b.show(o, {label: "Hours in a form", num: num(Math.floor(level(b, o) / 2), "Half your Druid level")}); b.show(o, {label: "Temporary Hit Points", num: sum([levelPart(b, o)])}); },
 	}),
+	cls("ranger|phb", 3, "primal awareness", ["you learn additional spells when you reach certain levels in this class if you don't already know them, as shown in the Primal Awareness Spells table.", "You can cast each of these spells once without expending a spell slot."], {
+		gain: (b, o) => { for (const [l, uid] of [[3, "speak with animals"], [5, "beast sense"], [9, "speak with plants"], [13, "locate creature"], [17, "commune with nature"]] as const) if (b.finalLevel(o.cls!) >= l) b.addSpell({uid: `${uid}|phb`, how: "always", ability: "wis", from: o.src, free: {max: num(1, "Uses", o.src), back: LONG}}); },
+	}, "tce"),
+	cls("warlock|xphb", 11, "mystic arcanum", ["You can cast your arcanum spell once without expending a spell slot, and you must finish a Long Rest before you can cast it in this way again."], {uses: () => []}),
+	...["artificer|efa", "artificer|tce"].map(c => cls(c, 11, "spell-storing item", ["The spell stays in the object until it's been used a number of times equal to twice your Intelligence modifier (minimum of twice) or until you use this feature again to store a spell in an object."], {
+		uses: (b, o) => [{name: "Stored spell", max: num(Math.max(2, 2 * b.mod("int")), "Twice your Intelligence modifier, at least 2", o.src), back: LONG}],
+	})),
 	cls("druid|xphb", 1, "druidic", ["you always have the Speak with Animals spell prepared."], {gain: (b, o) => { b.addLanguage("Druidic", o.src); b.addSpell({uid: "speak with animals|xphb", how: "always", ability: "wis", from: o.src}); }}),
 	cls("druid|xphb", 1, "magician", ["You know one extra cantrip from the Druid spell list.", "gives you a bonus to your Intelligence (Arcana or Nature) checks.", "The bonus equals your Wisdom modifier (minimum bonus of +1)."], {gain: scholarly("druid", ["arcana", "nature"])}),
 

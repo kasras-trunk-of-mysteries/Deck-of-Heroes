@@ -15,7 +15,7 @@
 		paladin: ["#2d4678", "#142342"], ranger: ["#3d4f1f", "#1f2a0d"], rogue: ["#3c3644", "#1d1923"], sorcerer: ["#7d2130", "#430d17"], warlock: ["#4b2a68", "#261238"], wizard: ["#24407a", "#0f1f42"], artificer: ["#6b4420", "#38210c"],
 	};
 	const deep = $derived(DEEP[game.stage === "table" ? "fighter" : game.hero?.levels[0]?.cls.split("|")[0] ?? "fighter"] ?? DEEP.fighter);
-	const waiting = $derived(["loading", "install", "blocked", "failed"].includes(game.stage));
+	const waiting = $derived(["loading", "blocked", "failed"].includes(game.stage));
 
 	/** The table is laid for a 1366 by 768 window. Every other size shows the same table, nearer or farther. */
 	let wide = $state(innerWidth), high = $state(innerHeight);

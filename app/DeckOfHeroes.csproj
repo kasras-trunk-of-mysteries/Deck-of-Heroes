@@ -7,7 +7,7 @@
 		<UseWindowsForms>true</UseWindowsForms>
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
-		<Version>0.1.0</Version>
+		<Version>1.0.0</Version>
 		<Product>Deck of Heroes</Product>
 		<AssemblyTitle>Deck of Heroes</AssemblyTitle>
 		<Company></Company>
@@ -22,6 +22,8 @@
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<Ui>$(MSBuildProjectDirectory)\..\dist\ui</Ui>
 		<UiZip>$(MSBuildProjectDirectory)\obj\ui.zip</UiZip>
+		<Rules>$(MSBuildProjectDirectory)\..\dist\rules</Rules>
+		<RulesZip>$(MSBuildProjectDirectory)\obj\rules.zip</RulesZip>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -31,13 +33,16 @@
 		<Reference Include="System.Web.Extensions" />
 	</ItemGroup>
 
-	<!-- One file to hand over: the interface, the browser component and its loaders all travel inside the exe. -->
+	<!-- One file to hand over: the interface, the rules data, the browser component and its loaders all travel inside the exe. -->
 	<Target Name="PackEverything" BeforeTargets="AssignTargetPaths">
 		<Error Condition="!Exists('$(Ui)\index.html')" Text="Build the interface first: npm run build" />
+		<Error Condition="!Exists('$(Rules)\class\index.json')" Text="Lay out the rules data first: npm run build" />
 		<MakeDir Directories="$(MSBuildProjectDirectory)\obj" />
 		<ZipDirectory SourceDirectory="$(Ui)" DestinationFile="$(UiZip)" Overwrite="true" />
+		<ZipDirectory SourceDirectory="$(Rules)" DestinationFile="$(RulesZip)" Overwrite="true" />
 		<ItemGroup>
 			<EmbeddedResource Include="$(UiZip)" LogicalName="ui.zip" />
+			<EmbeddedResource Include="$(RulesZip)" LogicalName="rules.zip" />
 			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.Core.dll" LogicalName="Microsoft.Web.WebView2.Core.dll" />
 			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.WinForms.dll" LogicalName="Microsoft.Web.WebView2.WinForms.dll" />
 			<EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="loader.x64" />

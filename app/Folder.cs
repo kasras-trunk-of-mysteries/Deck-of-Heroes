@@ -22,7 +22,6 @@ static class Folder {
 
 	/// <summary>"Deck of Heroes Data", beside the exe unless that is impossible.</summary>
 	public static string Data { get; private set; } = Path.Combine(Here, $"{Program.Name} Data");
-	public static string Rules => Path.Combine(Data, "rules");
 	public static string Heroes => Path.Combine(Data, "characters");
 
 	/// <summary>Returns why nothing can be written, or null when all is well.</summary>
@@ -42,13 +41,11 @@ static class Folder {
 
 	static string? Try (string dir) {
 		try {
-			Directory.CreateDirectory(Path.Combine(dir, "rules"));
-			Directory.CreateDirectory(Path.Combine(dir, "characters"));
-			foreach (var sub in new[] {"rules", "characters"}) {
-				var probe = Path.Combine(dir, sub, $".{Guid.NewGuid():n}");
-				File.WriteAllText(probe, "");
-				File.Delete(probe);
-			}
+			var heroes = Path.Combine(dir, "characters");
+			Directory.CreateDirectory(heroes);
+			var probe = Path.Combine(heroes, $".{Guid.NewGuid():n}");
+			File.WriteAllText(probe, "");
+			File.Delete(probe);
 			return null;
 		} catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { return e.Message; }
 	}

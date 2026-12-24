@@ -77,6 +77,12 @@ export const SUBCLASSES: Rule[] = [
 	sub("ranger|phb", "gloom stalker|xge", 3, "dread ambusher", ["You can give yourself a bonus to your initiative rolls equal to your Wisdom modifier."], {gain: (b, o) => b.onFinish(() => b.initiative.push({...b.modPart("wis"), src: o.src}))}),
 	sub("rogue|phb", "scout|xge", 13, "ambush master", ["You have advantage on initiative rolls."], {gain: (b, o) => b.note("initiative", "Advantage", o.src)}),
 	sub("paladin|xphb", "glory|xphb", 7, "aura of alacrity", ["Your Speed increases by 10 feet."], {gain: (b, o) => b.moreSpeed(10, o.src)}),
+	sub("sorcerer|phb", "lunar|dsotdq", 1, "lunar embodiment", ["While in the chosen phase, you can cast one 1st-level spell of the associated phase in the Lunar Spells table once without expending a spell slot."], {
+		uses: (b, o) => (level(b, o) < 6 ? [{name: "Moon phase spell without a slot", max: num(1, "Uses", o.src), back: LONG}] : []),
+	}),
+	sub("sorcerer|phb", "lunar|dsotdq", 6, "waxing and waning", ["You can now cast one 1st-level spell from each lunar phase of the Lunar Spells table once without expending a spell slot, provided your current phase is the same as the lunar phase spell."], {
+		uses: () => [], finish: (b, o) => { for (const s of ["shield|phb", "ray of sickness|phb", "color spray|phb"]) b.freeCast(s, num(1, "Uses", o.src), LONG); },
+	}),
 	sub("sorcerer|phb", "lunar|dsotdq", 14, "lunar empowerment", ["You have advantage on Dexterity (Stealth) checks.", "You have resistance to necrotic and radiant damage."], {
 		gain: (b, o) => { b.note("skill:stealth", "Advantage in the New Moon phase", o.src); for (const t of ["Necrotic", "Radiant"]) b.addResist(t, o.src, "in the Crescent Moon phase"); },
 	}),

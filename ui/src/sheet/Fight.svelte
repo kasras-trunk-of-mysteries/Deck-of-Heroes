@@ -31,7 +31,7 @@
 	{#each s.senses as v}<span>{v.name} <Tap num={v.num} title={v.name} /> feet.</span>{/each}
 	{#if s.resist.length}<span>Resistance to {s.resist.map(r => `${r.type}${r.when ? ` ${r.when}` : ""}`).join(", ")}.</span>{/if}
 	{#each [["immune", "Immune to"], ["condition", "Can't be affected by"], ["vulnerable", "Vulnerable to"]] as const as [k, words]}{@const l = s.defenses.filter(d => d.kind === k)}{#if l.length}<span>{words} {l.map(d => `${d.type}${d.when ? ` ${d.when}` : ""}`).join(", ")}.</span>{/if}{/each}
-	{#each s.classNumbers.filter(c => !s.resources.some(r => r.name === c.label)) as c}<span>{c.label} {c.value}.</span>{/each}
+	{#each s.classNumbers.filter(c => !s.resources.some(r => r.name === c.label || `${r.name}s` === c.label)) as c}<span>{c.label} {c.value}.</span>{/each}
 </p>
 <table>
 	<thead><tr><th>Attack</th><th class="n">To hit</th><th>Damage</th></tr></thead>

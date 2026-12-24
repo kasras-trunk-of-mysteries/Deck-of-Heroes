@@ -5,7 +5,6 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -14,7 +13,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace DeckOfHeroes;
 
-/// <summary>The window. It shows the interface from inside the exe and does what a page can't: files, folders and the download.</summary>
+/// <summary>The window. It shows the interface and the rules from inside the exe and does what a page can't: files and folders.</summary>
 sealed class Table : Form {
 	// ".example" can never be a real site, so nothing here ever leaves the computer
 	const string Home = "https://deck.example/";
@@ -24,8 +23,9 @@ sealed class Table : Form {
 	readonly Dictionary<string, byte[]> pages = new(StringComparer.OrdinalIgnoreCase);
 	readonly JavaScriptSerializer json = new() {MaxJsonLength = int.MaxValue};
 	readonly HeroStore heroes = new();
-	readonly CancellationTokenSource closing = new();
-	bool installing, settled;
+	/// <summary>The rules data. It stays packed, and each file is read when the page asks for it.</summary>
+	readonly ZipArchive rules = new(Program.Resource("rules.zip")!, ZipArchiveMode.Read);
+	bool settled;
 
 	public Table () {
 		Text = Program.Name;
@@ -67,7 +67,7 @@ sealed class Table : Form {
 	}
 
 	async void Depart (object? sender, FormClosingEventArgs e) {
-		if (settled || view.CoreWebView2 == null) { Remember(); closing.Cancel(); return; }
+		if (settled || view.CoreWebView2 == null) { Remember(); return; }
 		// Let the page hand over its last change first
 		e.Cancel = true;
 		settled = true;
@@ -119,29 +119,22 @@ sealed class Table : Form {
 		core.NewWindowRequested += (_, e) => e.Handled = true;
 		core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
 		core.ProcessFailed += (_, e) => { Program.Log($"browser: {e.ProcessFailedKind}"); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
-		core.WebMessageReceived += async (_, e) => { if (e.Source.StartsWith(Home, StringComparison.Ordinal)) await Answer(e.WebMessageAsJson); };
+		core.WebMessageReceived += (_, e) => { if (e.Source.StartsWith(Home, StringComparison.Ordinal)) Answer(e.WebMessageAsJson); };
 		core.Navigate(Home);
 	}
 
-	/// <summary>A file of the downloaded rules, read fresh from the data folder. Only files inside that folder are ever handed out.</summary>
-	static byte[]? Rule (string name) {
-		if (!name.StartsWith("rules/", StringComparison.Ordinal)) return null;
-		try {
-			var root = Path.GetFullPath(Installer.Data) + Path.DirectorySeparatorChar;
-			var file = Path.GetFullPath(Path.Combine(root, name.Substring("rules/".Length)));
-			return file.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(file) ? File.ReadAllBytes(file) : null;
-		} catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { Program.Log($"{name}: {e.Message}"); return null; }
+	byte[]? Rule (string name) => name.StartsWith("rules/", StringComparison.Ordinal) && rules.GetEntry(name.Substring("rules/".Length)) is {} e ? Unpack(e) : null;
+
+	static byte[] Unpack (ZipArchiveEntry e) {
+		using var from = e.Open();
+		using var to = new MemoryStream((int)e.Length);
+		from.CopyTo(to);
+		return to.ToArray();
 	}
 
 	void ReadPages () {
 		using var zip = new ZipArchive(Program.Resource("ui.zip")!, ZipArchiveMode.Read);
-		foreach (var e in zip.Entries) {
-			if (e.Name == "") continue;
-			using var from = e.Open();
-			using var to = new MemoryStream();
-			from.CopyTo(to);
-			pages[e.FullName.Replace('\\', '/')] = to.ToArray();
-		}
+		foreach (var e in zip.Entries) if (e.Name != "") pages[e.FullName.Replace('\\', '/')] = Unpack(e);
 	}
 
 	/// <summary>The one native file the browser component needs. It has to lie on disk, so it goes to the cache.</summary>
@@ -164,7 +157,7 @@ sealed class Table : Form {
 
 	// ---------------------------------------------------------------- what the page asks for
 
-	async Task Answer (string message) {
+	void Answer (string message) {
 		var m = json.Deserialize<Dictionary<string, object?>>(message);
 		string Arg (string k) => m.TryGetValue(k, out var v) ? v as string ?? "" : "";
 		object? value = null;
@@ -172,7 +165,6 @@ sealed class Table : Form {
 		try {
 			switch (Arg("op")) {
 				case "start": value = Start(); break;
-				case "install": await Install(); break;
 				case "chooseFolder": value = ChooseFolder(); break;
 				case "list": value = heroes.List(); break;
 				case "save": heroes.Save(Arg("hero"), Arg("name"), Arg("json")); break;
@@ -192,24 +184,13 @@ sealed class Table : Form {
 
 	object Start () {
 		var why = Folder.Open();
-		var ready = why == null && Installer.Ready;
 		object? settings = null;
 		try { settings = json.DeserializeObject(File.ReadAllText(SettingsFile)); } catch (Exception e) when (e is IOException or ArgumentException) { /* nothing saved yet */ }
-		return new {rules = Home + "rules/", state = why != null ? "blocked" : ready ? "ready" : "missing", folder = why != null ? Folder.Here : Folder.Data, reason = why, settings};
-	}
-
-	async Task Install () {
-		if (installing) return;
-		installing = true;
-		try {
-			await Installer.Run((phase, done, total) => {
-				if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => Send(new {@event = "progress", phase, done, total})));
-			}, closing.Token);
-		} finally { installing = false; }
+		return new {rules = Home + "rules/", state = why != null ? "blocked" : "ready", folder = why != null ? Folder.Here : Folder.Data, reason = why, settings};
 	}
 
 	object ChooseFolder () {
-		using var ask = new FolderBrowserDialog {Description = "Where should the rulebooks and your heroes be kept?", SelectedPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)};
+		using var ask = new FolderBrowserDialog {Description = "Where should your heroes be kept?", SelectedPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)};
 		if (ask.ShowDialog(this) == DialogResult.OK && Folder.Choose(ask.SelectedPath) is {} why) MessageBox.Show(this, $"That folder can't be written to either.\n\n{why}", Program.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
 		return Start();
 	}

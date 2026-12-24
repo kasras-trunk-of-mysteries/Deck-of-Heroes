@@ -4,16 +4,22 @@ import {ABILITY_NAME, cap, printed, type Ability} from "../../../engine/index.ts
 import {subclassFeatureUid} from "../../../engine/loader/load.ts";
 import {firstLine} from "../lib/rich.ts";
 import artList from "../../../art/art.json";
+import familyList from "../../../art/family.json";
 
 export interface DeckItem { id: string; title: string; line?: string; facts?: string[]; art?: string; blocked?: string; star?: string; kind?: Kind; uid?: string; /** Named when it isn't the edition's own Player's Handbook. */ book?: string; /** Words the search also looks at. */ also?: string }
 
 const PICTURES = new Set(Object.keys(artList));
 export const pictures = [...PICTURES];
-export const artOf = (key: string): string | undefined => (PICTURES.has(key) ? `/art/${key.replace("/", "-").replaceAll(" ", "-")}.webp` : undefined);
+export const artOf = (key?: string): string | undefined => (key && PICTURES.has(key) ? `/art/${key.replace("/", "-").replaceAll(" ", "-")}.webp` : undefined);
 const FOCUS = new Map(Object.entries(artList as Record<string, {focus?: number}>).map(([k, a]) => [artOf(k), a.focus ?? 22]));
 /** Which part of a picture stays in view when a card shows only a strip of it. */
 export const focus = (url?: string): string => `50% ${FOCUS.get(url) ?? 22}%`;
-export const artFor = (kind: string, name: string): string | undefined => artOf(`${kind}/${name.toLowerCase()}`);
+const FAMILY = familyList as Record<string, string>;
+/** The card's own picture, or the one it shares with its kin: a lineage in brackets with its species, a subclass with others of the same spirit. */
+export const artFor = (kind: string, name: string): string | undefined => {
+	const full = `${kind}/${name.toLowerCase()}`, short = full.replace(/ \(.*/, "");
+	return artOf(full) ?? artOf(FAMILY[full]) ?? artOf(short) ?? artOf(FAMILY[short]);
+};
 
 const or = (x: string[]) => (x.length < 3 ? x.join(" or ") : `${x.slice(0, -1).join(", ")} or ${x.at(-1)}`);
 /** The Player's Handbook first, then the other books, each in order of name. */
@@ -37,7 +43,7 @@ export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: str
 
 export function speciesDeck (db: Db, c: Character): DeckItem[] {
 	return edition(db, c, "species").filter(e => !e._versionBase).map(e => ({
-		id: e._uid, title: e.name, kind: "species" as Kind, uid: e._uid, art: artFor("species", e.name.replace(/ \(.*/, "")), book: book(db, c, e),
+		id: e._uid, title: e.name, kind: "species" as Kind, uid: e._uid, art: artFor("species", e.name), book: book(db, c, e),
 		line: firstLine(db.fluff.get(`species:${e._uid}`)),
 		facts: [`${or(e.size.map((s: string) => SIZE[s] ?? "Small, later Medium"))}, speed ${typeof e.speed === "number" ? e.speed : e.speed.walk}`],
 	})).sort(openFirst);
