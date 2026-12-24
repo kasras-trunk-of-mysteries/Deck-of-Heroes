@@ -8,5 +8,5 @@ const workers = Math.max(1, Math.min(6, Math.floor((os.freemem() - 2e9) / 4e8)))
 export default defineConfig({
 	plugins: [svelte({configFile: false})],
 	// Sweeps build thousands of heroes, so one test may take longer than the usual five seconds
-	test: {maxWorkers: workers, include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"], testTimeout: 60000, hookTimeout: 60000},
+	test: {pool: "threads", maxWorkers: workers, include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"], testTimeout: 60000, hookTimeout: 60000},
 });

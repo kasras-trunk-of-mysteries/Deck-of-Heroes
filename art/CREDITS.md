@@ -1,6 +1,6 @@
 # Pictures
 
-Every picture is in the public domain. They were cropped to card shape and toned to match.
+The pictures are in the public domain, or free to use under the licence named beside them. They were cropped to card shape and toned to match.
 
 | Card | Picture | Artist | Year | Licence | Source |
 |---|---|---|---|---|---|
@@ -67,7 +67,7 @@ Every picture is in the public domain. They were cropped to card shape and toned
 | species/goblin | Goblin illustration from 19th century | John Dickson Batten (Life time: 8 October 1860 – 5 August 1932) | 1890 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Goblin_illustration_from_19th_century.png) |
 | species/bugbear | Stories of beowulf grendel | Joseph Ratcliffe Skelton | 1908 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Stories_of_beowulf_grendel.jpg) |
 | species/bullywug | Vodyanoy | Ivan Bilibin | 1934 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vodyanoy.jpg) |
-| species/centaur | Pallade col Centauro, Sandro Botticelli (1482) | Gennadii Saus i Segura | 2021 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pallade_col_Centauro%2C_Sandro_Botticelli_(1482).jpg) |
+| species/centaur | Pallade col Centauro, Sandro Botticelli (1482) | Gennadii Saus i Segura | 1482 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pallade_col_Centauro%2C_Sandro_Botticelli_(1482).jpg) |
 | species/changeling | Füssli - Der Wechselbalg - 1780 | Henry Fuseli | 1780 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:F%C3%BCssli_-_Der_Wechselbalg_-_1780.jpeg) |
 | species/dhampir | Carmilla | David Henry Friston | 1872 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Carmilla.jpg) |
 | species/eladrin | Johann Heinrich Füssli 058 | Henry Fuseli | 1788 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Johann_Heinrich_F%C3%BCssli_058.jpg) |
@@ -86,7 +86,7 @@ Every picture is in the public domain. They were cropped to card shape and toned
 | species/lupin | WeirdTalesv36n2pg038 The Werewolf Howls | Mont Sudbury | 1941 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:WeirdTalesv36n2pg038_The_Werewolf_Howls.png) |
 | species/merfolk | Edmund Dulac - The Mermaid - The Prince | Edmund Dulac | 1911 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Edmund_Dulac_-_The_Mermaid_-_The_Prince.jpg) |
 | species/minotaur | George Frederic Watts - The Minotaur - Google Art Project | George Frederic Watts | 1885 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:George_Frederic_Watts_-_The_Minotaur_-_Google_Art_Project.jpg) |
-| species/plasmoid | Portuguese Man-O-War (Physalia physalis) | Image courtesy of Islands in the Sea 2002, NOAA/OER. |  | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Portuguese_Man-O-War_(Physalia_physalis).jpg) |
+| species/plasmoid | Haeckel Peromedusae | Ernst Haeckel | 1904 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Haeckel_Peromedusae.jpg) |
 | species/reborn | Frankenstein, or the Modern Prometheus (Revised Edition, 1831) Creature | w:Theodor von Holst | 1831 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Frankenstein%2C_or_the_Modern_Prometheus_(Revised_Edition%2C_1831)_Creature.jpg) |
 | species/satyr | Faun merse | Pál Szinyei Merse | 1867 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Faun_merse.jpg) |
 | species/shadar-kai | Peter Nicolai Arbo - Natten - Nasjonalmuseet - NG.M.03666 | Peter Nicolai Arbo | 1887 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_Natten_-_Nasjonalmuseet_-_NG.M.03666.jpg) |
@@ -109,7 +109,7 @@ Every picture is in the public domain. They were cropped to card shape and toned
 | species/giff | Ill dict infernal p0100-86 behemoth | Louis Le Breton | 1863 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ill_dict_infernal_p0100-86_behemoth.jpg) |
 | species/pandaren | The Three Bears - Project Gutenberg eText 17034 | Arthur Rackham | 1918 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Three_Bears_-_Project_Gutenberg_eText_17034.jpg) |
 | species/vampire | Edvard Munch - Vampire (1895) - Google Art Project | Edvard Munch | 1895 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_Vampire_(1895)_-_Google_Art_Project.jpg) |
-| species/khenra | BD Weighing of the Heart | Photographed by the British Museum; original artist unknown | 2001 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BD_Weighing_of_the_Heart.jpg) |
+| species/khenra | BD Weighing of the Heart | Photographed by the British Museum; original artist unknown |  | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BD_Weighing_of_the_Heart.jpg) |
 | species/simic hybrid | 20000 squid holding sailor | Alphonse de Neuville / Édouard Riou |  | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:20000_squid_holding_sailor.jpg) |
 | species/thri-kreen | Beelzebub | Louis Le Breton | 1863 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Beelzebub.png) |
 | theme/storm | A painting by Max Friedrich Koch - Donar-Thor | Max Koch | 1905 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:A_painting_by_Max_Friedrich_Koch_-_Donar-Thor.jpg) |
@@ -117,7 +117,7 @@ Every picture is in the public domain. They were cropped to card shape and toned
 | theme/stars | Johannes Vermeer - The Astronomer - 1668 | Johannes Vermeer | 1668 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_The_Astronomer_-_1668.jpg) |
 | theme/forest | Utro v sosnovom lesu | Ivan Shishkin / Konstantin Savitsky | 1886 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Utro_v_sosnovom_lesu.jpg) |
 | theme/wolf | Little Red Riding Hood - J. W. Smith | Jessie Willcox Smith (1863 – 1935) | 1911 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Little_Red_Riding_Hood_-_J._W._Smith.jpg) |
-| theme/fey | Sir Joseph Noel Paton - The Quarrel of Oberon and Titania - Google Art Project 2 | Joseph Noel Paton | 1849 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sir_Joseph_Noel_Paton_-_The_Quarrel_of_Oberon_and_Titania_-_Google_Art_Project_2.jpg) |
+| theme/fey | Take the Fair Face of Woman, and Gently Suspending, With Butterflies, Flowers, and Jewels Attending, Thus Your Fairy is Made of Most Beautiful Things | Sophie Gengembre Anderson |  | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:SophieAndersonTakethefairfaceofWoman.jpg) |
 | theme/devil | Asmodeus | Louis Le Breton | 1863 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Asmodeus.jpg) |
 | theme/genie | Vasnetsov samolet | Viktor Vasnetsov | 1880 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vasnetsov_samolet.jpg) |
 | theme/old one | Le Poulpe Colossal | Pierre Denys de Montfort (1766–1820) / Étienne Claude Voysard (1746–1812.) | 1801 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Le_Poulpe_Colossal.jpg) |
@@ -155,7 +155,7 @@ Every picture is in the public domain. They were cropped to card shape and toned
 | theme/hollow | John Quidor - The Headless Horseman Pursuing Ichabod Crane - Google Art Project | John Quidor | 1858 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Quidor_-_The_Headless_Horseman_Pursuing_Ichabod_Crane_-_Google_Art_Project.jpg) |
 | theme/chinese dragon | Kuniyoshi Utagawa, Dragon 2 | Utagawa Kuniyoshi | 1831 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kuniyoshi_Utagawa%2C_Dragon_2.jpg) |
 | theme/drunk | Iwaya(1927)-p000-frontispiece-oeyama | Creator:Settai Komura | 1927 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Iwaya(1927)-p000-frontispiece-oeyama.jpg) |
-| theme/ninja | Hokusai-sketches---hokusai-manga-vol6-crop | Katsushika Hokusai derivative work: AMorozov | 2009 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hokusai-sketches---hokusai-manga-vol6-crop.jpg) |
+| theme/ninja | Hokusai-sketches---hokusai-manga-vol6-crop | Katsushika Hokusai derivative work: AMorozov | 1817 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hokusai-sketches---hokusai-manga-vol6-crop.jpg) |
 | theme/abjuration | John Dee Ashmolean | Unidentified painter | 1594 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Dee_Ashmolean.jpg) |
 | theme/divination | John William Waterhouse - The Crystal Ball | John William Waterhouse | 1902 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_The_Crystal_Ball.JPG) |
 | theme/alchemy | E-codices zbz-Ms-Rh-0172 044 max copy | Unknown author | 1420 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:E-codices_zbz-Ms-Rh-0172_044_max_copy.jpg) |
@@ -192,7 +192,7 @@ Every picture is in the public domain. They were cropped to card shape and toned
 | theme/mirror | John William Waterhouse (1849-1917) - Destiny - BURGM-paoil17 - Towneley Hall Art Gallery And Museum | John William Waterhouse | 1900 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_(1849-1917)_-_Destiny_-_BURGM-paoil17_-_Towneley_Hall_Art_Gallery_And_Museum.jpg) |
 | theme/voyage | Edmund Blair Leighton - Return of the Viking raiding party (study) | Edmund Blair Leighton |  | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Edmund_Blair_Leighton_-_Return_of_the_Viking_raiding_party_(study).jpg) |
 | theme/spider | Arthur Rackham Little Miss Muffet | Arthur Rackham | 1913 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Arthur_Rackham_Little_Miss_Muffet.jpg) |
-| theme/skull rider | Билибин img606 | Ivan Bilibin | 2008 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg) |
+| theme/skull rider | Билибин img606 | Ivan Bilibin | 1899 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg) |
 | theme/moon | Caspar David Friedrich - Two Men Contemplating the Moon - Google Art Project | Caspar David Friedrich | 1819 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Two_Men_Contemplating_the_Moon_-_Google_Art_Project.jpg) |
 | theme/comet | William Turner of Oxford 1859 Donati's Comet | William Turner | 1858 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:William_Turner_of_Oxford_1859_Donati's_Comet.jpg) |
 | theme/caterpillar | Alice 05a-1116x1492 | Sir John Tenniel | 1865 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Alice_05a-1116x1492.jpg) |

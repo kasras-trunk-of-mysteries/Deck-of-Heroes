@@ -944,7 +944,7 @@
 	"species/centaur": {
 		"title": "Pallade col Centauro, Sandro Botticelli (1482)",
 		"artist": "Gennadii Saus i Segura",
-		"year": "2021",
+		"year": "1482",
 		"licence": "Public domain",
 		"page": "https://commons.wikimedia.org/wiki/File:Pallade_col_Centauro%2C_Sandro_Botticelli_(1482).jpg",
 		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Pallade_col_Centauro%2C_Sandro_Botticelli_%281482%29.jpg/1280px-Pallade_col_Centauro%2C_Sandro_Botticelli_%281482%29.jpg",
@@ -1534,7 +1534,7 @@
 	"species/khenra": {
 		"title": "BD Weighing of the Heart",
 		"artist": "Photographed by the British Museum; original artist unknown",
-		"year": "2001",
+		"year": "",
 		"licence": "Public domain",
 		"page": "https://commons.wikimedia.org/wiki/File:BD_Weighing_of_the_Heart.jpg",
 		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/BD_Weighing_of_the_Heart.jpg/1280px-BD_Weighing_of_the_Heart.jpg",
@@ -1987,7 +1987,11 @@
 			1000,
 			1486
 		],
-		"crop": null
+		"crop": [
+			0.5,
+			0.04,
+			0.49
+		]
 	},
 	"theme/dance": {
 		"title": "EL JALEO-SINGER",
@@ -2026,7 +2030,11 @@
 			700,
 			981
 		],
-		"crop": null
+		"crop": [
+			0.08,
+			0.05,
+			0.79
+		]
 	},
 	"theme/clockwork": {
 		"title": "Armillary sphere with astronomical clock",
@@ -2078,7 +2086,11 @@
 			819,
 			1172
 		],
-		"crop": null
+		"crop": [
+			0.12,
+			0.115,
+			0.76
+		]
 	},
 	"theme/dreams": {
 		"title": "Flaming June, by Frederic Lord Leighton (1830-1896)",
@@ -2143,12 +2155,16 @@
 			1465,
 			2275
 		],
-		"crop": null
+		"crop": [
+			0,
+			0.02,
+			0.95
+		]
 	},
 	"theme/ninja": {
 		"title": "Hokusai-sketches---hokusai-manga-vol6-crop",
 		"artist": "Katsushika Hokusai derivative work: AMorozov",
-		"year": "2009",
+		"year": "1817",
 		"licence": "Public domain",
 		"page": "https://commons.wikimedia.org/wiki/File:Hokusai-sketches---hokusai-manga-vol6-crop.jpg",
 		"url": "https://upload.wikimedia.org/wikipedia/commons/7/72/Hokusai-sketches---hokusai-manga-vol6-crop.jpg",
@@ -2429,7 +2445,11 @@
 			1474,
 			2064
 		],
-		"crop": null
+		"crop": [
+			0.32,
+			0,
+			0.64
+		]
 	},
 	"theme/queen": {
 		"title": "Arthur-Pyle Queen Morgana loses Excalibur His Sheath",
@@ -2442,7 +2462,11 @@
 			1271,
 			1500
 		],
-		"crop": null
+		"crop": [
+			0.55,
+			0.01,
+			0.44
+		]
 	},
 	"theme/enchantress": {
 		"title": "Arthur-Pyle The Enchantress Vivien",
@@ -2455,7 +2479,11 @@
 			1344,
 			1500
 		],
-		"crop": null
+		"crop": [
+			0.03,
+			0.02,
+			0.85
+		]
 	},
 	"theme/mounted": {
 		"title": "Arthur-Pyle Mounted Knight",
@@ -2468,7 +2496,11 @@
 			1500,
 			1256
 		],
-		"crop": null
+		"crop": [
+			0.16,
+			0.02,
+			0.64
+		]
 	},
 	"theme/night boat": {
 		"title": "Pg 092 - Burning the Ship",
@@ -2520,7 +2552,11 @@
 			1280,
 			1566
 		],
-		"crop": null
+		"crop": [
+			0.09,
+			0.06,
+			0.82
+		]
 	},
 	"theme/spirits": {
 		"title": "Houghton Lowell 4230.53 Circle of mist",
@@ -2533,7 +2569,11 @@
 			1280,
 			1552
 		],
-		"crop": null
+		"crop": [
+			0.1,
+			0.07,
+			0.83
+		]
 	},
 	"theme/swarm": {
 		"title": "Edmund-dulac-the-entomologists-dream-1909",
@@ -2559,7 +2599,11 @@
 			1280,
 			1654
 		],
-		"crop": null
+		"crop": [
+			0.15,
+			0.11,
+			0.71
+		]
 	},
 	"theme/unicorn": {
 		"title": "Edmund dulac the maid and the unicorn2024 CKS 22681 0010 000(120329)",
@@ -2585,7 +2629,11 @@
 			1280,
 			1654
 		],
-		"crop": null
+		"crop": [
+			0.14,
+			0.17,
+			0.72
+		]
 	},
 	"theme/mirror": {
 		"title": "John William Waterhouse (1849-1917) - Destiny - BURGM-paoil17 - Towneley Hall Art Gallery And Museum",
@@ -2611,7 +2659,11 @@
 			1280,
 			1615
 		],
-		"crop": null
+		"crop": [
+			0.07,
+			0.06,
+			0.87
+		]
 	},
 	"theme/spider": {
 		"title": "Arthur Rackham Little Miss Muffet",
@@ -2624,12 +2676,16 @@
 			1200,
 			1640
 		],
-		"crop": null
+		"crop": [
+			0.03,
+			0.1,
+			0.9
+		]
 	},
 	"theme/skull rider": {
 		"title": "Билибин img606",
 		"artist": "Ivan Bilibin",
-		"year": "2008",
+		"year": "1899",
 		"licence": "Public domain",
 		"page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg",
 		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg/1280px-%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg",
@@ -2637,7 +2693,11 @@
 			1280,
 			1653
 		],
-		"crop": null
+		"crop": [
+			0.33,
+			0.14,
+			0.5
+		]
 	},
 	"theme/moon": {
 		"title": "Caspar David Friedrich - Two Men Contemplating the Moon - Google Art Project",

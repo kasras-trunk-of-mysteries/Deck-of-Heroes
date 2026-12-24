@@ -74,7 +74,7 @@ for (const [k, a] of got) {
 await browser.close();
 
 const keys = Object.keys(list);
-fs.writeFileSync(path.join(root, "art/CREDITS.md"), `# Pictures\n\nEvery picture is in the public domain. They were cropped to card shape and toned to match.\n\n| Card | Picture | Artist | Year | Licence | Source |\n|---|---|---|---|---|---|\n${keys.map(k => { const a = list[k]; return `| ${k} | ${a.title.replaceAll("|", " ")} | ${a.artist} | ${a.year} | ${a.licence} | [Wikimedia Commons](${a.page}) |`; }).join("\n")}
+fs.writeFileSync(path.join(root, "art/CREDITS.md"), `# Pictures\n\nThe pictures are in the public domain, or free to use under the licence named beside them. They were cropped to card shape and toned to match.\n\n| Card | Picture | Artist | Year | Licence | Source |\n|---|---|---|---|---|---|\n${keys.map(k => { const a = list[k]; return `| ${k} | ${a.title.replaceAll("|", " ")} | ${a.artist} | ${a.year} | ${a.licence} | [Wikimedia Commons](${a.page}) |`; }).join("\n")}
 
 # Textures
 

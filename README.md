@@ -38,4 +38,4 @@ The result is `dist\Deck of Heroes.exe`. Development, tests and how the code is 
 
 ## Private use
 
-The exe carries the full rules text, which belongs to Wizards of the Coast. Keep it within your own table and don't publish it. Pictures are in the public domain, listed in [art/CREDITS.md](art/CREDITS.md).
+The exe carries the full rules text, which belongs to Wizards of the Coast. Keep it within your own table and don't publish it. Pictures are in the public domain or free to use, listed in [art/CREDITS.md](art/CREDITS.md).

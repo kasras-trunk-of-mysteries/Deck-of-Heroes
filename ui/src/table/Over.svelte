@@ -43,8 +43,8 @@
 			<label class="tick"><input type="checkbox" checked={!game.still} onchange={e => { game.still = !e.currentTarget.checked; game.settle(); }}> Cards slide, dice tumble, candles flicker</label>
 			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}
 			<h3>Pictures</h3>
-			<p>All paintings are more than ninety years old and in the public domain. <button class="link" onclick={() => (credits = !credits)}>{credits ? "Hide the list" : "Show the list"}</button></p>
-			{#if credits}<ul>{#each list as a}<li>{a.title}{a.artist ? `, ${a.artist}` : ""}{a.year ? `, ${a.year}` : ""}</li>{/each}</ul>{/if}
+			<p>Paintings and drawings from old books and museums, free for everyone to use. <button class="link" onclick={() => (credits = !credits)}>{credits ? "Hide the list" : "Show the list"}</button></p>
+			{#if credits}<ul>{#each list as a}<li>{a.title}{a.artist ? `, ${a.artist}` : ""}{a.year ? `, ${a.year}` : ""}{/^CC BY/.test(a.licence) ? ` (Wellcome Collection, ${a.licence})` : ""}</li>{/each}</ul>{/if}
 			<button class="words shut" onclick={() => (game.drawer = false)}>Close</button>
 		</div>
 	</div>
