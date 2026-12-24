@@ -5,6 +5,7 @@
 	import {spellLine} from "../lib/facts.ts";
 	import {countNum} from "../lib/dm.ts";
 	import {about} from "../lib/look.ts";
+	import {choiceDone, mostOf} from "../lib/path.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Entries from "../text/Entries.svelte";
@@ -21,7 +22,9 @@
 	const lim = $derived(game.limits(choice));
 	const left = $derived(choice.count - choice.picked.length);
 	const see = $derived(choice.options.find(o => o.id === shown) ?? choice.options.find(o => o.id === choice.picked.at(-1)));
-	const enough = $derived(choice.optional || choice.picked.length >= Math.min(choice.count, choice.options.length));
+	const enough = $derived(choiceDone(choice));
+	/** Fewer are free than the rules give. */
+	const short = $derived(!choice.optional && mostOf(choice) < choice.count);
 
 	function group (o: Option): string {
 		if (o.group) return o.group;
@@ -72,7 +75,8 @@
 						<span class="note">{note(o)}</span>
 					</button>
 				{/each}
-			{:else}<p class="none">Nothing here by that name.</p>{/each}
+			{:else}<p class="none">{find ? "Nothing here by that name." : "Nothing on this list is open to your hero right now."}</p>{/each}
+			{#if short && !find && free.length}<p class="none">There are only {mostOf(choice)} left to take here, because your hero already has the rest.</p>{/if}
 			{#if shut.length}
 				<button class="words shut" onclick={() => (closedOpen = !closedOpen)}>{closedOpen ? "Hide" : "Show"} {shut.length} you can't take</button>
 				{#if closedOpen}{#each shut as o (o.id)}

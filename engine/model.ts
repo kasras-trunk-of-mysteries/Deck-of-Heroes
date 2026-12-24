@@ -33,7 +33,8 @@ export interface Character {
 	worn?: {armor?: string; shield?: boolean};
 	/** Magic items the hero is attuned to. */
 	attuned?: string[];
-	details: {alignment?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
+	/** "faith" is the uid of a deity. */
+	details: {alignment?: string; faith?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
 	/** Choices put off for later, by the id of their screen. */
 	later?: string[];
 	/** What the Dungeon Master changed: numbers by id (what is added to the rules' own), and options allowed although the rules forbid them ("choice>option"). */

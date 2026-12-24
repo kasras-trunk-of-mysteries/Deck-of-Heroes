@@ -1,29 +1,33 @@
 # Deck of Heroes
 
-A D&D 5e character builder for Windows. One file to double-click, no installation. You build a hero by choosing cards at a candle-lit table.
+A D&D 5e character builder for Windows. One file to double-click: no installation, no download, no internet. You build a hero by choosing cards at a candle-lit table.
 
 ## Using it
 
-1. Put `Deck of Heroes.exe` in a folder of its own and double-click it.
-2. The first start downloads the rulebooks (48 MB), once. Afterwards it works without the internet.
-3. Choose "New hero".
+1. Put `Deck of Heroes.exe` in a folder of its own and double-click it. It needs Windows 11 and nothing else.
+2. Choose "New hero", then the 2014 or the 2024 rules.
 
-Beside the exe a folder called `Deck of Heroes Data` appears:
-
-- `characters` holds one file per hero, saved after every change. Copy these files to back up or share heroes. Heroes you remove are moved to `characters\removed`.
-- `rules` holds the downloaded rulebooks. If you delete it, it is fetched again.
+Beside the exe a folder called `Deck of Heroes Data` appears. Its `characters` folder holds one file per hero, saved after every change. Copy these files to back up or share heroes. Heroes you remove are moved to `characters\removed`.
 
 If Windows shows "Windows protected your PC", click *More info*, then *Run anyway*. That appears because the program isn't signed with a paid certificate.
 
-No internet on the PC? Put `5etools-v2.42.0.zip` from the [5etools release page](https://github.com/5etools-mirror-3/5etools-src/releases/tag/v2.42.0) beside the exe before the first start.
+Good to know:
 
-## What it can build so far
+- **Decide later** is on every screen. What is still open is listed on the sheet and under "Name".
+- **Search** is on every long list and forgives spelling: "firbal" finds Fireball.
+- **DM override**: tap any number on the sheet to see how it adds up, and to change it if your Dungeon Master says so. Choices the rules forbid can be allowed the same way.
+- **Add something your DM gave you** (sheet, Features) gives feats, blessings, spells, skills and more outside the rules of your class.
+- **Table rules** has the switch that mixes both editions.
 
-2024 Player's Handbook: the Fighter from level 1 to 20 with all four subclasses, every species, background and feat, and the book's spells and equipment. All other classes and the 2014 rules are in the download, but lie face down until each of their rules has been read and tested. See [TODO.md](TODO.md).
+## What it can build
+
+Everything a player can choose in the books by Wizards of the Coast that 5etools 2.42.0 contains, in both editions: 43 classes counting each edition and setting (25 by name), 367 subclasses, 372 species and lineages, 175 backgrounds, 326 feats, 1038 spells, every item, multiclassing, companions, familiars, Wild Shape, sidekicks, blessings, charms and dark gifts. The World of Warcraft books and the playtest Mystic are included and marked with their book. Books by other publishers aren't in it.
+
+It builds and levels up heroes. It doesn't track Hit Points or spell slots during play.
 
 ## Building it
 
-Needs Node.js 26 and the .NET SDK 10.
+Needs Node.js 26, the .NET SDK 10 and the `data` folder of the [5etools 2.42.0 release](https://github.com/5etools-mirror-3/5etools-src/releases/tag/v2.42.0) in `rules-dev/data`.
 
 ```
 npm install
@@ -34,4 +38,4 @@ The result is `dist\Deck of Heroes.exe`. Development, tests and how the code is 
 
 ## Private use
 
-The exe carries no book text; that arrives with the download. The text belongs to Wizards of the Coast, so keep the program within your own table. Pictures are in the public domain, listed in [art/CREDITS.md](art/CREDITS.md).
+The exe carries the full rules text, which belongs to Wizards of the Coast. Keep it within your own table and don't publish it. Pictures are in the public domain, listed in [art/CREDITS.md](art/CREDITS.md).

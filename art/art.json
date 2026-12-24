@@ -515,5 +515,2232 @@
 		],
 		"crop": null,
 		"focus": 60
+	},
+	"class/artificer": {
+		"title": "Joseph Wright of Derby The Alchemist",
+		"artist": "Joseph Wright of Derby",
+		"year": "1771",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Joseph_Wright_of_Derby_The_Alchemist.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Joseph_Wright_of_Derby_The_Alchemist.jpg/1280px-Joseph_Wright_of_Derby_The_Alchemist.jpg",
+		"size": [
+			1280,
+			1660
+		],
+		"crop": [
+			0.3,
+			0.4,
+			0.62
+		]
+	},
+	"class/barbarian": {
+		"title": "Beowulf and the dragon",
+		"artist": "J. R. Skelton",
+		"year": "1908",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Beowulf_and_the_dragon.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Beowulf_and_the_dragon.jpg",
+		"size": [
+			1032,
+			1327
+		],
+		"crop": null
+	},
+	"class/bard": {
+		"title": "Idunn and Bragi by Blommer",
+		"artist": "Nils Blommér",
+		"year": "1846",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Idunn_and_Bragi_by_Blommer.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Idunn_and_Bragi_by_Blommer.jpg",
+		"size": [
+			1216,
+			1772
+		],
+		"crop": null
+	},
+	"class/cleric": {
+		"title": "Cuthbert discovers piece of timber - Life of St. Cuthbert (late 12th C), f.45v - BL Yates Thompson MS 26",
+		"artist": "Bede",
+		"year": "",
+		"licence": "CC0",
+		"page": "https://commons.wikimedia.org/wiki/File:Cuthbert_discovers_piece_of_timber_-_Life_of_St._Cuthbert_(late_12th_C)%2C_f.45v_-_BL_Yates_Thompson_MS_26.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Cuthbert_discovers_piece_of_timber_-_Life_of_St._Cuthbert_%28late_12th_C%29%2C_f.45v_-_BL_Yates_Thompson_MS_26.jpg",
+		"size": [
+			1169,
+			1644
+		],
+		"crop": [
+			0.2,
+			0.1,
+			0.73
+		]
+	},
+	"class/druid": {
+		"title": "Idylls of the King 10",
+		"artist": "Gustave Doré",
+		"year": "1868",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_10.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Idylls_of_the_King_10.jpg",
+		"size": [
+			904,
+			1210
+		],
+		"crop": null
+	},
+	"class/monk": {
+		"title": "BodhidharmaYoshitoshi1887",
+		"artist": "Yoshitoshi",
+		"year": "1887",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:BodhidharmaYoshitoshi1887.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/BodhidharmaYoshitoshi1887.jpg",
+		"size": [
+			796,
+			1148
+		],
+		"crop": null
+	},
+	"class/paladin": {
+		"title": "Accolade by Edmund Blair Leighton",
+		"artist": "Edmund Blair Leighton",
+		"year": "1901",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Accolade_by_Edmund_Blair_Leighton.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Accolade_by_Edmund_Blair_Leighton.jpg/1280px-Accolade_by_Edmund_Blair_Leighton.jpg",
+		"size": [
+			1280,
+			2198
+		],
+		"crop": null
+	},
+	"class/ranger": {
+		"title": "Robin Hood and Little John",
+		"artist": "Louis Rhead",
+		"year": "1921",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Robin_Hood_and_Little_John.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Robin_Hood_and_Little_John.jpg/1280px-Robin_Hood_and_Little_John.jpg",
+		"size": [
+			1280,
+			1713
+		],
+		"crop": null
+	},
+	"class/rogue": {
+		"title": "Rhinegold and the Valkyries p 028",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_028.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Rhinegold_and_the_Valkyries_p_028.jpg",
+		"size": [
+			1478,
+			1906
+		],
+		"crop": [
+			0.42,
+			0,
+			0.56
+		]
+	},
+	"class/sorcerer": {
+		"title": "J. W. Waterhouse - Circe Invidiosa - Google Art Project",
+		"artist": "J. W. WATERHOUSE (1849–1917) (Britain) Born in Rome. Died in London. Details on",
+		"year": "1892",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:J._W._Waterhouse_-_Circe_Invidiosa_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/J._W._Waterhouse_-_Circe_Invidiosa_-_Google_Art_Project.jpg/1280px-J._W._Waterhouse_-_Circe_Invidiosa_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			2724
+		],
+		"crop": [
+			0.05,
+			0.08,
+			0.9
+		]
+	},
+	"class/warlock": {
+		"title": "Paul Mathey (1844-1929) - Portrait of an Unidentified Man as Mephistopheles - PPHC000206 - Royal College of Music",
+		"artist": "Paul Mathey",
+		"year": "1888",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Paul_Mathey_(1844-1929)_-_Portrait_of_an_Unidentified_Man_as_Mephistopheles_-_PPHC000206_-_Royal_College_of_Music.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Paul_Mathey_%281844-1929%29_-_Portrait_of_an_Unidentified_Man_as_Mephistopheles_-_PPHC000206_-_Royal_College_of_Music.jpg",
+		"size": [
+			806,
+			1200
+		],
+		"crop": null
+	},
+	"class/wizard": {
+		"title": "Arthur-Pyle The Enchanter Merlin",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Enchanter_Merlin.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Arthur-Pyle_The_Enchanter_Merlin.JPG",
+		"size": [
+			1307,
+			1500
+		],
+		"crop": [
+			0.05,
+			0.022,
+			0.88
+		]
+	},
+	"class/mystic": {
+		"title": "John William Waterhouse - Consulting the Oracle - Tate Britain",
+		"artist": "John William Waterhouse",
+		"year": "1884",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_Consulting_the_Oracle_-_Tate_Britain.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/47/John_William_Waterhouse_-_Consulting_the_Oracle_-_Tate_Britain.jpg",
+		"size": [
+			1536,
+			941
+		],
+		"crop": [
+			0.02,
+			0.04,
+			0.47
+		]
+	},
+	"class/death knight": {
+		"title": "Albrecht Dürer, Knight, Death and Devil, 1513, NGA 6637",
+		"artist": "Albrecht Dürer",
+		"year": "1513",
+		"licence": "CC0",
+		"page": "https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer%2C_Knight%2C_Death_and_Devil%2C_1513%2C_NGA_6637.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Albrecht_D%C3%BCrer%2C_Knight%2C_Death_and_Devil%2C_1513%2C_NGA_6637.jpg/1280px-Albrecht_D%C3%BCrer%2C_Knight%2C_Death_and_Devil%2C_1513%2C_NGA_6637.jpg",
+		"size": [
+			1280,
+			1659
+		],
+		"crop": [
+			0.04,
+			0.04,
+			0.9
+		]
+	},
+	"class/demon hunter": {
+		"title": "Vrubel Demon",
+		"artist": "Mikhail Vrubel",
+		"year": "1890",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Vrubel_Demon.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Vrubel_Demon.jpg/1280px-Vrubel_Demon.jpg",
+		"size": [
+			1280,
+			679
+		],
+		"crop": null
+	},
+	"class/mage": {
+		"title": "Frederick Sandys - Morgan-le-Fay - 1925P104 - Birmingham Museum and Art Gallery",
+		"artist": "Frederick Sandys",
+		"year": "1864",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Frederick_Sandys_-_Morgan-le-Fay_-_1925P104_-_Birmingham_Museum_and_Art_Gallery.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Frederick_Sandys_-_Morgan-le-Fay_-_1925P104_-_Birmingham_Museum_and_Art_Gallery.jpg/1280px-Frederick_Sandys_-_Morgan-le-Fay_-_1925P104_-_Birmingham_Museum_and_Art_Gallery.jpg",
+		"size": [
+			1280,
+			1815
+		],
+		"crop": null
+	},
+	"class/priest": {
+		"title": "Dante Gabriel Rossetti - Beata Beatrix, 1864-1870",
+		"artist": "Dante Gabriel Rossetti",
+		"year": "1864",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Dante_Gabriel_Rossetti_-_Beata_Beatrix%2C_1864-1870.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Dante_Gabriel_Rossetti_-_Beata_Beatrix%2C_1864-1870.jpg/1280px-Dante_Gabriel_Rossetti_-_Beata_Beatrix%2C_1864-1870.jpg",
+		"size": [
+			1280,
+			1639
+		],
+		"crop": null
+	},
+	"class/shaman": {
+		"title": "Shaman",
+		"artist": "O. H. von Lode",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Shaman.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Shaman.jpg",
+		"size": [
+			1313,
+			1792
+		],
+		"crop": [
+			0.15,
+			0.27,
+			0.72
+		]
+	},
+	"class/hunter": {
+		"title": "Sir Peter Paul Rubens - Daniel in the Lions' Den - Google Art Project",
+		"artist": "Peter Paul Rubens",
+		"year": "1614",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Sir_Peter_Paul_Rubens_-_Daniel_in_the_Lions'_Den_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Sir_Peter_Paul_Rubens_-_Daniel_in_the_Lions%27_Den_-_Google_Art_Project.jpg/1280px-Sir_Peter_Paul_Rubens_-_Daniel_in_the_Lions%27_Den_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			866
+		],
+		"crop": [
+			0.02,
+			0.08,
+			0.5
+		]
+	},
+	"class/warrior": {
+		"title": "Arthur-Pyle Sir Gawaine the Son of Lot, King of Orkney",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Sir_Gawaine_the_Son_of_Lot%2C_King_of_Orkney.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Arthur-Pyle_Sir_Gawaine_the_Son_of_Lot%2C_King_of_Orkney.JPG",
+		"size": [
+			1311,
+			1476
+		],
+		"crop": null
+	},
+	"class/evoker": {
+		"title": "Albrecht Dürer, Saint George Killing the Dragon, 1501-1504, NGA 6715",
+		"artist": "Albrecht Dürer",
+		"year": "1501",
+		"licence": "CC0",
+		"page": "https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer%2C_Saint_George_Killing_the_Dragon%2C_1501-1504%2C_NGA_6715.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Albrecht_D%C3%BCrer%2C_Saint_George_Killing_the_Dragon%2C_1501-1504%2C_NGA_6715.jpg/1280px-Albrecht_D%C3%BCrer%2C_Saint_George_Killing_the_Dragon%2C_1501-1504%2C_NGA_6715.jpg",
+		"size": [
+			1280,
+			1873
+		],
+		"crop": [
+			0.06,
+			0.14,
+			0.87
+		]
+	},
+	"class/expert sidekick": {
+		"title": "Johannes Vermeer - The Geographer - Google Art Project",
+		"artist": "Johannes Vermeer",
+		"year": "1668",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg/1280px-Johannes_Vermeer_-_The_Geographer_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			1435
+		],
+		"crop": null
+	},
+	"class/spellcaster sidekick": {
+		"title": "Russian Wonder Tales 081",
+		"artist": "Ivan Bilibin",
+		"year": "1899",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Russian_Wonder_Tales_081.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Russian_Wonder_Tales_081.jpg/1280px-Russian_Wonder_Tales_081.jpg",
+		"size": [
+			1280,
+			1620
+		],
+		"crop": [
+			0.08,
+			0.09,
+			0.84
+		]
+	},
+	"class/warrior sidekick": {
+		"title": "Leighton-God Speed!",
+		"artist": "Edmund Blair Leighton",
+		"year": "1900",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Leighton-God_Speed!.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Leighton-God_Speed%21.jpg/1280px-Leighton-God_Speed%21.jpg",
+		"size": [
+			1280,
+			1763
+		],
+		"crop": null
+	},
+	"species/aarakocra": {
+		"title": "Gamaun",
+		"artist": "Viktor Vasnetsov",
+		"year": "1898",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Gamaun.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Gamaun.jpg",
+		"size": [
+			1262,
+			2077
+		],
+		"crop": null
+	},
+	"species/warforged": {
+		"title": "Tin Woodman",
+		"artist": "William Wallace Denslow",
+		"year": "1900",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Tin_Woodman.png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Tin_Woodman.png",
+		"size": [
+			1283,
+			2937
+		],
+		"crop": [
+			0,
+			0,
+			1
+		]
+	},
+	"species/goblin": {
+		"title": "Goblin illustration from 19th century",
+		"artist": "John Dickson Batten (Life time: 8 October 1860 – 5 August 1932)",
+		"year": "1890",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Goblin_illustration_from_19th_century.png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Goblin_illustration_from_19th_century.png",
+		"size": [
+			1195,
+			1314
+		],
+		"crop": null
+	},
+	"species/bugbear": {
+		"title": "Stories of beowulf grendel",
+		"artist": "Joseph Ratcliffe Skelton",
+		"year": "1908",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Stories_of_beowulf_grendel.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Stories_of_beowulf_grendel.jpg",
+		"size": [
+			1055,
+			1356
+		],
+		"crop": null
+	},
+	"species/bullywug": {
+		"title": "Vodyanoy",
+		"artist": "Ivan Bilibin",
+		"year": "1934",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Vodyanoy.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Vodyanoy.jpg/1280px-Vodyanoy.jpg",
+		"size": [
+			1280,
+			1664
+		],
+		"crop": null
+	},
+	"species/centaur": {
+		"title": "Pallade col Centauro, Sandro Botticelli (1482)",
+		"artist": "Gennadii Saus i Segura",
+		"year": "2021",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Pallade_col_Centauro%2C_Sandro_Botticelli_(1482).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Pallade_col_Centauro%2C_Sandro_Botticelli_%281482%29.jpg/1280px-Pallade_col_Centauro%2C_Sandro_Botticelli_%281482%29.jpg",
+		"size": [
+			1280,
+			1807
+		],
+		"crop": null
+	},
+	"species/changeling": {
+		"title": "Füssli - Der Wechselbalg - 1780",
+		"artist": "Henry Fuseli",
+		"year": "1780",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:F%C3%BCssli_-_Der_Wechselbalg_-_1780.jpeg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/F%C3%BCssli_-_Der_Wechselbalg_-_1780.jpeg/1280px-F%C3%BCssli_-_Der_Wechselbalg_-_1780.jpeg",
+		"size": [
+			1280,
+			1157
+		],
+		"crop": null
+	},
+	"species/dhampir": {
+		"title": "Carmilla",
+		"artist": "David Henry Friston",
+		"year": "1872",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Carmilla.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/80/Carmilla.jpg",
+		"size": [
+			1600,
+			1098
+		],
+		"crop": null
+	},
+	"species/eladrin": {
+		"title": "Johann Heinrich Füssli 058",
+		"artist": "Henry Fuseli",
+		"year": "1788",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Johann_Heinrich_F%C3%BCssli_058.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Johann_Heinrich_F%C3%BCssli_058.jpg/1280px-Johann_Heinrich_F%C3%BCssli_058.jpg",
+		"size": [
+			1280,
+			1204
+		],
+		"crop": null
+	},
+	"species/fairy": {
+		"title": "Midsummer Eve - Edward Robert Hughes (1908)",
+		"artist": "Edward Robert Hughes",
+		"year": "1908",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Midsummer_Eve_-_Edward_Robert_Hughes_(1908).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Midsummer_Eve_-_Edward_Robert_Hughes_%281908%29.jpg/1280px-Midsummer_Eve_-_Edward_Robert_Hughes_%281908%29.jpg",
+		"size": [
+			1280,
+			1920
+		],
+		"crop": null
+	},
+	"species/firbolg": {
+		"title": "Rhinegold and the Valkyries p 032",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_032.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Rhinegold_and_the_Valkyries_p_032.jpg",
+		"size": [
+			1480,
+			1888
+		],
+		"crop": null
+	},
+	"species/flamekin": {
+		"title": "The giant with the flaming sword by Dollman",
+		"artist": "John Charles Dollman",
+		"year": "1909",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:The_giant_with_the_flaming_sword_by_Dollman.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/The_giant_with_the_flaming_sword_by_Dollman.jpg/1280px-The_giant_with_the_flaming_sword_by_Dollman.jpg",
+		"size": [
+			1280,
+			1881
+		],
+		"crop": null
+	},
+	"species/gnoll": {
+		"title": "Crocotta",
+		"artist": "Unknown author",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Crocotta.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Crocotta.jpg/1280px-Crocotta.jpg",
+		"size": [
+			1280,
+			719
+		],
+		"crop": [
+			0.52,
+			0,
+			0.43
+		]
+	},
+	"species/half-elf": {
+		"title": "John William Waterhouse - La Belle Dame sans Merci (1893)",
+		"artist": "John William Waterhouse",
+		"year": "1893",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_La_Belle_Dame_sans_Merci_(1893).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/John_William_Waterhouse_-_La_Belle_Dame_sans_Merci_%281893%29.jpg/1280px-John_William_Waterhouse_-_La_Belle_Dame_sans_Merci_%281893%29.jpg",
+		"size": [
+			1280,
+			1733
+		],
+		"crop": null
+	},
+	"species/harengon": {
+		"title": "Down the Rabbit Hole",
+		"artist": "John Tenniel",
+		"year": "1865",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Down_the_Rabbit_Hole.png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Down_the_Rabbit_Hole.png",
+		"size": [
+			800,
+			1200
+		],
+		"crop": null
+	},
+	"species/hexblood": {
+		"title": "John William Waterhouse - Magic Circle",
+		"artist": "John William Waterhouse",
+		"year": "1886",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_Magic_Circle.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f8/John_William_Waterhouse_-_Magic_Circle.JPG",
+		"size": [
+			1255,
+			1880
+		],
+		"crop": null
+	},
+	"species/hobgoblin": {
+		"title": "Kobo Daishi Practicing the Tantra, with Demon and Wolf, by Hokusai",
+		"artist": "Katsushika Hokusai 葛飾北斎 (1760-1849)",
+		"year": "1760",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Kobo_Daishi_Practicing_the_Tantra%2C_with_Demon_and_Wolf%2C_by_Hokusai.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Kobo_Daishi_Practicing_the_Tantra%2C_with_Demon_and_Wolf%2C_by_Hokusai.jpg/1280px-Kobo_Daishi_Practicing_the_Tantra%2C_with_Demon_and_Wolf%2C_by_Hokusai.jpg",
+		"size": [
+			1280,
+			768
+		],
+		"crop": [
+			0.02,
+			0,
+			0.48
+		]
+	},
+	"species/kalashtar": {
+		"title": "Waterhouse-sleep and his half-brother death-1874",
+		"artist": "John William Waterhouse",
+		"year": "1874",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Waterhouse-sleep_and_his_half-brother_death-1874.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Waterhouse-sleep_and_his_half-brother_death-1874.jpg",
+		"size": [
+			1215,
+			960
+		],
+		"crop": null
+	},
+	"species/kenku": {
+		"title": "Raven Manet C2",
+		"artist": "Édouard Manet",
+		"year": "1875",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Raven_Manet_C2.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Raven_Manet_C2.jpg/1280px-Raven_Manet_C2.jpg",
+		"size": [
+			1280,
+			1681
+		],
+		"crop": null
+	},
+	"species/leonin": {
+		"title": "Briton Riviere - Androcles and the Lion - 1915-3 - Auckland Art Gallery",
+		"artist": "Briton Rivière",
+		"year": "1908",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Briton_Riviere_-_Androcles_and_the_Lion_-_1915-3_-_Auckland_Art_Gallery.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Briton_Riviere_-_Androcles_and_the_Lion_-_1915-3_-_Auckland_Art_Gallery.jpg",
+		"size": [
+			636,
+			768
+		],
+		"crop": [
+			0.42,
+			0.32,
+			0.57
+		]
+	},
+	"species/loxodon": {
+		"title": "Hannibal traverse le Rhône Henri Motte 1878",
+		"artist": "Henri-Paul Motte",
+		"year": "1878",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Hannibal_traverse_le_Rh%C3%B4ne_Henri_Motte_1878.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Hannibal_traverse_le_Rh%C3%B4ne_Henri_Motte_1878.jpg/1280px-Hannibal_traverse_le_Rh%C3%B4ne_Henri_Motte_1878.jpg",
+		"size": [
+			1280,
+			838
+		],
+		"crop": null
+	},
+	"species/lupin": {
+		"title": "WeirdTalesv36n2pg038 The Werewolf Howls",
+		"artist": "Mont Sudbury",
+		"year": "1941",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:WeirdTalesv36n2pg038_The_Werewolf_Howls.png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/2/29/WeirdTalesv36n2pg038_The_Werewolf_Howls.png",
+		"size": [
+			1026,
+			1189
+		],
+		"crop": null
+	},
+	"species/merfolk": {
+		"title": "Edmund Dulac - The Mermaid - The Prince",
+		"artist": "Edmund Dulac",
+		"year": "1911",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Edmund_Dulac_-_The_Mermaid_-_The_Prince.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Edmund_Dulac_-_The_Mermaid_-_The_Prince.jpg",
+		"size": [
+			1024,
+			1280
+		],
+		"crop": null
+	},
+	"species/minotaur": {
+		"title": "George Frederic Watts - The Minotaur - Google Art Project",
+		"artist": "George Frederic Watts",
+		"year": "1885",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:George_Frederic_Watts_-_The_Minotaur_-_Google_Art_Project.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/George_Frederic_Watts_-_The_Minotaur_-_Google_Art_Project.jpg",
+		"size": [
+			1693,
+			2112
+		],
+		"crop": null
+	},
+	"species/plasmoid": {
+		"title": "Haeckel Peromedusae",
+		"artist": "Ernst Haeckel",
+		"year": "1904",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Haeckel_Peromedusae.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Haeckel_Peromedusae.jpg/1280px-Haeckel_Peromedusae.jpg",
+		"size": [
+			1280,
+			1812
+		],
+		"crop": null
+	},
+	"species/reborn": {
+		"title": "Frankenstein, or the Modern Prometheus (Revised Edition, 1831) Creature",
+		"artist": "w:Theodor von Holst",
+		"year": "1831",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Frankenstein%2C_or_the_Modern_Prometheus_(Revised_Edition%2C_1831)_Creature.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Frankenstein%2C_or_the_Modern_Prometheus_%28Revised_Edition%2C_1831%29_Creature.jpg",
+		"size": [
+			1304,
+			1040
+		],
+		"crop": [
+			0.05,
+			0.02,
+			0.38
+		]
+	},
+	"species/satyr": {
+		"title": "Faun merse",
+		"artist": "Pál Szinyei Merse",
+		"year": "1867",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Faun_merse.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Faun_merse.jpg",
+		"size": [
+			562,
+			848
+		],
+		"crop": [
+			0,
+			0.08,
+			0.8
+		]
+	},
+	"species/shadar-kai": {
+		"title": "Peter Nicolai Arbo - Natten - Nasjonalmuseet - NG.M.03666",
+		"artist": "Peter Nicolai Arbo",
+		"year": "1887",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_Natten_-_Nasjonalmuseet_-_NG.M.03666.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Peter_Nicolai_Arbo_-_Natten_-_Nasjonalmuseet_-_NG.M.03666.jpg",
+		"size": [
+			750,
+			977
+		],
+		"crop": null
+	},
+	"species/siren": {
+		"title": "WATERHOUSE - Ulises y las Sirenas (National Gallery of Victoria, Melbourne, 1891. Óleo sobre lienzo, 100.6 x 202 cm)",
+		"artist": "John William Waterhouse",
+		"year": "1891",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:WATERHOUSE_-_Ulises_y_las_Sirenas_(National_Gallery_of_Victoria%2C_Melbourne%2C_1891._%C3%93leo_sobre_lienzo%2C_100.6_x_202_cm).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/WATERHOUSE_-_Ulises_y_las_Sirenas_%28National_Gallery_of_Victoria%2C_Melbourne%2C_1891._%C3%93leo_sobre_lienzo%2C_100.6_x_202_cm%29.jpg/1280px-WATERHOUSE_-_Ulises_y_las_Sirenas_%28National_Gallery_of_Victoria%2C_Melbourne%2C_1891._%C3%93leo_sobre_lienzo%2C_100.6_x_202_cm%29.jpg",
+		"size": [
+			1280,
+			627
+		],
+		"crop": [
+			0.12,
+			0,
+			0.39
+		]
+	},
+	"species/skeleton": {
+		"title": "Nuremberg chronicles - Dance of Death (CCLXIIIIv)",
+		"artist": "Michael Wolgemut",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Nuremberg_chronicles_-_Dance_of_Death_(CCLXIIIIv).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Nuremberg_chronicles_-_Dance_of_Death_%28CCLXIIIIv%29.jpg/1280px-Nuremberg_chronicles_-_Dance_of_Death_%28CCLXIIIIv%29.jpg",
+		"size": [
+			1280,
+			1092
+		],
+		"crop": null
+	},
+	"species/tabaxi": {
+		"title": "Offterdinger Der gestiefelte Kater (1)",
+		"artist": "Carl Offterdinger",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Offterdinger_Der_gestiefelte_Kater_(1).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Offterdinger_Der_gestiefelte_Kater_%281%29.jpg/1280px-Offterdinger_Der_gestiefelte_Kater_%281%29.jpg",
+		"size": [
+			1280,
+			1816
+		],
+		"crop": [
+			0.02,
+			0.42,
+			0.54
+		]
+	},
+	"species/tortle": {
+		"title": "Tortoise and hare rackham",
+		"artist": "Arthur Rackham",
+		"year": "1912",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Tortoise_and_hare_rackham.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Tortoise_and_hare_rackham.jpg/1280px-Tortoise_and_hare_rackham.jpg",
+		"size": [
+			1280,
+			1661
+		],
+		"crop": [
+			0.04,
+			0.47,
+			0.45
+		]
+	},
+	"species/troll": {
+		"title": "John Bauer 1915",
+		"artist": "John Bauer",
+		"year": "1915",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_Bauer_1915.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/John_Bauer_1915.jpg",
+		"size": [
+			1598,
+			1500
+		],
+		"crop": null
+	},
+	"species/vulpera": {
+		"title": "Yoshitoshi - 100 Aspects of the Moon - 91",
+		"artist": "Yoshitoshi",
+		"year": "1892",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Yoshitoshi_-_100_Aspects_of_the_Moon_-_91.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/2/27/Yoshitoshi_-_100_Aspects_of_the_Moon_-_91.jpg",
+		"size": [
+			1683,
+			2466
+		],
+		"crop": [
+			0.07,
+			0.1,
+			0.86
+		]
+	},
+	"species/vedalken": {
+		"title": "Albrecht Dürer - Melencolia I - Google Art Project ( AGDdr3EHmNGyA)",
+		"artist": "Albrecht Dürer",
+		"year": "1514",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Melencolia_I_-_Google_Art_Project_(_AGDdr3EHmNGyA).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Albrecht_D%C3%BCrer_-_Melencolia_I_-_Google_Art_Project_%28_AGDdr3EHmNGyA%29.jpg/1280px-Albrecht_D%C3%BCrer_-_Melencolia_I_-_Google_Art_Project_%28_AGDdr3EHmNGyA%29.jpg",
+		"size": [
+			1280,
+			1617
+		],
+		"crop": null
+	},
+	"species/kor": {
+		"title": "Caspar David Friedrich - Wanderer above the Sea of Fog",
+		"artist": "Caspar David Friedrich",
+		"year": "1817",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg/1280px-Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpeg",
+		"size": [
+			1280,
+			1642
+		],
+		"crop": null
+	},
+	"species/kender": {
+		"title": "Le Petit Poucet (136547918)",
+		"artist": "Gustave Doré",
+		"year": "1867",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Le_Petit_Poucet_(136547918).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Le_Petit_Poucet_%28136547918%29.jpg/1280px-Le_Petit_Poucet_%28136547918%29.jpg",
+		"size": [
+			1280,
+			1632
+		],
+		"crop": null
+	},
+	"species/rimekin": {
+		"title": "Rudolf Koivu - Lumikuningatar",
+		"artist": "Rudolf Koivu",
+		"year": "1946",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rudolf_Koivu_-_Lumikuningatar.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Rudolf_Koivu_-_Lumikuningatar.jpg",
+		"size": [
+			621,
+			1001
+		],
+		"crop": null
+	},
+	"species/triton": {
+		"title": "A Crowned Merman - Arthur Rackham",
+		"artist": "Arthur Rackham",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:A_Crowned_Merman_-_Arthur_Rackham.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/A_Crowned_Merman_-_Arthur_Rackham.jpg",
+		"size": [
+			899,
+			1000
+		],
+		"crop": null
+	},
+	"species/genasi": {
+		"title": "Rhinegold and the Valkyries p 156",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_156.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Rhinegold_and_the_Valkyries_p_156.jpg",
+		"size": [
+			1462,
+			2226
+		],
+		"crop": null
+	},
+	"species/githyanki": {
+		"title": "Rhinegold and the Valkyries p 148",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_148.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Rhinegold_and_the_Valkyries_p_148.jpg",
+		"size": [
+			1468,
+			2070
+		],
+		"crop": [
+			0.35,
+			0.02,
+			0.64
+		]
+	},
+	"species/grimlock": {
+		"title": "Rhinegold and the Valkyries p 044",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_044.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Rhinegold_and_the_Valkyries_p_044.jpg",
+		"size": [
+			1432,
+			2224
+		],
+		"crop": null
+	},
+	"species/kobold": {
+		"title": "Dragon carrying clothed skeleton Arthur Rackham Wellcome L0051182 (cropped)",
+		"artist": "Unknown",
+		"year": "",
+		"licence": "CC BY 4.0",
+		"page": "https://commons.wikimedia.org/wiki/File:Dragon_carrying_clothed_skeleton_Arthur_Rackham_Wellcome_L0051182_(cropped).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Dragon_carrying_clothed_skeleton_Arthur_Rackham_Wellcome_L0051182_%28cropped%29.jpg/1280px-Dragon_carrying_clothed_skeleton_Arthur_Rackham_Wellcome_L0051182_%28cropped%29.jpg",
+		"size": [
+			1280,
+			1593
+		],
+		"crop": [
+			0.17,
+			0.01,
+			0.73
+		]
+	},
+	"species/yuan-ti": {
+		"title": "John Bauer, 1911 (cropped, no signature)",
+		"artist": "John Bauer",
+		"year": "1911",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_Bauer%2C_1911_(cropped%2C_no_signature).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/John_Bauer%2C_1911_%28cropped%2C_no_signature%29.jpg/1280px-John_Bauer%2C_1911_%28cropped%2C_no_signature%29.jpg",
+		"size": [
+			1280,
+			1792
+		],
+		"crop": null
+	},
+	"species/giff": {
+		"title": "Ill dict infernal p0100-86 behemoth",
+		"artist": "Louis Le Breton",
+		"year": "1863",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Ill_dict_infernal_p0100-86_behemoth.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Ill_dict_infernal_p0100-86_behemoth.jpg",
+		"size": [
+			1254,
+			1402
+		],
+		"crop": null
+	},
+	"species/pandaren": {
+		"title": "The Three Bears - Project Gutenberg eText 17034",
+		"artist": "Arthur Rackham",
+		"year": "1918",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:The_Three_Bears_-_Project_Gutenberg_eText_17034.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/The_Three_Bears_-_Project_Gutenberg_eText_17034.jpg",
+		"size": [
+			701,
+			800
+		],
+		"crop": null
+	},
+	"species/vampire": {
+		"title": "Edvard Munch - Vampire (1895) - Google Art Project",
+		"artist": "Edvard Munch",
+		"year": "1895",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_Vampire_(1895)_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Edvard_Munch_-_Vampire_%281895%29_-_Google_Art_Project.jpg/1280px-Edvard_Munch_-_Vampire_%281895%29_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			1048
+		],
+		"crop": null
+	},
+	"species/khenra": {
+		"title": "BD Weighing of the Heart",
+		"artist": "Photographed by the British Museum; original artist unknown",
+		"year": "2001",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:BD_Weighing_of_the_Heart.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/BD_Weighing_of_the_Heart.jpg/1280px-BD_Weighing_of_the_Heart.jpg",
+		"size": [
+			1280,
+			659
+		],
+		"crop": [
+			0.43,
+			0.24,
+			0.28
+		]
+	},
+	"species/simic hybrid": {
+		"title": "20000 squid holding sailor",
+		"artist": "Alphonse de Neuville / Édouard Riou",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:20000_squid_holding_sailor.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/20000_squid_holding_sailor.jpg",
+		"size": [
+			1424,
+			2087
+		],
+		"crop": null
+	},
+	"species/thri-kreen": {
+		"title": "Beelzebub",
+		"artist": "Louis Le Breton",
+		"year": "1863",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Beelzebub.png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Beelzebub.png",
+		"size": [
+			701,
+			800
+		],
+		"crop": null
+	},
+	"theme/storm": {
+		"title": "A painting by Max Friedrich Koch - Donar-Thor",
+		"artist": "Max Koch",
+		"year": "1905",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:A_painting_by_Max_Friedrich_Koch_-_Donar-Thor.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/d8/A_painting_by_Max_Friedrich_Koch_-_Donar-Thor.jpg",
+		"size": [
+			772,
+			1024
+		],
+		"crop": null
+	},
+	"theme/sea": {
+		"title": "Ilya Repin - Sadko - Google Art Project levels adjustment 2",
+		"artist": "Ilya Repin",
+		"year": "1876",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Ilya_Repin_-_Sadko_-_Google_Art_Project_levels_adjustment_2.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Ilya_Repin_-_Sadko_-_Google_Art_Project_levels_adjustment_2.jpg/1280px-Ilya_Repin_-_Sadko_-_Google_Art_Project_levels_adjustment_2.jpg",
+		"size": [
+			1280,
+			1801
+		],
+		"crop": null
+	},
+	"theme/stars": {
+		"title": "Johannes Vermeer - The Astronomer - 1668",
+		"artist": "Johannes Vermeer",
+		"year": "1668",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_The_Astronomer_-_1668.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Johannes_Vermeer_-_The_Astronomer_-_1668.jpg/1280px-Johannes_Vermeer_-_The_Astronomer_-_1668.jpg",
+		"size": [
+			1280,
+			1454
+		],
+		"crop": null
+	},
+	"theme/forest": {
+		"title": "Utro v sosnovom lesu",
+		"artist": "Ivan Shishkin / Konstantin Savitsky",
+		"year": "1886",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Utro_v_sosnovom_lesu.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Utro_v_sosnovom_lesu.jpg/1280px-Utro_v_sosnovom_lesu.jpg",
+		"size": [
+			1280,
+			867
+		],
+		"crop": null
+	},
+	"theme/wolf": {
+		"title": "Little Red Riding Hood - J. W. Smith",
+		"artist": "Jessie Willcox Smith (1863 – 1935)",
+		"year": "1911",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Little_Red_Riding_Hood_-_J._W._Smith.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Little_Red_Riding_Hood_-_J._W._Smith.jpg/1280px-Little_Red_Riding_Hood_-_J._W._Smith.jpg",
+		"size": [
+			1280,
+			1842
+		],
+		"crop": null
+	},
+	"theme/fey": {
+		"title": "Take the Fair Face of Woman, and Gently Suspending, With Butterflies, Flowers, and Jewels Attending, Thus Your Fairy is Made of Most Beautiful Things",
+		"artist": "Sophie Gengembre Anderson",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:SophieAndersonTakethefairfaceofWoman.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/52/SophieAndersonTakethefairfaceofWoman.jpg",
+		"size": [
+			1595,
+			2000
+		],
+		"crop": null
+	},
+	"theme/devil": {
+		"title": "Asmodeus",
+		"artist": "Louis Le Breton",
+		"year": "1863",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Asmodeus.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Asmodeus.jpg",
+		"size": [
+			880,
+			1000
+		],
+		"crop": null
+	},
+	"theme/genie": {
+		"title": "Vasnetsov samolet",
+		"artist": "Viktor Vasnetsov",
+		"year": "1880",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Vasnetsov_samolet.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Vasnetsov_samolet.jpg/1280px-Vasnetsov_samolet.jpg",
+		"size": [
+			1280,
+			704
+		],
+		"crop": null
+	},
+	"theme/old one": {
+		"title": "Le Poulpe Colossal",
+		"artist": "Pierre Denys de Montfort (1766–1820) / Étienne Claude Voysard (1746–1812.)",
+		"year": "1801",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Le_Poulpe_Colossal.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/44/Le_Poulpe_Colossal.jpg",
+		"size": [
+			1690,
+			2726
+		],
+		"crop": null
+	},
+	"theme/fathomless": {
+		"title": "Destruction of Leviathan",
+		"artist": "Gustave Doré",
+		"year": "1865",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Destruction_of_Leviathan.png",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Destruction_of_Leviathan.png/1280px-Destruction_of_Leviathan.png",
+		"size": [
+			1280,
+			1617
+		],
+		"crop": null
+	},
+	"theme/illusion": {
+		"title": "Hieronymus Bosch 051",
+		"artist": "Hieronymus Bosch and workshop / Workshop of Hieronymus Bosch / After Hieronymus",
+		"year": "1496",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_051.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Hieronymus_Bosch_051.jpg/1280px-Hieronymus_Bosch_051.jpg",
+		"size": [
+			1280,
+			1064
+		],
+		"crop": [
+			0.36,
+			0.06,
+			0.62
+		]
+	},
+	"theme/books": {
+		"title": "Carl Spitzweg - \"The Bookworm\"",
+		"artist": "Carl Spitzweg",
+		"year": "1850",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_-_%22The_Bookworm%22.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Carl_Spitzweg_-_%22The_Bookworm%22.jpg",
+		"size": [
+			1500,
+			2793
+		],
+		"crop": null
+	},
+	"theme/forge": {
+		"title": "Joseph Wright - An Iron Forge - Google Art Project",
+		"artist": "Joseph Wright of Derby",
+		"year": "1772",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Joseph_Wright_-_An_Iron_Forge_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Joseph_Wright_-_An_Iron_Forge_-_Google_Art_Project.jpg/1280px-Joseph_Wright_-_An_Iron_Forge_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			1175
+		],
+		"crop": null
+	},
+	"theme/law": {
+		"title": "Simeon Solomon, King Solomon, 1872 or 1874, NGA 76152 (cropped)",
+		"artist": "Simeon Solomon",
+		"year": "1872",
+		"licence": "CC0",
+		"page": "https://commons.wikimedia.org/wiki/File:Simeon_Solomon%2C_King_Solomon%2C_1872_or_1874%2C_NGA_76152_(cropped).jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Simeon_Solomon%2C_King_Solomon%2C_1872_or_1874%2C_NGA_76152_%28cropped%29.jpg",
+		"size": [
+			1543,
+			2055
+		],
+		"crop": null
+	},
+	"theme/healing": {
+		"title": "The Doctor Luke Fildes crop",
+		"artist": "Luke Fildes",
+		"year": "1891",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:The_Doctor_Luke_Fildes_crop.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/84/The_Doctor_Luke_Fildes_crop.jpg",
+		"size": [
+			1536,
+			1053
+		],
+		"crop": null
+	},
+	"theme/plague doctor": {
+		"title": "Paul Fürst, Der Doctor Schnabel von Rom (Holländer version)",
+		"artist": "I. Columbina, ad vivum delineavit. Paulus Fürst Excud〈i〉t.",
+		"year": "1656",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Paul_F%C3%BCrst%2C_Der_Doctor_Schnabel_von_Rom_(Holl%C3%A4nder_version).png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/57/Paul_F%C3%BCrst%2C_Der_Doctor_Schnabel_von_Rom_%28Holl%C3%A4nder_version%29.png",
+		"size": [
+			1641,
+			2260
+		],
+		"crop": [
+			0.18,
+			0.035,
+			0.56
+		]
+	},
+	"theme/grave": {
+		"title": "Caspar David Friedrich - Abtei im Eichwald - Google Art Project",
+		"artist": "Caspar David Friedrich",
+		"year": "1809",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Abtei_im_Eichwald_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Caspar_David_Friedrich_-_Abtei_im_Eichwald_-_Google_Art_Project.jpg/1280px-Caspar_David_Friedrich_-_Abtei_im_Eichwald_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			820
+		],
+		"crop": null
+	},
+	"theme/vengeance": {
+		"title": "Prudhon juctice",
+		"artist": "Pierre-Paul Prud'hon",
+		"year": "1808",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Prudhon_juctice.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/49/Prudhon_juctice.jpg",
+		"size": [
+			829,
+			701
+		],
+		"crop": [
+			0.2,
+			0,
+			0.46
+		]
+	},
+	"theme/conquest": {
+		"title": "Alexander Mosaic detail of Alexander the Great (3x4 cropped)",
+		"artist": "Unknown author",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Alexander_Mosaic_detail_of_Alexander_the_Great_(3x4_cropped).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Alexander_Mosaic_detail_of_Alexander_the_Great_%283x4_cropped%29.jpg/1280px-Alexander_Mosaic_detail_of_Alexander_the_Great_%283x4_cropped%29.jpg",
+		"size": [
+			1280,
+			1706
+		],
+		"crop": null
+	},
+	"theme/crown": {
+		"title": "Arthur-Pyle Excalibur the Sword",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Excalibur_the_Sword.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Arthur-Pyle_Excalibur_the_Sword.JPG",
+		"size": [
+			1188,
+			1500
+		],
+		"crop": null
+	},
+	"theme/ancients": {
+		"title": "Gawain and the Green Knight",
+		"artist": "Unknown author",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Gawain_and_the_Green_Knight.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Gawain_and_the_Green_Knight.jpg",
+		"size": [
+			1313,
+			1664
+		],
+		"crop": null
+	},
+	"theme/assassin": {
+		"title": "Vincenzo Camuccini - La morte di Cesare (cropped 3-2)",
+		"artist": "Vincenzo Camuccini",
+		"year": "1804",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Vincenzo_Camuccini_-_La_morte_di_Cesare_(cropped_3-2).jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Vincenzo_Camuccini_-_La_morte_di_Cesare_%28cropped_3-2%29.jpg",
+		"size": [
+			1213,
+			808
+		],
+		"crop": null
+	},
+	"theme/swashbuckler": {
+		"title": "Dartagnan-musketeers",
+		"artist": "Jules Huyot / After Maurice Leloir",
+		"year": "1894",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Dartagnan-musketeers.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Dartagnan-musketeers.jpg/1280px-Dartagnan-musketeers.jpg",
+		"size": [
+			1280,
+			1338
+		],
+		"crop": null
+	},
+	"theme/pirate": {
+		"title": "Pyle pirate handsome",
+		"artist": "Howard Pyle",
+		"year": "1905",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Pyle_pirate_handsome.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Pyle_pirate_handsome.jpg/1280px-Pyle_pirate_handsome.jpg",
+		"size": [
+			1280,
+			2002
+		],
+		"crop": null
+	},
+	"theme/mastermind": {
+		"title": "Portrait of Niccolò Machiavelli by Santi di Tito",
+		"artist": "Santi di Tito",
+		"year": "1550",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Portrait_of_Niccol%C3%B2_Machiavelli_by_Santi_di_Tito.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Portrait_of_Niccol%C3%B2_Machiavelli_by_Santi_di_Tito.jpg",
+		"size": [
+			1244,
+			1600
+		],
+		"crop": null
+	},
+	"theme/detective": {
+		"title": "The Purloined Letter",
+		"artist": "Frédéric Théodore Lix",
+		"year": "1864",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:The_Purloined_Letter.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/6/65/The_Purloined_Letter.jpg",
+		"size": [
+			1449,
+			1175
+		],
+		"crop": null
+	},
+	"theme/samurai": {
+		"title": "Samurai on horseback0",
+		"artist": "Unknown author",
+		"year": "1878",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Samurai_on_horseback0.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Samurai_on_horseback0.jpg",
+		"size": [
+			1688,
+			2528
+		],
+		"crop": null
+	},
+	"theme/swordmaster": {
+		"title": "Sasaki-Ganryu-(Kojiro)-by-Utagawa-Kuniyoshi-1845",
+		"artist": "Utagawa Kuniyoshi (Japanese, 1797–1861)",
+		"year": "1845",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Sasaki-Ganryu-(Kojiro)-by-Utagawa-Kuniyoshi-1845.png",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Sasaki-Ganryu-%28Kojiro%29-by-Utagawa-Kuniyoshi-1845.png",
+		"size": [
+			1112,
+			1600
+		],
+		"crop": null
+	},
+	"theme/runes": {
+		"title": "CodexRunicus",
+		"artist": "Template:Asztalos Gyula",
+		"year": "1300",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:CodexRunicus.jpeg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/CodexRunicus.jpeg",
+		"size": [
+			775,
+			1135
+		],
+		"crop": null
+	},
+	"theme/echo": {
+		"title": "Dante Gabriel Rossetti - How They Met Themselves (1860-64 circa)",
+		"artist": "Dante Gabriel Rossetti",
+		"year": "1860",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Dante_Gabriel_Rossetti_-_How_They_Met_Themselves_(1860-64_circa).jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Dante_Gabriel_Rossetti_-_How_They_Met_Themselves_%281860-64_circa%29.jpg",
+		"size": [
+			589,
+			743
+		],
+		"crop": null
+	},
+	"theme/banner": {
+		"title": "Ströhl Heraldischer Atlas t01 3",
+		"artist": "Hugo Gerard Ströhl",
+		"year": "1899",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Str%C3%B6hl_Heraldischer_Atlas_t01_3.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Str%C3%B6hl_Heraldischer_Atlas_t01_3.jpg",
+		"size": [
+			1000,
+			1486
+		],
+		"crop": null
+	},
+	"theme/dance": {
+		"title": "EL JALEO-SINGER",
+		"artist": "John Singer Sargent",
+		"year": "1882",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:EL_JALEO-SINGER.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/EL_JALEO-SINGER.jpg/1280px-EL_JALEO-SINGER.jpg",
+		"size": [
+			1280,
+			865
+		],
+		"crop": null
+	},
+	"theme/creation": {
+		"title": "Richard Teschner Demiurg 1915",
+		"artist": "Richard Teschner",
+		"year": "1915",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Richard_Teschner_Demiurg_1915.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Richard_Teschner_Demiurg_1915.jpg/1280px-Richard_Teschner_Demiurg_1915.jpg",
+		"size": [
+			1280,
+			1644
+		],
+		"crop": null
+	},
+	"theme/trickster": {
+		"title": "Heinrich Vogtherr d. J. Schalksnarr",
+		"artist": "Heinrich Vogtherr the Younger",
+		"year": "1540",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Heinrich_Vogtherr_d._J._Schalksnarr.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Heinrich_Vogtherr_d._J._Schalksnarr.JPG",
+		"size": [
+			700,
+			981
+		],
+		"crop": null
+	},
+	"theme/clockwork": {
+		"title": "Armillary sphere with astronomical clock",
+		"artist": "physical object: Jost Bürgi, Antonius Eisenhoit Photograph: Chris Bainbridge",
+		"year": "1585",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Armillary_sphere_with_astronomical_clock.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Armillary_sphere_with_astronomical_clock.jpg/1280px-Armillary_sphere_with_astronomical_clock.jpg",
+		"size": [
+			1280,
+			1707
+		],
+		"crop": null
+	},
+	"theme/angel": {
+		"title": "GuidoReni MichaelDefeatsSatan",
+		"artist": "Guido Reni",
+		"year": "1630",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:GuidoReni_MichaelDefeatsSatan.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/GuidoReni_MichaelDefeatsSatan.jpg",
+		"size": [
+			1657,
+			2441
+		],
+		"crop": null
+	},
+	"theme/wild magic": {
+		"title": "Lawrence Alma-Tadema 10",
+		"artist": "Lawrence Alma-Tadema",
+		"year": "1881",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Lawrence_Alma-Tadema_10.jpeg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Lawrence_Alma-Tadema_10.jpeg",
+		"size": [
+			1039,
+			1121
+		],
+		"crop": null
+	},
+	"theme/firebird": {
+		"title": "Firebird",
+		"artist": "Ivan Bilibin",
+		"year": "1899",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Firebird.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Firebird.jpg",
+		"size": [
+			819,
+			1172
+		],
+		"crop": null
+	},
+	"theme/dreams": {
+		"title": "Flaming June, by Frederic Lord Leighton (1830-1896)",
+		"artist": "Frederic Leighton",
+		"year": "1895",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Flaming_June%2C_by_Frederic_Lord_Leighton_(1830-1896).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg/1280px-Flaming_June%2C_by_Frederic_Lord_Leighton_%281830-1896%29.jpg",
+		"size": [
+			1280,
+			1281
+		],
+		"crop": null
+	},
+	"theme/horizon": {
+		"title": "Heimdall an der Himmelsbrücke",
+		"artist": "Emil Doepler",
+		"year": "1905",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Heimdall_an_der_Himmelsbr%C3%BCcke.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Heimdall_an_der_Himmelsbr%C3%BCcke.jpg",
+		"size": [
+			752,
+			684
+		],
+		"crop": null
+	},
+	"theme/hollow": {
+		"title": "John Quidor - The Headless Horseman Pursuing Ichabod Crane - Google Art Project",
+		"artist": "John Quidor",
+		"year": "1858",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_Quidor_-_The_Headless_Horseman_Pursuing_Ichabod_Crane_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/John_Quidor_-_The_Headless_Horseman_Pursuing_Ichabod_Crane_-_Google_Art_Project.jpg/1280px-John_Quidor_-_The_Headless_Horseman_Pursuing_Ichabod_Crane_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			1011
+		],
+		"crop": null
+	},
+	"theme/chinese dragon": {
+		"title": "Kuniyoshi Utagawa, Dragon 2",
+		"artist": "Utagawa Kuniyoshi",
+		"year": "1831",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Kuniyoshi_Utagawa%2C_Dragon_2.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Kuniyoshi_Utagawa%2C_Dragon_2.jpg",
+		"size": [
+			1573,
+			2322
+		],
+		"crop": null
+	},
+	"theme/drunk": {
+		"title": "Iwaya(1927)-p000-frontispiece-oeyama",
+		"artist": "Creator:Settai Komura",
+		"year": "1927",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Iwaya(1927)-p000-frontispiece-oeyama.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Iwaya%281927%29-p000-frontispiece-oeyama.jpg",
+		"size": [
+			1465,
+			2275
+		],
+		"crop": null
+	},
+	"theme/ninja": {
+		"title": "Hokusai-sketches---hokusai-manga-vol6-crop",
+		"artist": "Katsushika Hokusai derivative work: AMorozov",
+		"year": "2009",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Hokusai-sketches---hokusai-manga-vol6-crop.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/72/Hokusai-sketches---hokusai-manga-vol6-crop.jpg",
+		"size": [
+			903,
+			1675
+		],
+		"crop": null
+	},
+	"theme/abjuration": {
+		"title": "John Dee Ashmolean",
+		"artist": "Unidentified painter",
+		"year": "1594",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_Dee_Ashmolean.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/John_Dee_Ashmolean.jpg/1280px-John_Dee_Ashmolean.jpg",
+		"size": [
+			1280,
+			1280
+		],
+		"crop": null
+	},
+	"theme/divination": {
+		"title": "John William Waterhouse - The Crystal Ball",
+		"artist": "John William Waterhouse",
+		"year": "1902",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_-_The_Crystal_Ball.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/99/John_William_Waterhouse_-_The_Crystal_Ball.JPG",
+		"size": [
+			784,
+			1200
+		],
+		"crop": null
+	},
+	"theme/alchemy": {
+		"title": "E-codices zbz-Ms-Rh-0172 044 max copy",
+		"artist": "Unknown author",
+		"year": "1420",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:E-codices_zbz-Ms-Rh-0172_044_max_copy.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/E-codices_zbz-Ms-Rh-0172_044_max_copy.jpg",
+		"size": [
+			1518,
+			1010
+		],
+		"crop": null
+	},
+	"theme/bladesong": {
+		"title": "Brunhild (Postkarte), G. Bussiere, 1897",
+		"artist": "Gaston Bussière",
+		"year": "1897",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Brunhild_(Postkarte)%2C_G._Bussiere%2C_1897.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Brunhild_%28Postkarte%29%2C_G._Bussiere%2C_1897.jpg",
+		"size": [
+			946,
+			1433
+		],
+		"crop": null
+	},
+	"theme/armorer": {
+		"title": "Lossy-page1-2122px-Hästrustning - Livrustkammaren - 72697 aaa",
+		"artist": "Unknown",
+		"year": "1550",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Lossy-page1-2122px-H%C3%A4strustning_-_Livrustkammaren_-_72697_aaa.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Lossy-page1-2122px-H%C3%A4strustning_-_Livrustkammaren_-_72697_aaa.jpg/1280px-Lossy-page1-2122px-H%C3%A4strustning_-_Livrustkammaren_-_72697_aaa.jpg",
+		"size": [
+			1280,
+			1660
+		],
+		"crop": null
+	},
+	"theme/cannon": {
+		"title": "The Battle of Trafalgar by William Clarkson Stanfield",
+		"artist": "Clarkson Frederick Stanfield",
+		"year": "1836",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:The_Battle_of_Trafalgar_by_William_Clarkson_Stanfield.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/The_Battle_of_Trafalgar_by_William_Clarkson_Stanfield.jpg/1280px-The_Battle_of_Trafalgar_by_William_Clarkson_Stanfield.jpg",
+		"size": [
+			1280,
+			734
+		],
+		"crop": null
+	},
+	"theme/world tree": {
+		"title": "Yggdrasil",
+		"artist": "Oluf Bagge",
+		"year": "1847",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Yggdrasil.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Yggdrasil.jpg",
+		"size": [
+			896,
+			999
+		],
+		"crop": null
+	},
+	"theme/giant": {
+		"title": "Journeys through Bookland - a new and original plan for reading applied to the world's best literature for children (1922) (14783256495)",
+		"artist": "Internet Archive Book Images",
+		"year": "1922",
+		"licence": "No restrictions",
+		"page": "https://commons.wikimedia.org/wiki/File:Journeys_through_Bookland_-_a_new_and_original_plan_for_reading_applied_to_the_world's_best_literature_for_children_(1922)_(14783256495).jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Journeys_through_Bookland_-_a_new_and_original_plan_for_reading_applied_to_the_world%27s_best_literature_for_children_%281922%29_%2814783256495%29.jpg",
+		"size": [
+			1480,
+			2278
+		],
+		"crop": null
+	},
+	"theme/ancestors": {
+		"title": "Ossian. Den gamle blinde skotske barde synger til harpen sin svanesang",
+		"artist": "Nicolai Abildgaard",
+		"year": "1780",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Ossian._Den_gamle_blinde_skotske_barde_synger_til_harpen_sin_svanesang.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Ossian._Den_gamle_blinde_skotske_barde_synger_til_harpen_sin_svanesang.jpg/1280px-Ossian._Den_gamle_blinde_skotske_barde_synger_til_harpen_sin_svanesang.jpg",
+		"size": [
+			1280,
+			1506
+		],
+		"crop": null
+	},
+	"theme/zeal": {
+		"title": "Joan of Arc miniature graded",
+		"artist": "Unknown",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Joan_of_Arc_miniature_graded.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Joan_of_Arc_miniature_graded.jpg/1280px-Joan_of_Arc_miniature_graded.jpg",
+		"size": [
+			1280,
+			1907
+		],
+		"crop": null
+	},
+	"theme/fisher": {
+		"title": "Winslow Homer - The Fog Warning - Google Art Project",
+		"artist": "Winslow Homer",
+		"year": "1885",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Winslow_Homer_-_The_Fog_Warning_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Winslow_Homer_-_The_Fog_Warning_-_Google_Art_Project.jpg/1280px-Winslow_Homer_-_The_Fog_Warning_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			801
+		],
+		"crop": null
+	},
+	"theme/shipwright": {
+		"title": "Edward Hicks, American - Noah's Ark - Google Art Project",
+		"artist": "Edward Hicks, American, 1780 - 1849 (1780 - 1849) – Artist/Maker (American) Born",
+		"year": "1846",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Edward_Hicks%2C_American_-_Noah's_Ark_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Edward_Hicks%2C_American_-_Noah%27s_Ark_-_Google_Art_Project.jpg/1280px-Edward_Hicks%2C_American_-_Noah%27s_Ark_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			1117
+		],
+		"crop": null
+	},
+	"theme/gambler": {
+		"title": "Caravaggio - The Cardsharps (1596-97) Kimbell Art Museum",
+		"artist": "Caravaggio",
+		"year": "1596",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Caravaggio_-_The_Cardsharps_(1596-97)_Kimbell_Art_Museum.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Caravaggio_-_The_Cardsharps_%281596-97%29_Kimbell_Art_Museum.jpg/1280px-Caravaggio_-_The_Cardsharps_%281596-97%29_Kimbell_Art_Museum.jpg",
+		"size": [
+			1280,
+			920
+		],
+		"crop": null
+	},
+	"theme/urchin": {
+		"title": "Bartolomé Esteban Murillo - Joven mendigo (1645-50)",
+		"artist": "Bartolomé Esteban Murillo",
+		"year": "1645",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Bartolom%C3%A9_Esteban_Murillo_-_Joven_mendigo_(1645-50).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Bartolom%C3%A9_Esteban_Murillo_-_Joven_mendigo_%281645-50%29.jpg/1280px-Bartolom%C3%A9_Esteban_Murillo_-_Joven_mendigo_%281645-50%29.jpg",
+		"size": [
+			1280,
+			1553
+		],
+		"crop": null
+	},
+	"theme/folk hero": {
+		"title": "Vastnetsov 1914",
+		"artist": "Viktor Vasnetsov",
+		"year": "1914",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Vastnetsov_1914.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Vastnetsov_1914.jpg",
+		"size": [
+			1000,
+			843
+		],
+		"crop": null
+	},
+	"theme/thunder": {
+		"title": "Rhinegold and the Valkyries p 070",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_070.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Rhinegold_and_the_Valkyries_p_070.jpg",
+		"size": [
+			1478,
+			2092
+		],
+		"crop": null
+	},
+	"theme/fire": {
+		"title": "Rhinegold and the Valkyries p 158",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_158.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/1/15/Rhinegold_and_the_Valkyries_p_158.jpg",
+		"size": [
+			1474,
+			2050
+		],
+		"crop": null
+	},
+	"theme/valkyrie": {
+		"title": "Rhinegold and the Valkyries p 102",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_102.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Rhinegold_and_the_Valkyries_p_102.jpg",
+		"size": [
+			1462,
+			2066
+		],
+		"crop": null
+	},
+	"theme/serpent": {
+		"title": "Rhinegold and the Valkyries p 050",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_050.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Rhinegold_and_the_Valkyries_p_050.jpg",
+		"size": [
+			1470,
+			2106
+		],
+		"crop": null
+	},
+	"theme/ravens": {
+		"title": "Rhinegold and the Valkyries p 138",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_138.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Rhinegold_and_the_Valkyries_p_138.jpg/1280px-Rhinegold_and_the_Valkyries_p_138.jpg",
+		"size": [
+			1280,
+			1095
+		],
+		"crop": null
+	},
+	"theme/rainbow": {
+		"title": "Rhinegold and the Valkyries p 072",
+		"artist": "Arthur Rackham",
+		"year": "1910",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rhinegold_and_the_Valkyries_p_072.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Rhinegold_and_the_Valkyries_p_072.jpg",
+		"size": [
+			1474,
+			2064
+		],
+		"crop": null
+	},
+	"theme/queen": {
+		"title": "Arthur-Pyle Queen Morgana loses Excalibur His Sheath",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Queen_Morgana_loses_Excalibur_His_Sheath.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Arthur-Pyle_Queen_Morgana_loses_Excalibur_His_Sheath.JPG",
+		"size": [
+			1271,
+			1500
+		],
+		"crop": null
+	},
+	"theme/enchantress": {
+		"title": "Arthur-Pyle The Enchantress Vivien",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Enchantress_Vivien.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/1/10/Arthur-Pyle_The_Enchantress_Vivien.JPG",
+		"size": [
+			1344,
+			1500
+		],
+		"crop": null
+	},
+	"theme/mounted": {
+		"title": "Arthur-Pyle Mounted Knight",
+		"artist": "Howard Pyle",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Mounted_Knight.JPG",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Arthur-Pyle_Mounted_Knight.JPG",
+		"size": [
+			1500,
+			1256
+		],
+		"crop": null
+	},
+	"theme/night boat": {
+		"title": "Pg 092 - Burning the Ship",
+		"artist": "Howard Pyle",
+		"year": "1911",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Pg_092_-_Burning_the_Ship.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Pg_092_-_Burning_the_Ship.jpg",
+		"size": [
+			1386,
+			2228
+		],
+		"crop": null
+	},
+	"theme/galleon": {
+		"title": "Frontispiece - An Attack on a Galleon",
+		"artist": "Howard Pyle",
+		"year": "1905",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Frontispiece_-_An_Attack_on_a_Galleon.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Frontispiece_-_An_Attack_on_a_Galleon.jpg",
+		"size": [
+			1468,
+			2194
+		],
+		"crop": null
+	},
+	"theme/vigil": {
+		"title": "Boys King Arthur - N. C. Wyeth - p316",
+		"artist": "N. C. Wyeth",
+		"year": "1922",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Boys_King_Arthur_-_N._C._Wyeth_-_p316.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Boys_King_Arthur_-_N._C._Wyeth_-_p316.jpg",
+		"size": [
+			1587,
+			1983
+		],
+		"crop": null
+	},
+	"theme/polar": {
+		"title": "Houghton Lowell 4230 53 Everything about her",
+		"artist": "Edmond Dulac",
+		"year": "1915",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Houghton_Lowell_4230_53_Everything_about_her.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Houghton_Lowell_4230_53_Everything_about_her.jpg/1280px-Houghton_Lowell_4230_53_Everything_about_her.jpg",
+		"size": [
+			1280,
+			1566
+		],
+		"crop": null
+	},
+	"theme/spirits": {
+		"title": "Houghton Lowell 4230.53 Circle of mist",
+		"artist": "Edmond Dulac",
+		"year": "1915",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Houghton_Lowell_4230.53_Circle_of_mist.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Houghton_Lowell_4230.53_Circle_of_mist.jpg/1280px-Houghton_Lowell_4230.53_Circle_of_mist.jpg",
+		"size": [
+			1280,
+			1552
+		],
+		"crop": null
+	},
+	"theme/swarm": {
+		"title": "Edmund-dulac-the-entomologists-dream-1909",
+		"artist": "Edmund Dulac (22 October 1882 - 25 May 1953)",
+		"year": "1909",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Edmund-dulac-the-entomologists-dream-1909.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Edmund-dulac-the-entomologists-dream-1909.jpg",
+		"size": [
+			1634,
+			1500
+		],
+		"crop": null
+	},
+	"theme/bones": {
+		"title": "Rubáiyát of Omar Khayyám - lxx",
+		"artist": "Edmund Dulac",
+		"year": "1909",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_lxx.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_lxx.jpg/1280px-Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_lxx.jpg",
+		"size": [
+			1280,
+			1654
+		],
+		"crop": null
+	},
+	"theme/unicorn": {
+		"title": "Edmund dulac the maid and the unicorn2024 CKS 22681 0010 000(120329)",
+		"artist": "Edmund Dulac",
+		"year": "1938",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Edmund_dulac_the_maid_and_the_unicorn2024_CKS_22681_0010_000(120329).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Edmund_dulac_the_maid_and_the_unicorn2024_CKS_22681_0010_000%28120329%29.jpg/1280px-Edmund_dulac_the_maid_and_the_unicorn2024_CKS_22681_0010_000%28120329%29.jpg",
+		"size": [
+			1280,
+			1384
+		],
+		"crop": null
+	},
+	"theme/feast": {
+		"title": "Rubáiyát of Omar Khayyám - xi",
+		"artist": "Edmund Dulac",
+		"year": "1909",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xi.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xi.jpg/1280px-Rub%C3%A1iy%C3%A1t_of_Omar_Khayy%C3%A1m_-_xi.jpg",
+		"size": [
+			1280,
+			1654
+		],
+		"crop": null
+	},
+	"theme/mirror": {
+		"title": "John William Waterhouse (1849-1917) - Destiny - BURGM-paoil17 - Towneley Hall Art Gallery And Museum",
+		"artist": "John William Waterhouse",
+		"year": "1900",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:John_William_Waterhouse_(1849-1917)_-_Destiny_-_BURGM-paoil17_-_Towneley_Hall_Art_Gallery_And_Museum.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/John_William_Waterhouse_%281849-1917%29_-_Destiny_-_BURGM-paoil17_-_Towneley_Hall_Art_Gallery_And_Museum.jpg",
+		"size": [
+			763,
+			944
+		],
+		"crop": null
+	},
+	"theme/voyage": {
+		"title": "Edmund Blair Leighton - Return of the Viking raiding party (study)",
+		"artist": "Edmund Blair Leighton",
+		"year": "",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Edmund_Blair_Leighton_-_Return_of_the_Viking_raiding_party_(study).jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Edmund_Blair_Leighton_-_Return_of_the_Viking_raiding_party_%28study%29.jpg/1280px-Edmund_Blair_Leighton_-_Return_of_the_Viking_raiding_party_%28study%29.jpg",
+		"size": [
+			1280,
+			1615
+		],
+		"crop": null
+	},
+	"theme/spider": {
+		"title": "Arthur Rackham Little Miss Muffet",
+		"artist": "Arthur Rackham",
+		"year": "1913",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_Little_Miss_Muffet.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/85/Arthur_Rackham_Little_Miss_Muffet.jpg",
+		"size": [
+			1200,
+			1640
+		],
+		"crop": null
+	},
+	"theme/skull rider": {
+		"title": "Билибин img606",
+		"artist": "Ivan Bilibin",
+		"year": "2008",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg/1280px-%D0%91%D0%B8%D0%BB%D0%B8%D0%B1%D0%B8%D0%BD_img606.jpg",
+		"size": [
+			1280,
+			1653
+		],
+		"crop": null
+	},
+	"theme/moon": {
+		"title": "Caspar David Friedrich - Two Men Contemplating the Moon - Google Art Project",
+		"artist": "Caspar David Friedrich",
+		"year": "1819",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Two_Men_Contemplating_the_Moon_-_Google_Art_Project.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Caspar_David_Friedrich_-_Two_Men_Contemplating_the_Moon_-_Google_Art_Project.jpg/1280px-Caspar_David_Friedrich_-_Two_Men_Contemplating_the_Moon_-_Google_Art_Project.jpg",
+		"size": [
+			1280,
+			1026
+		],
+		"crop": null
+	},
+	"theme/comet": {
+		"title": "William Turner of Oxford 1859 Donati's Comet",
+		"artist": "William Turner",
+		"year": "1858",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:William_Turner_of_Oxford_1859_Donati's_Comet.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/William_Turner_of_Oxford_1859_Donati%27s_Comet.jpg/1280px-William_Turner_of_Oxford_1859_Donati%27s_Comet.jpg",
+		"size": [
+			1280,
+			900
+		],
+		"crop": null
+	},
+	"theme/caterpillar": {
+		"title": "Alice 05a-1116x1492",
+		"artist": "Sir John Tenniel",
+		"year": "1865",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Alice_05a-1116x1492.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Alice_05a-1116x1492.jpg",
+		"size": [
+			1116,
+			1492
+		],
+		"crop": null
+	},
+	"theme/automaton": {
+		"title": "Racknitz - The Turk 3",
+		"artist": "Joseph Racknitz",
+		"year": "1789",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Racknitz_-_The_Turk_3.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Racknitz_-_The_Turk_3.jpg/1280px-Racknitz_-_The_Turk_3.jpg",
+		"size": [
+			1280,
+			1166
+		],
+		"crop": null
+	},
+	"theme/scholar": {
+		"title": "Holbein-erasmus",
+		"artist": "Hans Holbein the Younger",
+		"year": "1523",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Holbein-erasmus.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/3/30/Holbein-erasmus.jpg",
+		"size": [
+			1618,
+			2290
+		],
+		"crop": null
+	},
+	"theme/orrery": {
+		"title": "Wright of Derby, The Orrery",
+		"artist": "Joseph Wright of Derby",
+		"year": "1766",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Wright_of_Derby%2C_The_Orrery.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Wright_of_Derby%2C_The_Orrery.jpg/1280px-Wright_of_Derby%2C_The_Orrery.jpg",
+		"size": [
+			1280,
+			898
+		],
+		"crop": null
+	},
+	"theme/watch": {
+		"title": "La ronda de noche, por Rembrandt van Rijn",
+		"artist": "Rembrandt",
+		"year": "1642",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg",
+		"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg/1280px-La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg",
+		"size": [
+			1280,
+			1041
+		],
+		"crop": null
+	},
+	"theme/longship": {
+		"title": "Viking attack on Guérande, from a Saint-Aubin MS",
+		"artist": "Abbey of Saint-Aubin",
+		"year": "1100",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File:Viking_attack_on_Gu%C3%A9rande%2C_from_a_Saint-Aubin_MS.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/7/78/Viking_attack_on_Gu%C3%A9rande%2C_from_a_Saint-Aubin_MS.jpg",
+		"size": [
+			956,
+			1270
+		],
+		"crop": null
 	}
 }

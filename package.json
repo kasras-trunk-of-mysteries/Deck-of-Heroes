@@ -1,6 +1,6 @@
 {
 	"name": "deck-of-heroes",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"private": true,
 	"type": "module",
 	"description": "D&D 5e character builder: one Windows exe, card-table interface, audited rules.",

@@ -54,7 +54,7 @@
 			"insight"
 		],
 		"sp:skill": [
-			"survival"
+			"perception"
 		],
 		"bg:ability": [
 			"wis",
@@ -66,13 +66,13 @@
 			"Dwarvish"
 		],
 		"fighter|xphb:L1:fighting style": [
-			"dueling|xphb"
+			"defense|xphb"
 		],
 		"fighter|xphb:L4:ability score improvement>war caster|xphb:ability": [
 			"int"
 		],
 		"fighter|xphb:L6:ability score improvement": [
-			"great weapon fighting|xphb"
+			"defensive duelist|xphb"
 		],
 		"fighter|xphb:mastery": [
 			"battleaxe|xphb",
@@ -87,24 +87,21 @@
 			"wis"
 		],
 		"bg:feat:spell": [
-			"prestidigitation|xphb",
-			"toll the dead|xphb"
+			"poison spray|xphb",
+			"sword burst|tce"
 		],
 		"bg:feat:spell2": [
-			"witch bolt|xphb"
-		],
-		"sp:spell": [
-			"mage hand|xphb"
+			"cause fear|xge"
 		],
 		"fighter|xphb:eldritch knight|fighter|xphb|xphb:cantrips": [
-			"chill touch|xphb",
-			"blade ward|xphb"
+			"arcane pulse|wow",
+			"dancing lights|xphb"
 		],
 		"fighter|xphb:eldritch knight|fighter|xphb|xphb:spells": [
-			"burning hands|xphb",
-			"color spray|xphb",
-			"magic missile|xphb",
-			"ice knife|xphb"
+			"silvery barbs|scc",
+			"protection from evil and good|xphb",
+			"expeditious retreat|xphb",
+			"false life|xphb"
 		],
 		"bg:gear": [
 			"B"

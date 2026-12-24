@@ -1,13 +1,14 @@
 <script lang="ts">
 	// One decision at a time in the middle, the hero's parchment beside it.
 	import {fade} from "svelte/transition";
-	import {backgroundDeck, choiceDeck, classDeck, putAway, speciesDeck} from "../cards/deck.ts";
+	import {backgroundDeck, choiceDeck, putAway, speciesDeck} from "../cards/deck.ts";
 	import Deck from "../cards/Deck.svelte";
 	import {advice} from "../lib/advice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import type {Stop} from "../lib/path.ts";
 	import Abilities from "../stops/Abilities.svelte";
 	import Book from "../stops/Book.svelte";
+	import ClassDeck from "../stops/ClassDeck.svelte";
 	import Finish from "../stops/Finish.svelte";
 	import Gained from "../stops/Gained.svelte";
 	import Heading from "../stops/Heading.svelte";
@@ -48,8 +49,7 @@
 		{:else if stop}{#key stop.id}
 			<div class="stage" in:fade={{duration: game.still ? 0 : 220}}>
 				{#if stop.view === "class"}
-					<Heading title="Choose a class" ask="What does your hero do when trouble comes?" />
-					<div class="fill"><Deck items={classDeck(db, hero, game.book!.likes)} chosen={hero.levels[0]?.cls} away={putAway(db, hero, "class")} verb="Choose the" onchoose={id => take("class", id)} onlater={() => game.skip()} /></div>
+					<ClassDeck onchoose={id => take("class", id)} />
 				{:else if stop.view === "level"}<Level />
 				{:else if stop.view === "species"}
 					<Heading title="Choose a species" ask="What people does your hero come from?" />

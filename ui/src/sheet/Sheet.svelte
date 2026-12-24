@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
 	import {ABILITY_NAME, coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
-	import {spellLine} from "../lib/facts.ts";
+	import {faithOf, spellLine} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
@@ -107,7 +107,7 @@
 					{#each [["Armor", s.armor], ["Weapons", s.weapons], ["Tools", s.tools], ["Languages", s.languages]] as const as [k, l]}{#if l.length}<p class="line"><strong>{k}.</strong> {l.map(x => x.name).join(", ")}</p>{/if}{/each}
 				{:else}
 					<h2>{hero.name || "Unnamed hero"}</h2>
-					{#each [["Alignment", hero.details.alignment], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong>{k}.</strong> {v}</p>{/if}{/each}
+					{#each [["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong>{k}.</strong> {v}</p>{/if}{/each}
 					<label class="line"><strong>Notes</strong><textarea rows="8" value={hero.details.notes ?? ""} onchange={e => game.change(c => { c.details.notes = e.currentTarget.value; })}></textarea></label>
 				{/if}
 			</div>

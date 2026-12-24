@@ -30,6 +30,15 @@ const book = (db: Db, c: Character, e: Ent): string | undefined => (e.source ===
 /** How many entries of this kind are put away: the other edition's, and older printings. */
 export const putAway = (db: Db, c: Character, kind: Kind): number => db.all(kind).filter(e => !e._versionBase && closed(db, e, c)).length;
 
+/** Plain answers to "What does your hero do when trouble comes?" and the classes each fits. Only a help for finding a card. */
+export const LEANINGS: Record<string, string[]> = {
+	"Fight up close": ["barbarian", "fighter", "monk", "paladin", "warrior", "death knight", "demon hunter", "warrior sidekick"],
+	"Shoot from afar": ["fighter", "ranger", "rogue", "hunter", "artificer"],
+	"Cast spells": ["wizard", "sorcerer", "warlock", "bard", "cleric", "druid", "artificer", "mage", "evoker", "priest", "shaman", "mystic", "spellcaster sidekick"],
+	"Heal and protect": ["cleric", "druid", "bard", "paladin", "priest", "shaman", "evoker"],
+	"Sneak and trick": ["rogue", "bard", "monk", "ranger", "expert sidekick"],
+	"Call on beasts": ["druid", "ranger", "hunter"],
+};
 export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: string; primary: string; complexity: string}>): DeckItem[] {
 	return edition(db, c, "class").map(e => {
 		const l = likes?.get(e.name.toLowerCase());

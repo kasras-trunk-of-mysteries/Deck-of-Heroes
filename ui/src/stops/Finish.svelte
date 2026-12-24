@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Name, portrait and the parts of a hero no rule decides. Only the name is needed.
-	import {extraName} from "../../../engine/index.ts";
+	import {extraName, plain} from "../../../engine/index.ts";
 	import {artOf, pictures} from "../cards/deck.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
+	import {search} from "../lib/search.ts";
 	import Foot from "./Foot.svelte";
 	import Heading from "./Heading.svelte";
 	const hero = $derived(game.hero!), d = $derived(hero.details);
@@ -12,7 +13,12 @@
 	const all = pictures.filter(p => !p.startsWith("table/"));
 	let stamped = $state(false);
 	let choosing = $state(false);
-	const set = (k: "alignment" | "looks" | "story" | "trinket" | "portrait", v: string) => game.change(c => { if (v) c.details[k] = v; else delete c.details[k]; });
+	/** Newest books first, so a god told of twice shows up in the fuller, newer words. */
+	const gods = game.db!.all("deity").toReversed().filter((g, i, l) => l.findIndex(x => x.name === g.name && x.pantheon === g.pantheon) === i);
+	let find = $state("");
+	const god = $derived(d.faith ? game.db!.get("deity", d.faith) : undefined);
+	const near = $derived.by(() => { if (!find) return []; const f = search(find, gods, g => g.name, g => [g.title, g.pantheon, ...(g.domains ?? []), ...(g.altNames ?? [])].join(" ")); return [...f.hits, ...f.also].slice(0, 8); });
+	const set = (k: "alignment" | "faith" | "looks" | "story" | "trinket" | "portrait", v: string) => game.change(c => { if (v) c.details[k] = v; else delete c.details[k]; });
 	const alignment = $derived(game.book!.alignments.find(a => a.name === d.alignment));
 	const left = $derived(game.todo);
 	function seal (): void {
@@ -35,6 +41,11 @@
 			<div class="line"><h3>Alignment</h3>
 				<div class="nine">{#each game.book!.alignments as a}<button class:on={a.name === d.alignment} onclick={() => set("alignment", a.name === d.alignment ? "" : a.name)}>{a.name}</button>{/each}</div>
 				{#if alignment}<p class="say">{alignment.text}</p>{/if}
+			</div>
+			<div class="line"><h3>Faith</h3>
+				{#if god}<p><button class="link" onclick={() => game.read_("deity", god._uid)}>{god.name}</button>{god.title ? `, ${plain(god.title)}` : ""}. <button class="words" onclick={() => set("faith", "")}>Take back</button></p>
+				{:else}<input class="god" type="text" placeholder="A god your hero follows, if any: a name, or a word such as sea or death" aria-label="Search the gods" bind:value={find}>
+					{#each near as g (g._uid)}<button class="pick" onclick={() => { set("faith", g._uid); find = ""; }}>{g.name}<small>{[g.title && plain(g.title), g.pantheon].filter(Boolean).join(", ")}</small></button>{/each}{/if}
 			</div>
 			<div class="line"><h3>A trinket</h3><p>{d.trinket ?? "Roll once for a small thing touched by mystery."} <button class="words" onclick={() => set("trinket", game.book!.trinkets[rollDie(100) - 1])}>{d.trinket ? "Roll again" : "Roll"}</button></p></div>
 			<label class="line"><h3>Looks</h3><textarea rows="2" value={d.looks ?? ""} onchange={e => set("looks", e.currentTarget.value.trim())}></textarea></label>
@@ -62,6 +73,12 @@
 	.nine button { color: var(--ink-soft); border-bottom: 1.5px solid transparent; justify-self: start; }
 	.nine button:hover { color: var(--deep); }
 	.nine .on { color: var(--deep); font-weight: 700; border-color: var(--deep); }
+	.god { width: 100%; padding: 4px 2px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-faint); font-style: italic; color: var(--ink); }
+	.god::placeholder { color: var(--ink-faint); }
+	.god:focus { outline: none; border-color: var(--deep); }
+	.pick { display: block; width: 100%; text-align: left; padding: 3px 2px; }
+	.pick:hover { color: var(--deep); }
+	.pick small { margin-left: 10px; font-style: italic; color: var(--ink-soft); }
 	.say { font-size: 16px; font-style: italic; margin-top: 7px; }
 	textarea { width: 100%; resize: none; background: rgb(255 248 230 / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 4px 6px; color: var(--ink); }
 	.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }

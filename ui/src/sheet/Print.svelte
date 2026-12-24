@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The same hero on paper: one page of numbers, then every rule in full, then a card for each spell.
 	import {coins, plain, signed, type Feature} from "../../../engine/index.ts";
-	import {spellDuration, spellLine, spellParts, spellRange, spellTime} from "../lib/facts.ts";
+	import {faithOf, spellDuration, spellLine, spellParts, spellRange, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
@@ -15,7 +15,7 @@
 
 <div class="print">
 	<div class="first">
-		<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}</p><p>{[s.background?.name, hero.details.alignment, s.size].filter(Boolean).join(", ")}</p></div></header>
+		<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}</p><p>{[s.background?.name, hero.details.alignment, faithOf(game.db!, hero) && `follows ${faithOf(game.db!, hero)}`, s.size].filter(Boolean).join(", ")}</p></div></header>
 		<div class="two"><div><Stats /></div><div><Fight />
 			<p class="line"><strong>Armor training.</strong> {names(s.armor) || "None"}</p>
 			<p class="line"><strong>Weapons.</strong> {names(s.weapons)}</p>

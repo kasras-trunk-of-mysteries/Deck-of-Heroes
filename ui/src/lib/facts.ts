@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, cap, coins, creatureLine, DAMAGE, plain, SIZE, type Ability, type Db, type Ent} from "../../../engine/index.ts";
+import {ABILITY_NAME, cap, coins, creatureLine, DAMAGE, plain, SIZE, type Ability, type Character, type Db, type Ent} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -89,6 +89,9 @@ export function properties (db: Db, i: Ent): string {
 	}).join(", ");
 }
 
+/** The god a hero follows, by name. */
+export const faithOf = (db: Db, c: Character): string => (c.details.faith ? db.get("deity", c.details.faith)?.name ?? "" : "");
+
 export function facts (db: Db, e: Ent): Fact[] {
 	const out: Fact[] = [];
 	const add = (label: string, value: string | number | undefined | null | false) => { if (value) out.push([label, String(value)]); };
@@ -125,6 +128,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 		case "creature": add("", `${creatureLine(e).split(", CR")[0]}. ${db.bookName(e.source)}`); break;
 		case "reward": add("", e.type === "Other" ? "Gift" : e.type); add("Rarity", e.rarity && cap(e.rarity)); break;
 		case "charoption": add("", [e.optionType].flat().map((t: string) => GIFT_KIND[t] ?? "").filter(Boolean).join(", ")); add("Prerequisite", prerequisite(e)); break;
+		case "deity": add("", [e.title && cap(plain(e.title)), `${e.pantheon === "Unknown" ? "" : `${e.pantheon} `}deity`].filter(Boolean).join(". ")); add("Also called", e.altNames?.join(", ")); add("Alignment", e.alignment?.map((a: string) => ({L: "Lawful", N: "Neutral", C: "Chaotic", G: "Good", E: "Evil", U: "Unaligned"})[a] ?? a).join(" ")); add("Domains", e.domains?.join(", ")); add("Symbol", e.symbol && plain(e.symbol)); add("Province", e.province); add("Worshipers", e.worshipers && plain(String(e.worshipers))); add("Home", e.plane && plain(String(e.plane))); break;
 		case "skill": add("Ability", ABILITY_NAME[e.ability as Ability]); break;
 		case "optionalfeature": add("Prerequisite", prerequisite(e)); break;
 	}

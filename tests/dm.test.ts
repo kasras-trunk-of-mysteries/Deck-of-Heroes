@@ -32,6 +32,17 @@ describe("DM override", () => {
 		const c = choice(derive(fighter(1, num({[`count:${id}`]: 1})), db), id);
 		expect([c.given, c.count]).toEqual([2, 3]);
 	});
+	it("keeps rare languages closed until the DM allows one", () => {
+		// "With your DM's permission, you can instead choose a language from the Exotic Languages table or a secret language" (2014), and the Rare Languages table (2024)
+		const ask = (extra: Partial<Character> = {}) => choice(derive(fighter(1, extra), db), "lang:start");
+		const of = (n: string, c = ask()) => c.options.find(o => o.label === n)!;
+		expect(of("Elvish").blocked).toBeUndefined();
+		expect(of("Abyssal").blocked).toBe("A rare language, only with your DM's permission");
+		expect(of("Common").blocked).toMatch(/already know/);
+		expect(ask({picks: {"lang:start": ["Abyssal", "Elvish"]}}).lost).toHaveLength(1);
+		const c = ask({dm: {allow: ["lang:start>Abyssal"]}, picks: {"lang:start": ["Abyssal", "Elvish"]}});
+		expect(c.picked).toEqual(["Abyssal", "Elvish"]);
+	});
 	it("allows an option the rules forbid", () => {
 		const id = "fighter|xphb:L4:ability score improvement";
 		const before = choice(derive(fighter(4), db), id);

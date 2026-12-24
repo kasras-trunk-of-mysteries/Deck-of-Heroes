@@ -31,13 +31,14 @@
 		background: linear-gradient(rgb(0 0 0 / .1), rgb(0 0 0 / .38)), url("/tex/leather.webp") center / 260px;
 		box-shadow: var(--shadow);
 	}
-	img { display: block; width: calc(100% - 14px); height: 58%; margin: 7px 7px 0; object-fit: cover; border-radius: 8px 8px 0 0; }
-	.words-side { flex: 1; min-height: 0; margin: 0 7px 7px; padding: 11px 16px 10px; display: flex; flex-direction: column; background: linear-gradient(color-mix(in srgb, var(--deep-card, var(--deep)) 62%, transparent), rgb(20 9 5 / .72)); border-top: 1.5px solid #b08a45; border-radius: 0 0 8px 8px; }
+	/* The words take what they need, at least their usual share, and the picture gives way */
+	img { display: block; width: calc(100% - 14px); flex: 1 1 0; min-height: 0; margin: 7px 7px 0; object-fit: cover; border-radius: 8px 8px 0 0; }
+	.words-side { flex: none; min-height: calc(42% - 14px); margin: 0 7px 7px; padding: 11px 16px 10px; display: flex; flex-direction: column; background: linear-gradient(color-mix(in srgb, var(--deep-card, var(--deep)) 62%, transparent), rgb(20 9 5 / .72)); border-top: 1.5px solid #b08a45; border-radius: 0 0 8px 8px; }
 	h3 { font: 700 clamp(21px, calc(var(--h, 433px) * .0596), 30px)/1.05 var(--title); color: var(--brass-light); text-align: center; text-shadow: 0 2px 3px rgb(0 0 0 / .7); }
 	.line { flex: none; margin-top: 6px; font-size: clamp(13.5px, calc(var(--h, 433px) * .0293), 16.5px); line-height: 1.3; color: #eadcbd; text-align: center; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 	.three { -webkit-line-clamp: 3; line-clamp: 3; }
 	ul { list-style: none; margin: auto 0 0; padding: 6px 0 0; text-align: center; font: 500 clamp(12.5px, calc(var(--h, 433px) * .0255), 14.5px)/1.32 var(--caps); color: var(--brass); }
-	.bare .words-side { margin: 7px; border-top: 0; border-radius: 8px; justify-content: center; padding: 18px; }
+	.bare .words-side { flex: 1; min-height: 0; margin: 7px; border-top: 0; border-radius: 8px; justify-content: center; padding: 18px; }
 	.bare .line { -webkit-line-clamp: 12; line-clamp: 12; margin-top: 12px; }
 	.bare ul { margin-top: 12px; font-size: clamp(14px, calc(var(--h, 433px) * .032), 17px); line-height: 1.5; }
 	.bare .words-side { justify-content: center; }

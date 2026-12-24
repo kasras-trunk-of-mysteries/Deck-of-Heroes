@@ -107,7 +107,7 @@
 			</div>
 		{:else if !spread && !open}
 			<div class="names">
-				{#each items as item, i}<button class:now={i === at} class:down={!!item.blocked} class:mine={item.id === chosen} onclick={() => to(i)}>{item.title}</button>{/each}
+				{#each items as item, i}<button class:now={i === at} class:down={!!item.blocked} class:mine={item.id === chosen} onclick={() => to(i)}>{item.title}{#if item.book && items.some(o => o !== item && o.title === item.title)}<small>{item.book}</small>{/if}</button>{/each}
 			</div>
 		{:else if !open}<div class="names"></div>{/if}
 	</div>
@@ -139,7 +139,7 @@
 	.slot:focus-visible { outline-offset: 6px; border-radius: 14px; }
 	/* Out of sight behind the open page, and out of reach of the Tab key as well */
 	.open .slot { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
-	.page { position: absolute; inset: -92px 0 -40px; margin: auto; z-index: 40; width: min(100%, 760px); border-radius: 6px; display: flex; flex-direction: column; box-shadow: var(--shadow), inset 0 0 60px rgb(120 84 34 / .32); }
+	.page { position: absolute; inset: calc(var(--cover, 92px) * -1) 0 -40px; margin: auto; z-index: 40; width: min(100%, 760px); border-radius: 6px; display: flex; flex-direction: column; box-shadow: var(--shadow), inset 0 0 60px rgb(120 84 34 / .32); }
 	.page .scroll { flex: 1; min-height: 0; padding: 28px 38px 12px; }
 	.turn { align-self: center; padding: 8px 14px 10px; }
 	.below { min-height: 46px; display: flex; align-items: center; justify-content: center; }
@@ -148,7 +148,7 @@
 	.names button:hover { color: var(--brass-light); opacity: 1; }
 	.names .down { opacity: .42; }
 	.names .now { color: var(--brass-light); opacity: 1; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-	.index { inset: -92px 0 0; width: min(100%, 860px); }
+	.index { inset: calc(var(--cover, 92px) * -1) 0 0; width: min(100%, 860px); }
 	.index h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 16px 0 4px; }
 	.cols { columns: 3 200px; column-gap: 26px; }
 	.cols button { display: block; width: 100%; padding: 3px 6px 4px; border-radius: 4px; text-align: left; font-size: 16.5px; line-height: 1.25; color: var(--ink); break-inside: avoid; }
