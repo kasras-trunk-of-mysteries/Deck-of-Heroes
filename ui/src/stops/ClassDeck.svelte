@@ -21,6 +21,8 @@
 <style>
 	.fill { flex: 1; min-height: 0; --cover: 123px; }
 	.answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin: -8px auto 8px; }
+	/* An open card lies on top of them */
+	.answers:has(+ .fill :global(.page)) { visibility: hidden; }
 	button { padding: 3px 2px; font-style: italic; font-size: 16.5px; line-height: 1.3; color: var(--chalk-soft); border-bottom: 1.5px solid transparent; text-shadow: 0 1px 3px #000; }
 	button:hover { color: var(--chalk); }
 	.on { color: var(--brass-light); border-color: var(--brass); }

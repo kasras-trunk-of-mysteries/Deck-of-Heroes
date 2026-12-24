@@ -8,7 +8,6 @@ All rules of both editions, search, "Decide later", DM override, creatures, gift
 
 ## Ideas
 - [ ] Lunar Sorcery, Circle Spells and other features that let you pick one spell from a list to cast for free are counted as uses, not per spell
-- [ ] A field for the hero's god, for tables that use one
 - [ ] Svelte prints deprecation warnings for `class:` and `{@const}`. Harmless, but worth a tidy-up
 
 ## When a new 5etools release should be used
