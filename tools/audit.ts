@@ -6,7 +6,7 @@
 // node tools/audit.ts --accept   record the current text as reviewed and the open sentences as read. Only after reading every one of them.
 import fs from "node:fs";
 import path from "node:path";
-import {fingerprint, ledger, openSentences, RULES} from "../engine/index.ts";
+import {fingerprint, ledger, openSentences, PLAY_RULES, RULES, textBits, type Edition} from "../engine/index.ts";
 import {readKey} from "../engine/ledger/open.ts";
 import {allText, APPLIED, inScope, NO_RULE, statusOf} from "../engine/ledger/scope.ts";
 import {packageProblems} from "../engine/ledger/packages.ts";
@@ -24,6 +24,13 @@ export async function audit (): Promise<{problems: string[]; open: string[]; rea
 	const counts: Record<string, number> = {};
 	const byKey = new Map<string, Rule[]>();
 	const books = new Map<string, string>();
+
+	// 0. The rules of playing are quoted from the rulebooks too
+	for (const ed of ["2014", "2024"] as Edition[]) {
+		const src = ed === "2014" ? "PHB" : "XPHB", book = (await readJson(`book/book-${src.toLowerCase()}.json`)).bookData[0].data;
+		const text = [...textBits(book), ...(["condition", "status", "variantrule"] as const).flatMap(k => db.all(k).filter(e => e.source === src).flatMap(e => textBits(e.entries)))].map(b => b.text).join(" ");
+		for (const [k, q] of Object.entries(PLAY_RULES[ed])) if (!text.includes(q)) problems.push(`The play rule "${k}" (${ed}) quotes text that isn't in the book: ${q}`);
+	}
 
 	// 1. Every quote is in the data, word for word, and leads to something
 	for (const r of RULES) {

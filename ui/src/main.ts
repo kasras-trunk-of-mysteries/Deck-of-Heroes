@@ -15,4 +15,4 @@ mount(App, {target: document.getElementById("app")!});
 void game.open();
 
 // The window calls this just before it closes, so the last change is never lost
-Object.assign(window, {lastWords: () => { void game.saveNow(); }});
+Object.assign(window, {lastWords: () => { void game.saveNow(); void game.savePlayNow(); }});

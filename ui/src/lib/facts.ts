@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, cap, coins, creatureLine, DAMAGE, plain, SIZE, type Ability, type Character, type Db, type Ent} from "../../../engine/index.ts";
+import {ABILITY_NAME, cap, coins, creatureLine, DAMAGE, plain, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -135,9 +135,71 @@ export function facts (db: Db, e: Ent): Fact[] {
 	return out;
 }
 
+const and = (x: string[], w = "and"): string => (x.length < 3 ? x.join(` ${w} `) : `${x.slice(0, -1).join(", ")}, ${w} ${x.at(-1)}`);
+/** A class's core traits, as the book's own table prints them. */
+export function classFacts (e: Ent): Fact[] {
+	const p = e.startingProficiencies;
+	const primary = (e.primaryAbility ?? []).map((a: any) => and(Object.keys(a).map(k => ABILITY_NAME[k as Ability]))).join(" or ");
+	const skills = p.skills?.[0]?.choose;
+	const armor = (p.armorProficiencies ?? []).flatMap((a: any) => Object.keys(a)).map((k: string) => (k === "shield" ? "Shields" : `${cap(k)} armor`));
+	const all = (l: any[]): string => and(l.map(w => plain(typeof w === "string" ? w : w.full ?? w.proficiency ?? "")).filter(Boolean).map(w => (/^(simple|martial)$/i.test(w) ? `${cap(w)} weapons` : cap(w))));
+	/** What this class asks of a hero who already has another one, and what it then gives. */
+	const second = (): string => {
+		const m = e.multiclassing;
+		if (!m) return "";
+		const need = (r: Record<string, any>): string => Object.entries(r).map(([k, v]) => (k === "or" ? v.map((x: any) => Object.entries(x).map(([a, n]) => `${ABILITY_NAME[a as Ability]} ${n}`).join(" or ")).join(" or ") : `${ABILITY_NAME[k as Ability]} ${v}`)).join(" and ");
+		const g = m.proficienciesGained ?? {};
+		const get = [
+			g.skills?.[0]?.choose && `${g.skills[0].choose.count === 1 ? "one skill" : `${g.skills[0].choose.count} skills`} from the list above`,
+			g.weapons?.length && all(g.weapons).toLowerCase(),
+			g.tools?.length && all(g.tools),
+			g.armorProficiencies && and(Object.keys(g.armorProficiencies[0]).map((k: string) => (k === "shield" ? "shields" : `${k} armor`))),
+		].filter(Boolean).join(", ");
+		return `Needs ${m.requirements ? need(m.requirements) : `13 in ${primary}`}. ${get ? `Gives ${get}.` : "Gives no new proficiencies."}`;
+	};
+	return ([
+		["Primary ability", primary],
+		["Hit Point Die", `D${e.hd.faces} per ${e.name} level`],
+		["Saving throws", and(e.proficiency.map((a: Ability) => ABILITY_NAME[a]))],
+		["Skills", skills ? `Choose ${skills.count}: ${and(skills.from.map(cap), "or")}` : ""],
+		["Weapons", all(p.weapons ?? [])],
+		["Tools", all(p.tools ?? [])],
+		["Armor training", and(armor)],
+		["As a second class", second()],
+	] as Fact[]).filter(r => r[1]);
+}
+
+/** What a species adds to ability scores in the 2014 books. */
+function raises (e: Ent): string {
+	return (e.ability ?? []).map((a: any) => Object.entries<any>(a).map(([k, v]) => {
+		if (k in ABILITY_NAME) return `${ABILITY_NAME[k as Ability]} ${v < 0 ? "−" : "+"}${Math.abs(v)}`;
+		if (k !== "choose") return "";
+		if (v.weighted) return `${v.weighted.weights.map((w: number) => `+${w}`).join(" and ")} of your choice`;
+		return `+${v.amount ?? 1} to ${v.count ?? 1} of your choice`;
+	}).filter(Boolean).join(", ")).filter(Boolean).join("; or ");
+}
+
+/** The facts that matter when two entries of one kind lie side by side. */
+export function sideFacts (db: Db, e: Ent): Fact[] {
+	const out: Fact[] = [];
+	const own = e._kind === "class" ? (e.isSidekick ? [] : classFacts(e)) : facts(db, e);
+	for (const [k, v] of own) out.push([k || "Kind", v]);
+	if (e._kind === "species") {
+		out.push(["Raises", raises(e)], ["Darkvision", e.darkvision ? `${e.darkvision} feet` : ""], ["Resistance", (e.resist ?? []).map((r: any) => (typeof r === "string" ? cap(r) : "one of your choice")).join(", ")]);
+		out.push(["Traits", (e.entries as any[]).map(x => x?.name && !/^(Age|Alignment|Size|Speed|Languages|Creature Type|Darkvision|Ability Score Increase)$/.test(x.name) ? plain(x.name) : "").filter(Boolean).join(", ")]);
+	}
+	// Backgrounds open with a list of named lines: skills, tools, feat, equipment
+	for (const x of [e.entries].flat()) if (x?.type === "list") for (const i of x.items) if (i?.type === "item" && i.name && (i.entry ?? i.entries?.length === 1)) out.push([plain(i.name).replace(/:$/, ""), plain(String(i.entry ?? i.entries[0]))]);
+	out.push(["Book", db.bookName(e.source)]);
+	return out.filter(f => f[1]);
+}
+
 const GIFT_KIND: Record<string, string> = {CS: "Character Secret", SG: "Supernatural Gift", "RF:B": "Background feature", DG: "Dark Gift"};
 const NOUN: Partial<Record<string, string>> = {
 	spell: "Spell", feat: "Feat", item: "Gear", species: "Species", background: "Background", class: "Class", subclass: "Subclass", language: "Language", skill: "Skill", optionalfeature: "Option",
-	creature: "Creature", reward: "Gift", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
+	creature: "Creature", reward: "Gift", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", term: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
 };
 export const noun = (kind: string): string => NOUN[kind] ?? "Rule";
+
+/** Spells that lie in the book and are prepared as well are listed once, as prepared. */
+export const spellsOnce = (s: Sheet): GrantedSpell[] => s.spells.filter(p => p.how !== "book" || !s.spells.some(x => x.uid === p.uid && x.how !== "book"));

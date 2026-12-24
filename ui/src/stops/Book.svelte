@@ -50,6 +50,8 @@
 		for (const o of free) { const g = group(o); m.set(g, [...(m.get(g) ?? []), o]); }
 		return [...m].sort(([a], [b]) => (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
 	});
+	/** Lays what is on the right page beside something else on this list. */
+	const compare = () => { game.versus = {list: choice.options.filter(o => o.kind && o.uid && !o.part).map(o => ({kind: o.kind!, uid: o.uid!, title: o.label, note: note(o)})), a: see!.uid!, b: null, go: uid => { find = ""; shown = choice.options.find(o => o.uid === uid)?.id ?? null; }}; };
 	/** With nothing picked yet, the right page shows the rule that grants this choice. */
 	const source = $derived(choice.from.kind && choice.from.uid ? db.get(choice.from.kind, choice.from.uid) : undefined);
 
@@ -91,6 +93,7 @@
 				{#if see.blocked && !choice.picked.includes(see.id)}<p class="stop">{see.blocked} <button class="words dm" onclick={() => { game.allow(choice.id, see.id); why = ""; }}>DM override: allow it</button></p>
 				{:else if see.allowed}<p class="stop">Your DM allows this. {see.allowed} <button class="words dm" onclick={() => game.allow(choice.id, see.id)}>Take that back</button></p>{/if}
 				<Reading kind={see.kind} uid={see.uid} part={see.part} small mine />
+				{#if !see.part && choice.options.length > 1}<button class="words beside" onclick={compare}>Compare with another</button>{/if}
 			{:else if source?.entries && (see || lim.locked || (choice.from.kind !== "background" && choice.from.kind !== "species"))}<article class="entry"><h3>{choice.from.label}</h3><Entries entries={source.entries} depth={1} mine refs="skip" /></article>
 			{:else}<p class="none">Point at a name to read about it.</p>{/if}
 		</div>
@@ -126,6 +129,7 @@
 	.off { opacity: .62; }
 	.off .mark { border-style: dashed; }
 	.shut { margin: 12px 0 4px 32px; }
+	.beside { margin-top: 14px; padding-left: 0; }
 	.stop { font-style: italic; font-weight: 700; color: var(--deep); margin-bottom: 10px; }
 	.none { color: var(--ink-soft); font-style: italic; padding: 12px; }
 	.count { font-style: italic; color: var(--chalk-soft); }

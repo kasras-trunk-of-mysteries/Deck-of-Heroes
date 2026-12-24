@@ -31,7 +31,9 @@ export const shelfOf = (source: string): Shelf =>
 export type Kind =
 	| "class" | "subclass" | "classFeature" | "subclassFeature" | "species" | "background" | "feat" | "optionalfeature"
 	| "spell" | "item" | "itemType" | "itemProperty" | "itemMastery" | "language" | "deity" | "charoption" | "reward"
-	| "psionic" | "creature" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule";
+	| "psionic" | "creature" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule"
+	/** A section of a rulebook that explains a word of the game. */
+	| "term";
 
 export class Db {
 	books = new Map<string, Book>();

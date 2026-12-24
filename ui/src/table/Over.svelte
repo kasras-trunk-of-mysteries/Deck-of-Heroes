@@ -6,6 +6,12 @@
 	import {bridge} from "../lib/bridge.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Reading from "../text/Reading.svelte";
+	import Casting from "../play/Casting.svelte";
+	import Resting from "../play/Resting.svelte";
+	import Ahead from "./Ahead.svelte";
+	import History from "./History.svelte";
+	import Versus from "./Versus.svelte";
+	import Words from "./Words.svelte";
 	const note = $derived(game.notes.at(-1));
 	const go = $derived({y: 22, duration: game.still ? 0 : 200});
 	let credits = $state(false);
@@ -21,8 +27,8 @@
 		tuning = true;
 		game.sum = {...s, num: {...s.num, value: Math.round(to * 100) / 100, parts: by ? [...own, {label: "DM override", value: by, dm: true}] : own}};
 	}
-	const close = () => { if (game.sum) game.sum = null; else if (game.notes.length) game.notes = []; else game.drawer = false; };
-	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && (game.sum || game.notes.length || game.drawer)) { e.stopPropagation(); close(); } };
+	const close = () => { if (game.sum) game.sum = null; else if (game.notes.length) game.notes = []; else if (game.words) game.words = false; else if (game.casting) game.casting = null; else if (game.resting) game.resting = null; else if (game.ahead) game.ahead = null; else if (game.versus) game.versus = null; else if (game.history) game.history = null; else game.drawer = false; };
+	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && game.covered) { e.stopPropagation(); close(); } };
 	const books = $derived(game.db ? [...new Set((["class", "subclass", "species", "background", "feat", "spell", "item"] as const).flatMap(k => game.db!.all(k).map(e => e.source)))].map(s => game.db!.bookName(s)).sort() : []);
 	let shelf = $state(false);
 	const list = [...new Map(Object.values(art).map(a => [a.title, a])).values()];
@@ -34,6 +40,8 @@
 	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.drawer = false; }}>
 		<div class="sheet paper scroll" in:fly={go} role="dialog" aria-label="Table rules">
 			<h2>Table rules</h2>
+			<h3>Words of the game</h3>
+			<Words />
 			<h3>Books on the shelf</h3>
 			<p>{books.length} books, all by Wizards of the Coast. <button class="link" onclick={() => (shelf = !shelf)}>{shelf ? "Hide the list" : "Show the list"}</button></p>
 			{#if shelf}<p class="soft">{books.join(", ")}.</p>{/if}
@@ -41,12 +49,48 @@
 				{#if game.hero.edition === "2014"}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.origin} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, origin: on}; }); }}> This hero may change what their species brings: ability increases, languages and proficiencies ("Customizing Your Origin" from Tasha's Cauldron of Everything)</label>{/if}{/if}
 			<h3>Movement</h3>
 			<label class="tick"><input type="checkbox" checked={!game.still} onchange={e => { game.still = !e.currentTarget.checked; game.settle(); }}> Cards slide, dice tumble, candles flicker</label>
-			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}
+			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. Earlier versions are kept too: the three dots on a hero's card lead to them. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}
 			<h3>Pictures</h3>
 			<p>Paintings and drawings from old books and museums, free for everyone to use. <button class="link" onclick={() => (credits = !credits)}>{credits ? "Hide the list" : "Show the list"}</button></p>
 			{#if credits}<ul>{#each list as a}<li>{a.title}{a.artist ? `, ${a.artist}` : ""}{a.year ? `, ${a.year}` : ""}{a.licence.startsWith("CC BY") ? ` (Wellcome Collection, ${a.licence})` : ""}</li>{/each}</ul>{/if}
 			<button class="words shut" onclick={() => (game.drawer = false)}>Close</button>
 		</div>
+	</div>
+{/if}
+
+{#if game.history}
+	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.history = null; }}>
+		<div class="sheet paper" in:fly={go} role="dialog" aria-label="Earlier versions"><History hero={game.history} /><div class="ends"><button class="words" onclick={() => (game.history = null)}>Close</button></div></div>
+	</div>
+{/if}
+
+{#if game.versus}
+	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.versus = null; }}>
+		<div class="sheet paper wide" in:fly={go} role="dialog" aria-label="Compare"><Versus /><div class="ends"><button class="words" onclick={() => (game.versus = null)}>Close</button></div></div>
+	</div>
+{/if}
+
+{#if game.resting}
+	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.resting = null; }}>
+		<div class="sheet paper" in:fly={go} role="dialog" aria-label="Rest"><Resting /><div class="ends">{#if game.resting !== "which"}<button class="words" onclick={() => (game.resting = "which")}>The other rest</button>{/if}<button class="words" onclick={() => (game.resting = null)}>Not now</button></div></div>
+	</div>
+{/if}
+
+{#if game.casting}
+	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.casting = null; }}>
+		<div class="sheet paper sum" in:fly={go} role="dialog" aria-label="Cast a spell"><Casting /><div class="ends"><button class="words" onclick={() => (game.casting = null)}>Not now</button></div></div>
+	</div>
+{/if}
+
+{#if game.words}
+	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.words = false; }}>
+		<div class="sheet paper sum" in:fly={go} role="dialog" aria-label="Look up a word"><h2>Look up a word</h2><Words /><div class="ends"><button class="words" onclick={() => (game.words = false)}>Close</button></div></div>
+	</div>
+{/if}
+
+{#if game.ahead}
+	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.ahead = null; }}>
+		<div class="sheet paper tall" in:fly={go} role="dialog" aria-label="Levels 1 to 20"><Ahead {...game.ahead} /><div class="ends"><button class="words" onclick={() => (game.ahead = null)}>Close</button></div></div>
 	</div>
 {/if}
 
@@ -87,13 +131,16 @@
 	</div>
 {/if}
 
-{#if game.word}
-	<div class="word" in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>Bring back</button>{/if}</div>
+{#if game.word && (game.stage !== "play" || game.covered)}
+	<div class="word" in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
 {/if}
 
 <style>
 	.over { position: fixed; inset: 0; z-index: 100; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: rgb(8 4 2 / .58); padding: 30px; }
 	.sheet { width: min(620px, 100%); max-height: 100%; padding: 30px 38px 20px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(0 0 0 / .7), inset 0 0 60px rgb(120 84 34 / .3); }
+	.wide { width: min(1080px, 100%); height: min(820px, 100%); }
+	.wide > .ends { margin-top: auto; }
+	.tall { width: min(700px, 100%); height: min(820px, 100%); }
 	.in { min-height: 0; margin-right: -20px; padding-right: 20px; }
 	.quiet { align-self: flex-start; font-size: 14.5px; opacity: .8; padding-left: 0; }
 	.dm { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-style: italic; color: var(--ink-soft); }

@@ -1,5 +1,13 @@
 # TODO
 
+## Checkpoint, 2026-12-24: seven features written, not finished
+Backups and earlier versions, tapping game words, "Levels 1 to 20", comparing cards, "My turn", play mode and "Save as PDF" are written and committed. Still to do:
+- Read the results of a full `npm test` and of `node tools/table.mjs` (new: clicks through all of the above). Both were started but not read
+- Run `tools/walks.mjs`, `keys`, `later`, `creatures`, `offers` and `cards` again
+- Compile the exe: the C# for backups, repairing a damaged hero, the play file and the PDF (`HeroStore.cs`, `Table.cs`) has never been compiled or run
+- Extend `tests/exe/run.mjs` with those four, then build, test, and replace the exe in the player's folder. That one is still the build of 6c4a589, where a wizard's prepared spells are listed as not prepared (fixed here in `addSpell`)
+- Bring README.md and AGENTS.md up to date: new files, new commands, and it no longer only builds heroes
+
 All rules of both editions, search, "Decide later", DM override, creatures, gifts and pictures are done (2026-12-24). The program is one exe with the rules inside.
 
 ## Not tested yet

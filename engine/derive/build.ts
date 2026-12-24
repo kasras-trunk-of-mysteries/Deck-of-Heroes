@@ -849,8 +849,8 @@ export class Build {
 	/** Marks a spell the hero has as castable without a slot. */
 	freeCast (uid: string, max: Num, back: string): void { for (const s of this.spells) if (s.uid === uid && s.how !== "book") s.free = {max, back}; }
 	addSpell (s: Omit<GrantedSpell, "ent">): void {
-		// The same spell from the same feature is one spell, whether a field or a sentence names it
-		if (this.spells.some(x => x.uid === s.uid.toLowerCase() && (x.from.uid === s.from.uid && x.from.label === s.from.label || s.how === "cantrip" && x.how === "cantrip" && x.ability === s.ability && !s.free && !x.free && x.from.kind !== "feat"))) return;
+		// The same spell from the same feature is one spell, whether a field or a sentence names it. Lying in the book and being prepared are two things
+		if (this.spells.some(x => x.uid === s.uid.toLowerCase() && (x.how === "book") === (s.how === "book") && (x.from.uid === s.from.uid && x.from.label === s.from.label || s.how === "cantrip" && x.how === "cantrip" && x.ability === s.ability && !s.free && !x.free && x.from.kind !== "feat"))) return;
 		this.spells.push({...s, uid: s.uid.toLowerCase(), ent: this.db.need("spell", s.uid)});
 	}
 }

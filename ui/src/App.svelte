@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {fade} from "svelte/transition";
 	import {game} from "./lib/game.svelte.ts";
+	import Play from "./play/Play.svelte";
 	import Sheet from "./sheet/Sheet.svelte";
 	import Build from "./table/Build.svelte";
 	import Edition from "./table/Edition.svelte";
@@ -23,11 +24,12 @@
 
 	function key (e: KeyboardEvent): void {
 		if (!e.ctrlKey || !game.hero || (e.target as HTMLElement).closest?.("input, textarea")) return;
+		if (game.stage === "play") { if (e.key === "z") { e.preventDefault(); game.undoPlay(); } return; }
 		if (e.key === "z" && !e.shiftKey) { e.preventDefault(); game.undo(); } else if (e.key === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) { e.preventDefault(); game.redo(); }
 	}
 </script>
 
-<svelte:window bind:innerWidth={wide} bind:innerHeight={high} onkeydown={key} onbeforeunload={() => void game.saveNow()} />
+<svelte:window bind:innerWidth={wide} bind:innerHeight={high} onkeydown={key} onbeforeunload={() => { void game.saveNow(); void game.savePlayNow(); }} />
 <div class="app" class:still={game.still} style:zoom={near} style:height="{high / near}px" style:--deep={deep[0]} style:--deep-dark={deep[1]}>
 	<div class="wood noprint" aria-hidden="true"><i></i></div>
 	{#key waiting ? "opening" : game.stage}
@@ -36,6 +38,7 @@
 			{:else if game.stage === "table"}<Heroes />
 			{:else if game.stage === "edition"}<Edition />
 			{:else if game.stage === "sheet"}<Sheet />
+			{:else if game.stage === "play"}<Play />
 			{:else}<Build />{/if}
 		</div>
 	{/key}

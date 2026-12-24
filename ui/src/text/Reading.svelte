@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Everything the book says about one thing: its facts, its introduction, and its full rules text.
+	import {setContext} from "svelte";
 	import {printed, type Ent, type Kind} from "../../../engine/index.ts";
 	import {classUid, subclassUid} from "../lib/refs.ts";
 	import {facts, masteryUid, noun} from "../lib/facts.ts";
@@ -7,12 +8,16 @@
 	import ClassTable from "./ClassTable.svelte";
 	import Entries from "./Entries.svelte";
 	import Rich from "./Rich.svelte";
+	import Term from "./Term.svelte";
 	import Statblock from "./Statblock.svelte";
 	import SubclassTable from "./SubclassTable.svelte";
 
-	let {kind, uid, part, mine = false, small = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean} = $props();
+	let {kind, uid, part, mine = false, small = false, bare = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean; /** Without its name and facts, which already stand beside it. */ bare?: boolean} = $props();
 	const db = game.db!;
+	setContext("reading", () => uid);
 	const e = $derived(db.need(kind, uid));
+	/** Facts whose rule goes by another name. */
+	const LABEL: Record<string, string> = {Range: "Spell Range", Mastery: "Weapon Mastery"};
 	const fluff = $derived(db.fluff.get(`${kind}:${e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid}`));
 	const list = $derived(facts(db, e));
 	/** The introduction usually sits inside a section that repeats the name. */
@@ -34,11 +39,11 @@
 </script>
 
 <article class="entry" class:small>
-	<header>
+	{#if !bare}<header>
 		<h2>{part ?? printed(e)}</h2>
 		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{noun(kind)}</p>{/if}
 	</header>
-	{#if list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>{/if}
+	{/if}{#if !bare && list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt><Term word={LABEL[k] ?? k}>{k}</Term></dt><dd><Rich text={v} /></dd></div>{/each}</dl>{/if}
 
 	{#if part}
 		<Entries entries={block?.entries ?? block?.entry ?? []} depth={1} {mine} />

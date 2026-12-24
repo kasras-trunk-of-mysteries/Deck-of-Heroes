@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A hand of cards: one in front, two behind on each side, the rest in the deck.
 	import {fly} from "svelte/transition";
+	import {classOf} from "../lib/ahead.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {about} from "../lib/look.ts";
 	import {search} from "../lib/search.ts";
@@ -34,12 +35,16 @@
 		return d > n / 2 ? d - n : d;
 	};
 	const canRead = $derived(!!now?.uid && !now.blocked);
+	/** What the front card can be laid beside: every card of this deck that has a text. */
+	const others = $derived(items.filter(i => i.kind && i.uid));
+	const compare = () => { game.versus = {list: others.map(i => ({kind: i.kind!, uid: i.uid!, title: i.title, note: i.book})), a: now.uid!, b: null, go: uid => go(items.find(i => i.uid === uid)!)}; };
+	const levels = () => { const e = game.db!.need(now.kind!, now.uid!); game.ahead = now.kind === "class" ? {cls: now.uid!} : {cls: classOf(game.db!, e)._uid, sub: now.uid!}; };
 	let wheel = 0;
 
 	const to = (i: number) => { at = (i + items.length) % items.length; open = false; };
 	function choose (): void { if (now && !now.blocked) onchoose(now.id); }
 	function key (e: KeyboardEvent): void {
-		if (game.notes.length || game.sum || game.drawer) return;
+		if (game.covered) return;
 		if ((e.target as HTMLElement).closest?.("input, textarea")) {
 			if (e.key === "Enter" && find && shown[0]) { e.preventDefault(); go(shown[0]); field?.blur(); }
 			if (e.key === "Escape") { e.stopImmediatePropagation(); find = ""; index = false; field?.blur(); }
@@ -112,10 +117,10 @@
 		{:else if !open}<div class="names"></div>{/if}
 	</div>
 	<div class="foot">
-		{#if canRead && !open && !index}<button class="words side" onclick={() => (open = true)}>Read the whole card</button>{:else}<span class="side"></span>{/if}
+		{#if canRead && !index}<div class="side">{#if now.kind === "class" || now.kind === "subclass"}<button class="words" onclick={levels}>Levels 1 to 20</button>{/if}{#if !open}<button class="words" onclick={() => (open = true)}>Read the whole card</button>{/if}</div>{:else}<span class="side"></span>{/if}
 		{#if index}<button class="plate" disabled={!find || !shown.length || !!shown[0]?.blocked} onclick={() => go(shown[0])}>{find && shown[0] ? `Go to ${shown[0].title}` : "Pick a name"}</button>
 		{:else}<button class="plate" disabled={!now || !!now.blocked} onclick={choose}>{verb} {now?.title}</button>{/if}
-		{#if onlater && !chosen && !index}<button class="words later" onclick={onlater}>Decide later</button>{:else}<span class="side"></span>{/if}
+		<div class="later">{#if onlater && !chosen && !index}<button class="words" onclick={onlater}>Decide later</button>{/if}{#if canRead && !index && others.length > 1}<button class="words" onclick={compare}>Compare</button>{/if}</div>
 	</div>
 </div>
 
@@ -162,6 +167,6 @@
 	.seek input::placeholder { color: var(--chalk-soft); opacity: .8; }
 	.seek input:focus { outline: none; border-color: var(--brass-light); }
 	.foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 14px 0 4px; }
-	.side { justify-self: end; margin-right: 26px; }
-	.later { justify-self: start; margin-left: 26px; }
+	.side { justify-self: end; margin-right: 26px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 22px; }
+	.later { justify-self: start; margin-left: 26px; display: flex; flex-wrap: wrap; gap: 0 22px; }
 </style>

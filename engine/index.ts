@@ -34,6 +34,9 @@ export {EXTRA_KINDS, extraName} from "./derive/extras.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
+export * from "./play.ts";
+export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
+export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
 export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024];
 const ruleMap = new Map<string, Rule>();

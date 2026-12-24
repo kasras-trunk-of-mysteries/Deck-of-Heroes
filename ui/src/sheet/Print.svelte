@@ -1,13 +1,14 @@
 <script lang="ts">
-	// The same hero on paper: one page of numbers, then every rule in full, then a card for each spell.
+	// The same hero on paper: one page of numbers, then a turn at a glance, every rule in full, and a card for each spell. Two columns, so that a phone can show one at a time.
 	import {coins, plain, signed, type Feature} from "../../../engine/index.ts";
-	import {faithOf, spellDuration, spellLine, spellParts, spellRange, spellTime} from "../lib/facts.ts";
+	import {faithOf, spellDuration, spellLine, spellParts, spellRange, spellsOnce, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
 	import Fight from "./Fight.svelte";
 	import Statblock from "../text/Statblock.svelte";
 	import Stats from "./Stats.svelte";
+	import Turn from "./Turn.svelte";
 	let {who, features}: {who: string; features: Feature[]} = $props();
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
 	const names = (l: {name: string}[]) => l.map(x => x.name).join(", ");
@@ -26,12 +27,13 @@
 			{#each s.casting as c}<p class="line"><strong>{c.from.join(", ")}.</strong> Spell save DC {c.dc.value}, attack {signed(c.attack.value)}.</p>{/each}
 		</div></div>
 	</div>
+	<div class="rules turn"><h2>My turn</h2><Turn all /></div>
 	<div class="rules">
 		<h2>Features</h2>
 		{#each features as f (f.uid + (f.parent ?? ""))}<article class="entry"><h3>{f.name} <small>{f.from}</small></h3>{#if f.numbers.length}<p class="nums">{f.numbers.map(n => `${n.label} ${n.plus && n.num.value >= 0 ? "+" : ""}${n.num.value}${n.unit ?? ""}`).join(", ")}</p>{/if}<Entries entries={f.entries} depth={2} mine refs="skip" /></article>{/each}
 	</div>
 	{#if s.spells.length}
-		<div class="cards">{#each s.spells as p (p.uid + p.from.label)}
+		<div class="rules cards"><h2>Spells</h2>{#each spellsOnce(s).toSorted((a, b) => a.ent.level - b.ent.level || a.ent.name.localeCompare(b.ent.name)) as p (p.uid + p.from.label)}
 			<article class="entry"><h3>{p.ent.name}</h3><p class="kind">{[spellLine(p.ent), p.how === "book" ? "In your spellbook, not prepared" : "", p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.dc ? `Save DC ${p.dc}` : "", p.from.label].filter(Boolean).join(". ")}</p>
 				<p class="meta"><b>Casting time</b> {spellTime(p.ent)}<br><b>Range</b> {spellRange(p.ent)}<br><b>Components</b> {spellParts(p.ent)}<br><b>Duration</b> {spellDuration(p.ent)}</p>
 				<Entries entries={p.ent.entries} depth={2} mine />{#if p.ent.entriesHigherLevel}<Entries entries={p.ent.entriesHigherLevel} depth={2} mine />{/if}</article>
@@ -58,15 +60,16 @@
 		header p { font-size: 18px; line-height: 1.3; }
 		.two { display: grid; grid-template-columns: 1fr 1.12fr; gap: 28px; }
 		.line { font-size: 15px; line-height: 1.35; margin-top: 7px; }
-		.rules { columns: 2; column-gap: 24px; }
-		h2 { font: 700 28px/1.1 var(--title); color: var(--deep); column-span: all; margin-bottom: 8px; }
-		.entry { font-size: 12.5px; line-height: 1.36; }
+		.rules { columns: 2; column-gap: 24px; margin-top: 18px; }
+		.turn { zoom: .86; margin-top: 0; }
+		h2 { font: 700 28px/1.1 var(--title); color: var(--deep); column-span: all; margin-bottom: 8px; break-after: avoid; }
+		.entry { font-size: 13.5px; line-height: 1.38; }
 		.rules .entry { margin-bottom: 11px; }
 		.entry h3 { font-size: 17px; margin: 0; break-after: avoid; }
 		small { font: italic 12px/1 var(--text); color: var(--ink-soft); }
-		.nums { font-weight: 700; }
-		.cards { columns: 3; column-gap: 12px; margin-top: 16px; break-before: page; }
-		.cards .entry { border: 1.2px solid var(--brass-dark); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; break-inside: avoid; }
+		.nums { font-weight: 700; break-after: avoid; }
+		.cards { column-gap: 14px; }
+		.cards .entry { border: 1.2px solid var(--brass-dark); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; break-inside: avoid; }
 		.kind { font-style: italic; color: var(--ink-soft); }
 		.meta { border-block: 1px solid rgb(122 90 34 / .5); padding: 4px 0; margin: 5px 0; line-height: 1.3; }
 	}

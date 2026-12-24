@@ -22,10 +22,17 @@ const ask = <T = any>(op: string, args: Record<string, unknown> = {}): Promise<T
 export interface Start { rules: string; state: "ready" | "blocked"; folder: string; reason?: string; settings?: Settings }
 export interface Settings { still?: boolean }
 
+/** `mended`: heroes whose damaged file was replaced by its latest copy. */
+export interface Laid { heroes: string[]; mended: string[] }
+
 const KEY = "deck-of-heroes:";
+const copies = (id: string): string[] => JSON.parse(localStorage.getItem(`${KEY}earlier:${id}`) || "[]");
 const local = {
 	start: async (): Promise<Start> => ({rules: "/rules/data/", state: "ready", folder: "this browser", settings: JSON.parse(localStorage.getItem(`${KEY}settings`) || "{}")}),
-	list: async (): Promise<string[]> => Object.keys(localStorage).filter(k => k.startsWith(`${KEY}hero:`)).map(k => localStorage.getItem(k)!),
+	list: async (): Promise<Laid> => ({heroes: Object.keys(localStorage).filter(k => k.startsWith(`${KEY}hero:`)).map(k => localStorage.getItem(k)!), mended: []}),
+	keep: async (id: string) => { const now = localStorage.getItem(`${KEY}hero:${id}`), had = copies(id); if (now && had[0] !== now) localStorage.setItem(`${KEY}earlier:${id}`, JSON.stringify([now, ...had].slice(0, 40))); },
+	play: async (id: string): Promise<string | null> => localStorage.getItem(`${KEY}play:${id}`),
+	savePlay: async (id: string, json: string) => { localStorage.setItem(`${KEY}play:${id}`, json); },
 	save: async (id: string, _name: string, json: string) => { localStorage.setItem(`${KEY}hero:${id}`, json); },
 	discard: async (id: string) => { const k = `${KEY}hero:${id}`; localStorage.setItem(`${KEY}gone:${id}`, localStorage.getItem(k)!); localStorage.removeItem(k); },
 	restore: async (id: string) => { const k = `${KEY}gone:${id}`; localStorage.setItem(`${KEY}hero:${id}`, localStorage.getItem(k)!); localStorage.removeItem(k); },
@@ -37,7 +44,17 @@ export const bridge = {
 	start: (): Promise<Start> => (host ? ask("start") : local.start()),
 	/** Lets the player pick another folder when this one can't be written to. */
 	chooseFolder: (): Promise<Start> => (host ? ask("chooseFolder") : local.start()),
-	list: (): Promise<string[]> => (host ? ask("list") : local.list()),
+	list: (): Promise<Laid> => (host ? ask("list") : local.list()),
+	/** Puts a dated copy of the hero, as last saved, with its earlier versions. */
+	keep: (id: string): Promise<void> => (host ? ask("keep", {hero: id}) : local.keep(id)),
+	/** The earlier versions of a hero, newest first. */
+	versions: (id: string): Promise<string[]> => (host ? ask("versions", {hero: id}) : Promise.resolve(copies(id))),
+	/** What happened to a hero during play. */
+	play: (id: string): Promise<string | null> => (host ? ask("play", {hero: id}) : local.play(id)),
+	savePlay: (id: string, json: string): Promise<void> => (host ? ask("savePlay", {hero: id, json}) : local.savePlay(id, json)),
+	/** Saves the finished sheet as a PDF and returns where it lies. A plain browser can only print. */
+	pdf: async (name: string): Promise<string | null> => { if (host) return ask("pdf", {name}); print(); return null; },
+	showFile: (file: string): void => { if (host) void ask("showFile", {file}); },
 	save: (id: string, name: string, json: string): Promise<void> => (host ? ask("save", {hero: id, name, json}) : local.save(id, name, json)),
 	discard: (id: string): Promise<void> => (host ? ask("discard", {hero: id}) : local.discard(id)),
 	restore: (id: string): Promise<void> => (host ? ask("restore", {hero: id}) : local.restore(id)),

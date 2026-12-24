@@ -1,9 +1,11 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, derive, loadRules, newCharacter, plain, type Ability, type Character, type Choice, type Db, type Edition, type Kind, type Num, type Scores, type Sheet} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, loadRules, newCharacter, plain, type Ability, type Character, type Choice, type Db, type Edition, type Kind, newPlay, type Num, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
 import {bridge} from "./bridge.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
 
-type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet";
+type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet" | "play";
+/** One card of a comparison. */
+export interface Side { kind: Kind; uid: string; title: string; note?: string }
 interface BookTables { likes: Map<string, {likes: string; primary: string; complexity: string}>; spread: Map<string, Scores>; measures: Record<Ability, string>; alignments: {name: string; text: string}[]; trinkets: string[]; higher: {from: number; to: number; money: string; magic: string}[] }
 
 class Game {
@@ -26,15 +28,38 @@ class Game {
 	/** Set while a rest is used to change something on the finished sheet. */
 	rest = $state.raw<{id: string; before: Record<string, string[]>} | null>(null);
 
+	/** The list of things a Dungeon Master can give. */
+	gifts = $state(false);
+	/** What happens to the hero at the table. Kept in a file of its own, with its own undo. */
+	play = $state.raw<Play | null>(null);
+	playPast = $state.raw<Play[]>([]);
+	/** The rest being taken: first which one, then what it brings. */
+	resting = $state<"which" | "short" | "long" | null>(null);
+	/** The spell being cast, while the slot for it is chosen. */
+	casting = $state.raw<SpellMove | null>(null);
+	/** The search for a word of the game. */
+	words = $state(false);
+	/** Where a finished change leads back to. */
+	private home: "sheet" | "play" = "sheet";
+	private playTimer: ReturnType<typeof setTimeout> | undefined;
+
 	notes = $state.raw<{kind: Kind; uid: string}[]>([]);
 	sum = $state.raw<{title: string; num: Num; plus?: boolean} | null>(null);
 	drawer = $state(false);
-	/** The list of things a Dungeon Master can give. */
-	gifts = $state(false);
-	/** A short line at the bottom, with an optional way back. */
-	word = $state.raw<{text: string; undo?: () => void} | null>(null);
+	/** A class, and perhaps one of its subclasses, laid out level by level. `now`: how many of those levels the hero has. */
+	ahead = $state.raw<{cls: string; sub?: string; now?: number} | null>(null);
+	/** Two cards side by side, picked from one list. `go` turns the screen beneath to one of them. */
+	versus = $state.raw<{list: Side[]; a: string; b: string | null; go?: (uid: string) => void} | null>(null);
+	/** The hero whose earlier versions are laid out. */
+	history = $state.raw<Character | null>(null);
+	/** Whether a paper lies over the table, so the keys belong to it. */
+	covered = $derived(!!(this.notes.length || this.sum || this.drawer || this.history || this.ahead || this.versus || this.resting || this.casting || this.words));
+	/** A short line at the bottom, with an optional way back or another thing to do. */
+	word = $state.raw<{text: string; undo?: () => void; label?: string} | null>(null);
 	private wordTimer: ReturnType<typeof setTimeout> | undefined;
 	private saveTimer: ReturnType<typeof setTimeout> | undefined;
+	/** When an earlier version of each hero was last put aside. */
+	private kept = new Map<string, number>();
 
 	path = $derived.by<Stop[]>(() => {
 		if (!this.hero || !this.sheet) return [];
@@ -66,12 +91,16 @@ class Game {
 			if (!r.ok) throw new Error(`The rules file "${f}" is missing or damaged.`);
 			return r.json();
 		};
-		const [db, phb] = await Promise.all([loadRules(read, {onProgress: (n, of) => { this.loaded = n / of; }}), read("book/book-xphb.json")]);
+		const [db, ...books] = await Promise.all([loadRules(read, {onProgress: (n, of) => { this.loaded = n / of; }}), ...Object.values(TERM_BOOKS).map(read)]);
+		const shelf = Object.fromEntries(Object.keys(TERM_BOOKS).map((k, i) => [k, books[i]])) as Record<keyof typeof TERM_BOOKS, any>;
+		addTerms(db, shelf);
 		this.db = db;
-		this.book = readBook(phb, db);
-		const heroes = (await bridge.list()).flatMap(j => { try { return [JSON.parse(j) as Character]; } catch { return []; } });
+		this.book = readBook(shelf.xphb, db);
+		const laid = await bridge.list();
+		const heroes = laid.heroes.flatMap(j => { try { return [JSON.parse(j) as Character]; } catch { return []; } });
 		this.heroes = heroes.sort((a, b) => b.updated.localeCompare(a.updated));
 		this.stage = "table";
+		if (laid.mended.length) this.say(`The file of ${laid.mended.join(" and ")} was damaged, so the latest copy took its place.`);
 	}
 
 	// ------------------------------------------------------------ heroes
@@ -92,7 +121,9 @@ class Game {
 	}
 	async toTable (): Promise<void> {
 		await this.saveNow();
-		this.hero = null; this.rise = null; this.rest = null;
+		if (this.hero) void bridge.keep(this.hero.id);
+		await this.savePlayNow();
+		this.hero = null; this.rise = null; this.rest = null; this.play = null;
 		this.stage = "table";
 	}
 	async discard (c: Character): Promise<void> {
@@ -109,9 +140,24 @@ class Game {
 		this.heroes = [twin, ...this.heroes];
 		void bridge.save(twin.id, twin.name, JSON.stringify(twin, null, "\t"));
 	}
-	say (text: string, undo?: () => void): void {
+	/** Lays an earlier version in place of the present one, which is itself kept as a version first. */
+	async goBackTo (v: Character): Promise<void> {
+		await this.saveNow();
+		await bridge.keep(v.id);
+		const now = this.heroes.find(h => h.id === v.id)!;
+		const put = async (c: Character) => {
+			const back = {...structuredClone(c), updated: new Date().toISOString()};
+			if (this.hero?.id === c.id) { this.past = [...this.past, {hero: this.hero, at: this.at}]; this.future = []; this.set(back); }
+			this.heroes = this.heroes.map(h => (h.id === c.id ? back : h));
+			await bridge.save(back.id, back.name, JSON.stringify(back, null, "\t"));
+		};
+		await put(v);
+		this.history = null;
+		this.say(`${v.name || "Your hero"} is as before. The version you had until now is kept as well.`, () => void put(now), "Undo this");
+	}
+	say (text: string, undo?: () => void, label?: string): void {
 		clearTimeout(this.wordTimer);
-		this.word = {text, undo};
+		this.word = {text, undo, label};
 		this.wordTimer = setTimeout(() => { this.word = null; }, undo ? 9000 : 4500);
 	}
 
@@ -135,6 +181,8 @@ class Game {
 		const c = this.hero;
 		if (!c || (!c.levels.length && !c.species && !c.background && !c.name && !c.later?.length)) return;
 		this.heroes = [c, ...this.heroes.filter(h => h.id !== c.id)];
+		// The first change of a day, and one every ten minutes, leaves the version before it as a copy. Not waited for: the window may be closing
+		if (Date.now() - (this.kept.get(c.id) ?? 0) > 600_000) { this.kept.set(c.id, Date.now()); void bridge.keep(c.id).catch(() => {}); }
 		try { await bridge.save(c.id, c.name, JSON.stringify(c, null, "\t")); } catch (e) { this.say(`This hero couldn't be saved: ${(e as Error).message}`); }
 	}
 	undo (): void {
@@ -224,7 +272,7 @@ class Game {
 		else if (this.rise) this.cancelRise();
 		else void this.toTable();
 	}
-	finish (): void { this.rise = null; this.rest = null; this.stage = "sheet"; void this.saveNow(); }
+	finish (): void { this.rise = null; this.rest = null; this.stage = this.home; this.home = "sheet"; void this.saveNow(); }
 	/** The last seal: from now on the hero opens as a finished sheet. */
 	stamp (): void { this.seal("hero"); this.finish(); }
 	/** A second click on the same seal moves on to the next choice in that part. */
@@ -238,6 +286,7 @@ class Game {
 		const s = this.sheet!;
 		if (s.level >= 20) return;
 		if (!s.level) { this.edit("class"); return; }
+		void this.saveNow().then(() => bridge.keep(this.hero!.id));
 		const rise: Rise = {from: s.level, before: Object.fromEntries(s.choices.map(c => [c.id, [...c.picked]])), counts: Object.fromEntries(s.choices.map(c => [c.id, c.count]))};
 		this.change(c => { c.levels.push({cls: c.levels.at(-1)!.cls}); });
 		this.rise = rise;
@@ -246,6 +295,8 @@ class Game {
 	}
 	/** Opens one choice the rules allow changing after a rest. */
 	takeRest (c: Choice): void {
+		if (this.stage === "play") this.home = "play";
+		this.resting = null;
 		this.rest = {id: c.id, before: Object.fromEntries(this.sheet!.choices.map(x => [x.id, [...x.picked]]))};
 		this.stage = "build";
 	}
@@ -256,6 +307,46 @@ class Game {
 		this.future = [];
 		this.stage = "sheet";
 	}
+	// ------------------------------------------------------------ playing
+
+	async startPlay (): Promise<void> {
+		const c = this.hero!;
+		await this.saveNow();
+		let had: Play | null = null;
+		try { had = JSON.parse(await bridge.play(c.id) ?? "null"); } catch { this.say("What happened in the last game couldn't be read, so this one starts fresh."); }
+		if (this.hero?.id !== c.id) return;
+		const fresh = newPlay(c.id, new Date().toISOString());
+		this.play = had?.v === 1 ? {...fresh, ...had} : fresh;
+		this.playPast = [];
+		this.stage = "play";
+	}
+	/** Takes what a rule made of the last blow, spell or rest. What it says appears below, with a way back. */
+	happen (t: Told | Play, say?: string): void {
+		const next = "play" in t ? t.play : t, words = say ?? ("say" in t ? t.say.join(" ") : "");
+		if (next !== this.play) {
+			this.playPast = [...this.playPast.slice(-99), this.play!];
+			this.setPlay(next);
+		}
+		if (words) this.say(words);
+	}
+	private setPlay (p: Play): void {
+		this.play = {...p, updated: new Date().toISOString()};
+		clearTimeout(this.playTimer);
+		this.playTimer = setTimeout(() => void this.savePlayNow(), 300);
+	}
+	async savePlayNow (): Promise<void> {
+		clearTimeout(this.playTimer);
+		if (!this.play) return;
+		try { await bridge.savePlay(this.play.id, JSON.stringify(this.play, null, "\t")); } catch (e) { this.say(`This game couldn't be saved: ${(e as Error).message}`); }
+	}
+	undoPlay (): void {
+		const p = this.playPast.at(-1);
+		if (!p) return;
+		this.playPast = this.playPast.slice(0, -1);
+		this.setPlay(p);
+	}
+	async stopPlay (): Promise<void> { await this.savePlayNow(); this.stage = "sheet"; }
+
 	openChoices = $derived(this.sheet?.choices.filter(c => !choiceDone(c)) ?? []);
 
 	// ------------------------------------------------------------ reading

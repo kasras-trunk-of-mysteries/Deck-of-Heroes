@@ -1,12 +1,10 @@
 <script lang="ts">
 	// The table: every saved hero as a card, and a fresh deck for the next one.
-	import {speciesName, type Character} from "../../../engine/index.ts";
 	import {artOf} from "../cards/deck.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {heroLine} from "../lib/look.ts";
 	import {portrait} from "../lib/portrait.ts";
 	const db = game.db!;
-	const who = (c: Character) => { const e = c.species && db.get("species", c.picks["sp:lineage"]?.[0] ?? c.species), beast = db.get("creature", c.picks[`${c.levels[0]?.cls}:creature`]?.[0] ?? ""); return beast?.name ?? (e && speciesName(e)); };
-	const line = (c: Character) => [who(c), c.levels[0] && `${db.get("class", c.levels[0].cls)?.name} ${c.levels.length}`].filter(Boolean).join(" ") || "Just begun";
 	let held = $state<string | null>(null);
 	const tilt = (i: number) => [-1.6, 1.1, -.5, 1.8, -1.2, .7][i % 6];
 </script>
@@ -22,9 +20,9 @@
 		</button>
 		{#each game.heroes as h, i (h.id)}
 			<div class="wrap" style:rotate="{tilt(i)}deg" role="group" aria-label={h.name || "Unnamed hero"} onmouseleave={() => (held = null)}>
-				<button class="hero" onclick={() => game.take(h)}><img src={portrait(h)} alt=""><h2>{h.name || "Unnamed"}</h2><p>{line(h)}</p></button>
+				<button class="hero" onclick={() => game.take(h)}><img src={portrait(h)} alt=""><h2>{h.name || "Unnamed"}</h2><p>{heroLine(db, h)}</p></button>
 				<button class="more words" aria-label="More for {h.name || 'this hero'}" onclick={() => (held = held === h.id ? null : h.id)}>…</button>
-				{#if held === h.id}<div class="menu paper"><button onclick={() => { game.copy(h); held = null; }}>Make a copy</button><button onclick={() => game.discard(h)}>Remove from the table</button></div>{/if}
+				{#if held === h.id}<div class="menu paper"><button onclick={() => { game.copy(h); held = null; }}>Make a copy</button><button onclick={() => { game.history = h; held = null; }}>Go back to an earlier version</button><button onclick={() => game.discard(h)}>Remove from the table</button></div>{/if}
 			</div>
 		{/each}
 	</div>

@@ -83,7 +83,10 @@ button:disabled { cursor: default; }
 .entry th { font: 500 .92em/1.2 var(--caps); text-align: left; vertical-align: bottom; border-bottom: 1.5px solid var(--ink-soft); padding: .15em .7em .25em 0; }
 .entry td { border-bottom: 1px solid rgb(106 81 54 / .25); padding: .28em .7em .28em 0; vertical-align: top; }
 .link { color: inherit; font: inherit; text-decoration: underline; text-decoration-color: rgb(122 90 34 / .55); text-underline-offset: 2px; text-decoration-thickness: 1px; user-select: text; }
-.link:hover { color: var(--deep); text-decoration-color: currentColor; }
+/* A word of the game the book didn't mark itself: there for whoever wonders, quiet for whoever knows */
+.soft { text-decoration-style: dotted; text-decoration-color: rgb(122 90 34 / .42); }
+.link:disabled { text-decoration: none; }
+.link:hover:not(:disabled) { color: var(--deep); text-decoration-color: currentColor; }
 .mine { font-weight: 700; color: var(--deep); white-space: nowrap; }
 .mine::before { content: " ("; }
 .mine::after { content: ")"; }
@@ -94,4 +97,5 @@ button:disabled { cursor: default; }
 @media print {
 	html, body, #app { height: auto; overflow: visible; background: #fff; }
 	.noprint { display: none !important; }
+	.link { text-decoration: none; }
 }

@@ -133,7 +133,7 @@ export interface Feature {
 	open?: string[];
 }
 
-export interface Resource { id: string; name: string; max: Num; die?: string; back: string; from: Src }
+export interface Resource { id: string; name: string; max: Num; die?: string; back: string; from: Src; /** The number is rolled once, when the item is found. Until then `max` is 0. */ roll?: string }
 export interface Note { on: string; text: string; from: Src }
 export interface Skill { name: string; ability: Ability; num: Num; trained: Src | null; expert: Src | null; notes: Note[] }
 export interface Save { ability: Ability; num: Num; trained: Src | null; notes: Note[] }

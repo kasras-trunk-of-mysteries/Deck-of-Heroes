@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
@@ -157,7 +158,7 @@ sealed class Table : Form {
 
 	// ---------------------------------------------------------------- what the page asks for
 
-	void Answer (string message) {
+	async void Answer (string message) {
 		var m = json.Deserialize<Dictionary<string, object?>>(message);
 		string Arg (string k) => m.TryGetValue(k, out var v) ? v as string ?? "" : "";
 		object? value = null;
@@ -166,8 +167,14 @@ sealed class Table : Form {
 			switch (Arg("op")) {
 				case "start": value = Start(); break;
 				case "chooseFolder": value = ChooseFolder(); break;
-				case "list": value = heroes.List(); break;
+				case "list": value = new {heroes = heroes.List(), mended = heroes.Mended}; break;
 				case "save": heroes.Save(Arg("hero"), Arg("name"), Arg("json")); break;
+				case "keep": heroes.Keep(Arg("hero")); break;
+				case "versions": value = heroes.Versions(Arg("hero")); break;
+				case "play": value = heroes.Play(Arg("hero")); break;
+				case "savePlay": heroes.SavePlay(Arg("hero"), Arg("json")); break;
+				case "pdf": value = heroes.SaveSheet(Arg("name"), await Pdf()); break;
+				case "showFile": if (File.Exists(Arg("file"))) Process.Start("explorer.exe", $"/select,\"{Arg("file")}\""); break;
 				case "discard": heroes.Discard(Arg("hero")); break;
 				case "restore": heroes.Restore(Arg("hero")); break;
 				case "settings": File.WriteAllText(SettingsFile, json.Serialize(m["value"])); break;
@@ -181,6 +188,13 @@ sealed class Table : Form {
 		Send(new {id = m["id"], ok = error == null, value, error});
 	}
 	void Send (object what) { if (!IsDisposed && view.CoreWebView2 is {} core) core.PostWebMessageAsJson(json.Serialize(what)); }
+
+	/// <summary>The page as it would be printed, with a table of contents that a phone can jump through.</summary>
+	async Task<byte[]> Pdf () {
+		var (w, h) = RegionInfo.CurrentRegion.IsMetric ? ("8.27", "11.69") : ("8.5", "11");
+		var made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":{w},\"paperHeight\":{h}}}");
+		return Convert.FromBase64String((string)json.Deserialize<Dictionary<string, object>>(made)["data"]);
+	}
 
 	object Start () {
 		var why = Folder.Open();

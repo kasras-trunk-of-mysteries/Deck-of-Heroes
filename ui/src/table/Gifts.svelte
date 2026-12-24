@@ -22,7 +22,7 @@
 	const note = (o: Option): string => (o.kind === "spell" ? spellLine(db.need("spell", o.uid!)) : o.book ?? "");
 </script>
 
-<svelte:window onkeydown={e => { if (e.key === "Escape" && !game.notes.length && !game.sum) close(); }} />
+<svelte:window onkeydown={e => { if (e.key === "Escape" && !game.covered) close(); }} />
 
 {#snippet row(o: Option)}
 	<button class={["row", has.has(o.id) && "on", shown?.id === o.id && "see"]} aria-pressed={has.has(o.id)} onmouseenter={() => (shown = o)} onfocus={() => (shown = o)} onclick={() => { shown = o; game.give(o.id); }}><span class="mark" aria-hidden="true"></span><span class="name">{o.label}</span><span class="note">{note(o)}</span></button>

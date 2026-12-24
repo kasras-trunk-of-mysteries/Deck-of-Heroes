@@ -61,9 +61,21 @@ export function wearMagic (b: Build, gear: GearItem[]): void {
 		for (const r of [i.vulnerable ?? []].flat()) if (typeof r === "string") b.addDefense("vulnerable", cap(r), src);
 		for (const r of [i.conditionImmune ?? []].flat()) if (typeof r === "string") b.addDefense("condition", cap(r), src);
 		if (i.modifySpeed) speed(b, i.modifySpeed, src);
-		if (i.charges) b.resource(`${o.id}:charges`, `${g.name}: charges`, num(Number(i.charges) || 0, "Charges", src), i.rechargeAmount ? `${plain(String(i.rechargeAmount))} at ${i.recharge ?? "dawn"}` : i.recharge ? `At ${i.recharge}` : "See the item", src);
+		if (i.charges) {
+			const n = Number(i.charges);
+			b.resource(`${o.id}:charges`, `${g.name}: charges`, num(n || 0, n ? "Charges" : `Roll ${plain(String(i.charges))} once and enter the result`, src), recharge(i), src);
+			// The Nine Lives Stealer has as many charges as the dice say when it is found
+			if (!n) b.resources.find(r => r.id === `${o.id}:charges`)!.roll = plain(String(i.charges));
+		}
 		if (i.attachedSpells) spells(b, i, src);
 	}
+}
+
+/** When charges come back. Items with a rule of their own, or none, are left to their text. */
+export function recharge (i: Ent): string {
+	if (i.recharge === "restLong") return "Long Rest";
+	if (!["dawn", "dusk", "midnight"].includes(i.recharge)) return "See the item";
+	return i.rechargeAmount == null || Number(i.rechargeAmount) >= Number(i.charges) ? `At ${i.recharge}` : `${plain(String(i.rechargeAmount))} at ${i.recharge}`;
 }
 
 /** "Your Strength score is 19 while you wear this", or a plain bonus. A score that is already higher stays. */

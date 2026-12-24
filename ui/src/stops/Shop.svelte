@@ -42,6 +42,8 @@
 		const had = c.gear.find(g => g.uid === uid && (g.paid == null) === (paid == null));
 		if (had) { had.qty++; if (paid != null) had.paid = (had.paid ?? 0) + paid; } else c.gear.push(paid == null ? {uid, qty: 1} : {uid, qty: 1, paid});
 	});
+	/** Laid beside any other thing on the list. */
+	const compare = () => { game.versus = {list: all.map(i => ({kind: "item", uid: i._uid, title: i.name, note: isMagic(i) ? cap(i.rarity) : itemLine(db, i)})), a: see!._uid, b: null, go: uid => { shown = uid; }}; };
 	/** Bought things are handed back for what they cost. Starting gear is simply left behind. */
 	const remove = (id: string) => game.change(c => {
 		if (!id.startsWith("own:")) { c.dropped = [...(c.dropped ?? []), id]; return; }
@@ -92,6 +94,7 @@
 		{#if see}<div class="buy">
 			{#if cost != null && !isMagic(see)}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
 			<button class="words" onclick={() => add(see._uid)}>{isMagic(see) ? "Add to the pack" : "Add as a gift"}</button>
+			<button class="words" onclick={compare}>Compare</button>
 		</div>{/if}
 	</div>
 </div>

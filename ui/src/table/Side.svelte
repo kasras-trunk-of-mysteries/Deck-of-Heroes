@@ -5,6 +5,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import {kin} from "../lib/look.ts";
 	import Tap from "../text/Tap.svelte";
+	import Term from "../text/Term.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
 	const who = $derived([kin(s), s.classes.map(c => `${c.name} ${c.level}`).join(", ")].filter(Boolean).join(" "));
 
@@ -37,10 +38,10 @@
 		{#each ABILITIES as a}<div><span>{ABILITY_NAME[a].slice(0, 3)}</span>{#if s.abilities[a].set}<b>{signed(s.abilities[a].mod)}</b><Tap num={s.abilities[a].score} title={ABILITY_NAME[a]} />{:else}<b class="none">–</b>{/if}</div>{/each}
 	</div>
 	<div class="four">
-		<div><span>Armor Class</span><b>{#if s.abilities.dex.set}<Tap num={s.ac} title="Armor Class" />{:else}<i>–</i>{/if}</b></div>
-		<div><span>Hit Points</span><b>{#if s.level && s.abilities.con.set}<Tap num={s.hp} title="Hit Points" />{:else}<i>–</i>{/if}</b></div>
-		<div><span>Initiative</span><b>{#if s.abilities.dex.set}<Tap num={s.initiative} title="Initiative" plus />{:else}<i>–</i>{/if}</b></div>
-		<div><span>Speed</span><b>{#if s.species || s.sidekick}<Tap num={s.speed} title="Speed" />{:else}<i>–</i>{/if}</b></div>
+		<div><span><Term word="Armor Class">Armor Class</Term></span><b>{#if s.abilities.dex.set}<Tap num={s.ac} title="Armor Class" />{:else}<i>–</i>{/if}</b></div>
+		<div><span><Term word="Hit Points">Hit Points</Term></span><b>{#if s.level && s.abilities.con.set}<Tap num={s.hp} title="Hit Points" />{:else}<i>–</i>{/if}</b></div>
+		<div><span><Term word="Initiative">Initiative</Term></span><b>{#if s.abilities.dex.set}<Tap num={s.initiative} title="Initiative" plus />{:else}<i>–</i>{/if}</b></div>
+		<div><span><Term word="Speed">Speed</Term></span><b>{#if s.species || s.sidekick}<Tap num={s.speed} title="Speed" />{:else}<i>–</i>{/if}</b></div>
 	</div>
 	{#key fresh}<div class="new" in:fade={{duration: game.still ? 0 : 350}}>
 		{#if fresh.length}<h3>Just gained</h3><ul>{#each fresh.slice(0, 7) as f}<li>{f}</li>{/each}{#if fresh.length > 7}<li class="more">and {fresh.length - 7} more</li>{/if}</ul>{/if}

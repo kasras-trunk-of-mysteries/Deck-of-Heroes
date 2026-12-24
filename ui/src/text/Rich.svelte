@@ -3,10 +3,13 @@
 	import {ABILITIES, ABILITY_NAME, signed} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {pieces, type Piece} from "../lib/rich.ts";
+	import {getContext} from "svelte";
 	import Self from "./Rich.svelte";
 
 	let {text, kids, mine = false}: {text?: string; kids?: Piece[]; mine?: boolean} = $props();
-	const list = $derived(kids ?? pieces(text ?? "", game.db!));
+	/** The entry being read. It needn't point at itself. */
+	const self = getContext<(() => string) | undefined>("reading");
+	const list = $derived(kids ?? pieces(text ?? "", game.db!, game.hero?.edition));
 
 	/** The hero's own value for what a phrase names, or nothing. Only phrases that start with "your" count. */
 	function own (before: string, phrase: string): string | null {
@@ -38,4 +41,4 @@
 	}
 </script>
 
-{#each list as p, i}{#if "em" in p}{#if p.em === "b"}<b><Self kids={p.kids} {mine} /></b>{:else}<i><Self kids={p.kids} {mine} /></i>{/if}{:else if "kind" in p}<button class="link" onclick={e => { e.stopPropagation(); game.read_(p.kind, p.uid); }}>{p.text}</button>{@const o = own(i ? (list[i - 1] as {text?: string}).text ?? "" : "", p.text)}{#if o}<span class="mine">{o}</span>{/if}{:else}{#each bits(i) as b}{b.t}{#if b.own}<span class="mine">{b.own}</span>{/if}{/each}{/if}{/each}
+{#each list as p, i}{#if "em" in p}{#if p.em === "b"}<b><Self kids={p.kids} {mine} /></b>{:else}<i><Self kids={p.kids} {mine} /></i>{/if}{:else if "kind" in p}<button class="link" class:soft={p.soft} disabled={p.uid === self?.()} onclick={e => { e.stopPropagation(); game.read_(p.kind, p.uid); }}>{p.text}</button>{@const o = own(i ? (list[i - 1] as {text?: string}).text ?? "" : "", p.text)}{#if o}<span class="mine">{o}</span>{/if}{:else}{#each bits(i) as b}{b.t}{#if b.own}<span class="mine">{b.own}</span>{/if}{/each}{/if}{/each}
