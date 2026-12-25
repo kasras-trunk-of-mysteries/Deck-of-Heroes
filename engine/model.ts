@@ -99,7 +99,7 @@ export interface Num { value: number; parts: Part[]; id?: string }
 
 export type ChoiceKind =
 	| "subclass" | "lineage" | "size" | "feat" | "skill" | "tool" | "language" | "skillOrTool" | "expertise" | "ability" | "points"
-	| "spell" | "cantrip" | "option" | "creature" | "gear" | "mastery" | "damage" | "save" | "list";
+	| "world" | "spell" | "cantrip" | "option" | "creature" | "gear" | "mastery" | "damage" | "save" | "list";
 
 export interface Option {
 	/** The heading it is listed under. */
@@ -123,6 +123,8 @@ export interface Option {
 	allowed?: string;
 	/** The rules text itself recommends it. */
 	recommended?: boolean;
+	/** What to show about it when it has no entry of its own in the data. */
+	text?: any[];
 }
 
 export type Step = "class" | "species" | "background" | "abilities" | "languages" | "features" | "spells" | "gear";

@@ -8,6 +8,7 @@ import {
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain} from "../text.ts";
 import type {Sidekick} from "./companions.ts";
+import type {World} from "./worlds.ts";
 import {readDcs, readFree, readUses} from "./autonumbers.ts";
 import {inField, readable} from "./readers.ts";
 
@@ -38,7 +39,7 @@ export interface Rule {
 	finish? (b: Build, o: Owner): void;
 	/** Replaces how a structured field is applied, because the text says more than the field. */
 	replaces?: string[];
-	/** The sentences are in a rulebook chapter rather than in the entry itself. */
+	/** The sentences are in a rulebook chapter rather than in the entry itself: "xphb", or the file for an adventure. */
 	book?: string;
 	/** For a rule that only quotes: which other part of the engine carries it out. */
 	by?: string;
@@ -144,6 +145,8 @@ export class Build {
 	feats: string[] = [];
 	species: Ent | null = null;
 	background: Ent | null = null;
+	/** The world the campaign plays in. */
+	world: World | undefined;
 	/** Maneuvers, invocations and other options taken. */
 	options = new Set<string>();
 	/** Which sentences of an entry nothing here carries out. Set by the ledger. */

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Longer lists open as a book: what can be picked on the left page, its full text on the right.
-	import {crText, type Choice, type Option} from "../../../engine/index.ts";
+	import {crText, worldOf, type Choice, type Option} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {spellLine} from "../lib/facts.ts";
 	import {countNum} from "../lib/dm.ts";
@@ -26,8 +26,12 @@
 	/** Fewer are free than the rules give. */
 	const short = $derived(!choice.optional && mostOf(choice) < choice.count);
 
+	/** What belongs to the campaign's world stands first. */
+	const world = $derived(worldOf(game.hero!));
+	const home = $derived(choice.id.startsWith("world") ? "" : world ? `From your world: ${world.name}` : "");
 	function group (o: Option): string {
 		if (o.group) return o.group;
+		if (home && o.kind && o.uid && !o.part && world!.books.includes(db.get(o.kind, o.uid)?.source)) return home;
 		if (choice.kind === "creature") return `Challenge Rating ${crText(db.need("creature", o.uid!))}`;
 		if (choice.kind === "spell" || choice.kind === "cantrip") { const s = db.need("spell", o.uid!); return s.level ? `Level ${s.level}` : "Cantrips"; }
 		if (choice.kind === "feat") return o.note ?? "";
@@ -48,7 +52,7 @@
 		if (find) return [[found.guess ? "Nothing is called that. These come closest" : "", free], ["Mentioned in their text", also]].filter(([, l]) => l.length) as [string, Option[]][];
 		const m = new Map<string, Option[]>();
 		for (const o of free) { const g = group(o); m.set(g, [...(m.get(g) ?? []), o]); }
-		return [...m].sort(([a], [b]) => (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
+		return [...m].sort(([a], [b]) => Number(b === home && !!home) - Number(a === home && !!home) || (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
 	});
 	/** Lays what is on the right page beside something else on this list. */
 	const compare = () => { game.versus = {list: choice.options.filter(o => o.kind && o.uid && !o.part).map(o => ({kind: o.kind!, uid: o.uid!, title: o.label, note: note(o)})), a: see!.uid!, b: null, go: uid => { find = ""; shown = choice.options.find(o => o.uid === uid)?.id ?? null; }}; };
@@ -59,13 +63,15 @@
 		shown = o.id;
 		why = game.toggle(choice, o.id) ?? "";
 	}
-	$effect(() => { void choice.id; find = ""; shown = null; why = ""; closedOpen = false; });
+	// A pick makes the choice anew, but the search must stay as it was typed. Only another question clears it
+	const asked = $derived(choice.id);
+	$effect(() => { void asked; find = ""; shown = null; why = ""; closedOpen = false; });
 </script>
 
 <Heading title={choice.title} ask={choice.ask} />
 <div class="book">
 	<div class="leaf paper">
-		{#if choice.options.length > 9}<input class="find" type="text" placeholder="Search {choice.options.length} entries" bind:value={find} aria-label="Search the list">{/if}
+		{#if choice.options.length > 9}<input class="find" type="text" placeholder="Search {choice.options.length} entries" bind:value={find} onfocus={e => e.currentTarget.select()} aria-label="Search the list">{/if}
 		<div class="scroll list">
 			{#each groups as [name, options] (name)}
 				{#if name && (groups.length > 1 || find)}<h3>{name}</h3>{/if}
@@ -94,12 +100,13 @@
 				{:else if see.allowed}<p class="stop">Your DM allows this. {see.allowed} <button class="words dm" onclick={() => game.allow(choice.id, see.id)}>Take that back</button></p>{/if}
 				<Reading kind={see.kind} uid={see.uid} part={see.part} small mine />
 				{#if !see.part && choice.options.length > 1}<button class="words beside" onclick={compare}>Compare with another</button>{/if}
+			{:else if see?.text}<article class="entry"><h3>{see.label}</h3><Entries entries={see.text} depth={1} /></article>
 			{:else if source?.entries && (see || lim.locked || (choice.from.kind !== "background" && choice.from.kind !== "species"))}<article class="entry"><h3>{choice.from.label}</h3><Entries entries={source.entries} depth={1} mine refs="skip" /></article>
 			{:else}<p class="none">Point at a name to read about it.</p>{/if}
 		</div>
 	</div>
 </div>
-<Foot label={label ?? "Next"} ready={!!enough} open={!enough} onact={onnext}>
+<Foot label={label ?? (choice.kind === "world" && !choice.picked.length ? "None of these" : "Next")} ready={!!enough} open={!enough} onact={onnext}>
 	{#snippet right()}
 		<span class="count" class:bad={!!why}>{why || (lim.locked && choice.swap && lim.left && enough ? `You may change ${lim.left === 1 ? "one" : lim.left} of these.` : "")}{#if !why && !(lim.locked && choice.swap && lim.left && enough)}<Tap num={countNum(choice)} title={choice.title} text={left > 0 ? (choice.optional ? "This one is up to you" : `${left} more to choose`) : `${choice.picked.length} chosen`} />{/if}</span>
 	{/snippet}
@@ -116,6 +123,7 @@
 	.find::placeholder { color: var(--ink-faint); }
 	.find:focus { outline: none; border-color: var(--deep); }
 	h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 14px 0 3px 8px; }
+	.text h3 { margin-left: 0; }
 	.dm { font-size: 14.5px; }
 	.list > h3:first-child { margin-top: 2px; }
 	.row { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 9px; width: 100%; padding: 5px 8px 6px; border-radius: 4px; color: var(--ink); }

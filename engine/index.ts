@@ -18,6 +18,7 @@ import {MULTICLASS} from "./rules/multiclass.ts";
 import {CREATURES} from "./rules/creatures.ts";
 import {GIFTS} from "./rules/gifts.ts";
 import {PETS} from "./rules/pets.ts";
+import {WORLD_RULES} from "./derive/worlds.ts";
 import {Ledger} from "./ledger/open.ts";
 
 export * from "./model.ts";
@@ -33,6 +34,7 @@ export {swaps} from "./derive/classes.ts";
 export {companionBlock, creaturesIn, masterOf, ONLY_NAMED} from "./derive/companions.ts";
 export {crOf, crText, creatureLine, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
 export {EXTRA_KINDS, extraName} from "./derive/extras.ts";
+export {worldOf, WORLDS} from "./derive/worlds.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
@@ -40,7 +42,7 @@ export * from "./play.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

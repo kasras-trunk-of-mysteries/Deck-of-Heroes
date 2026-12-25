@@ -53,8 +53,18 @@ export function tagText (tag: string, body: string): string {
 
 const TAG = /\{@(\w+)(?: ((?:[^{}]|\{(?!@)[^{}]*\})*))?\}/g;
 
+/** The same sentences are read again on every click, so their plain words are kept. */
+const plainOf = new Map<string, string>();
 /** Strips every tag, innermost first. */
 export function plain (s: string): string {
+	const had = plainOf.get(s);
+	if (had != null) return had;
+	if (plainOf.size > 30000) plainOf.clear();
+	const out = strip(s);
+	plainOf.set(s, out);
+	return out;
+}
+function strip (s: string): string {
 	for (let i = 0; i < 8 && s.includes("{@"); i++) s = s.replace(TAG, (_, tag: string, body = "") => tagText(tag, body));
 	return s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 }

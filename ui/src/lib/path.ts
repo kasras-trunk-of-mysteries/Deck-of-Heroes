@@ -33,8 +33,9 @@ export function buildPath (c: Character, s: Sheet): Stop[] {
 		out.push({id: "shop", group: "Gear", view: "shop", title: "Gear", done: !!c.sealed?.includes("shop")}, {id: "finish", group: "Name", view: "finish", title: "Name", done: !!c.name.trim()});
 		return out;
 	}
-	const boost = s.choices.filter(x => x.id === "bg:ability");
-	const of = (step: Choice["step"]) => s.choices.filter(x => x.step === step && !boost.includes(x)).map(x => stopFor(x, GROUP_OF[step]));
+	const boost = s.choices.filter(x => x.id === "bg:ability"), world = s.choices.filter(x => x.id === "world");
+	if (c.levels.length) out.push(...world.map(x => stopFor(x, "Class")));
+	const of = (step: Choice["step"]) => s.choices.filter(x => x.step === step && !boost.includes(x) && !world.includes(x)).map(x => stopFor(x, GROUP_OF[step]));
 	out.push({id: "species", group: "Species", view: "species", title: "Species", done: !!s.species}, ...of("species"));
 	out.push({id: "background", group: "Background", view: "background", title: "Background", done: !!s.background}, ...of("background"));
 	out.push({id: "abilities", group: "Abilities", view: "abilities", title: "Ability scores", done: ABILITIES.every(a => c.abilities.scores[a] != null)}, ...boost.map(x => stopFor(x, "Abilities")));

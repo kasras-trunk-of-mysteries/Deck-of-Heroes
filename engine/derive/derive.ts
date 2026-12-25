@@ -11,7 +11,8 @@ import {ownOrigin} from "./origin.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
 import {attunements, wearMagic} from "./magic.ts";
 import {askSidekick, companions, gainSidekick, growthOf} from "./companions.ts";
-import {gainExtras} from "./extras.ts";
+import {gainExtras, gainGift} from "./extras.ts";
+import {askWorld, gainWorld, gainWorldAt, otherFeature} from "./worlds.ts";
 import {kindOf, ownAttacks} from "./creature.ts";
 import {byText} from "../ledger/packages.ts";
 
@@ -128,6 +129,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	const background = char.background && !first?.isSidekick ? db.get("background", char.background) ?? null : null;
 	b.species = species;
 	b.background = background;
+	if (!first?.isSidekick) b.world = askWorld(b);
 	const old = b.rules.get("variantrule:older-books");
 	let bgOwner: Owner | null = null;
 	if (background) {
@@ -136,15 +138,19 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		b.fields(background, o, rule?.replaces);
 		if (background.feats) featField(b, background.feats, o, "bg:feat", []);
 		if (older(background)) old?.gain?.(b, o);
-		const read = b.read(o, background, background.entries, rule);
+		const own = background.entries.filter((x: any) => x?.data?.isFeature || /^Feature: /.test(x?.name ?? ""));
+		const other = b.world && own.length ? otherFeature(b, b.world, o) : undefined;
+		const read = b.read(o, background, other ? background.entries.filter((x: any) => !own.includes(x)) : background.entries, rule);
 		rule?.gain?.(b, o);
 		read.gain();
 		// The 2014 backgrounds each have a feature of their own
-		for (const t of background.entries.filter((x: any) => x?.data?.isFeature || /^Feature: /.test(x?.name ?? ""))) {
+		if (other) gainGift(b, "charoption", other, {id: `bg:feature>${other}`, step: "background", level: 1, from: background.name});
+		else for (const t of own) {
 			b.feature({uid: `${background._uid}#${t.name.toLowerCase()}`, kind: "background", name: t.name.replace(/^Feature: /, ""), ent: background, from: background.name, level: 1, entries: t.entries});
 		}
 	}
 	if (kin) gainSpecies(b, kin.ent, kin.wait, older(kin.ent));
+	if (b.world) gainWorld(b, b.world);
 	if (!first?.isSidekick) b.rules.get(`variantrule:languages-${char.edition}`)?.gain?.(b, {id: "lang", src: {label: "Languages"}, ent: {name: "Languages"}, step: "languages", level: 1, from: "Character creation"});
 
 	const classes: ClassState[] = [];
@@ -157,6 +163,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		c.level++;
 		b.classLevels.set(c.uid, c.level);
 		gainClassLevel(b, c);
+		if (b.world && !first?.isSidekick) gainWorldAt(b, b.world, b.now);
 		const faces = ent.hd?.faces ?? b.side?.faces ?? 8;
 		const src: Src = {label: ent.name, kind: "class", uid: ent._uid};
 		if (i === 0 && ent.isSidekick) hpParts.push({label: b.side ? `${b.side.ent.name}'s stat block` : "No creature chosen yet", value: b.side?.ent.hp.average ?? 0, src: b.side ? {label: b.side.ent.name, kind: "creature", uid: b.side.ent._uid} : undefined});

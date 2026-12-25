@@ -20,6 +20,10 @@ But the rules ledger only watches the lists the program loads. A list it never l
 - **This is the biggest unknown.** Those passages are counted but not read yet, so this step may add work to the steps below. Report what it finds before going on.
 - Correct the README, which says that everything a player can choose is included.
 
+## Step 1b: Campaign worlds (done 2026-12-25)
+- The world a hero plays in is asked right after class and level: 27 worlds, from Dragonlance to Wildemount. Its own cards come first in every deck and list.
+- Rules that stand only in a setting book's chapters now count: bonus feats at level 1 and 4 (Dragonlance, Planescape, Bigby's giants), supernatural gifts (Theros, Wildemount), Dark Gifts instead of an Origin feat, secrets (Icewind Dale), other background features (Tyranny of Dragons, Out of the Abyss).
+
 ## Step 2: Memberships and renown
 Comes before Bastions, because 21 of the 34 rooms with a requirement ask for a membership or renown.
 - Pick the organisations the hero belongs to and keep a renown score for each. The sheet shows which perks are reached and what comes next.
@@ -72,6 +76,11 @@ One door on the table, away from the hero, for everything that isn't about build
 - Read every new hand-written rule against its source text again.
 - New hand-checked heroes: one with a Bastion at levels 5, 9, 13 and 17, one with spell points, one guild member, one with a company position.
 - Click through all new screens at the five window sizes and by keyboard, print the PDF, run the exe tests on the final file, update README, AGENTS.md and TODO.md.
+
+## Step 11: Make your own
+Asked for on 2026-12-25: a form for every kind of thing a player can choose, reachable from the deck or list where it is chosen.
+- What is made is written in the same shape as the book's own entries, so the engine reads it with the same code. It is saved inside the hero's file and can be brought over from another hero.
+- Effects are picked from a list in plain words or read from the description, never guessed. What nothing reads stays as text on the sheet.
 
 ## Stays out
 - **The 104 adventures** (52 MB): decided in the first plan. Every option they link to is already in the data. Rules for players that appear only in adventure text are still part of step 1.

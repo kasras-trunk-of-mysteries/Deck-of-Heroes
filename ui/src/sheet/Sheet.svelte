@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
-	import {ABILITY_NAME, coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
+	import {ABILITY_NAME, coins, extraName, plain, signed, worldOf, type Feature} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {faithOf, spellLine, spellsOnce} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
@@ -126,7 +126,7 @@
 					{#each [["Armor", s.armor], ["Weapons", s.weapons], ["Tools", s.tools], ["Languages", s.languages]] as const as [k, l]}{#if l.length}<p class="line"><strong>{k}.</strong> {l.map(x => x.name).join(", ")}</p>{/if}{/each}
 				{:else}
 					<h2>{hero.name || "Unnamed hero"}</h2>
-					{#each [["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong><Term word={k!}>{k}</Term>.</strong> {v}</p>{/if}{/each}
+					{#each [["World", worldOf(hero)?.name], ["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong><Term word={k!}>{k}</Term>.</strong> {v}</p>{/if}{/each}
 					<label class="line"><strong>Notes</strong><textarea rows="8" value={hero.details.notes ?? ""} onchange={e => game.change(c => { c.details.notes = e.currentTarget.value; })}></textarea></label>
 					<p class="line more"><button class="link" onclick={() => (game.history = hero)}>Go back to an earlier version</button></p>
 				{/if}

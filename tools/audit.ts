@@ -38,7 +38,7 @@ export async function audit (): Promise<{problems: string[]; open: string[]; rea
 		const swaps = Object.values(r.swaps ?? {}).map(s => s.quote);
 		let text: string;
 		if (r.book) {
-			if (!books.has(r.book)) books.set(r.book, allText(await readJson(`book/book-${r.book}.json`)));
+			if (!books.has(r.book)) books.set(r.book, allText(await readJson(r.book.includes("/") ? `${r.book}.json` : `book/book-${r.book}.json`)));
 			text = books.get(r.book)!;
 		} else {
 			const [uid, part] = r.uid.split("#");

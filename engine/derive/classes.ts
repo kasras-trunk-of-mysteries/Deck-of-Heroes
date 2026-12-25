@@ -5,6 +5,7 @@ import {ABILITIES, cap, num, type Ability, type Caster, type Choice, type Num, t
 import {plain, said} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
 import {featOptions, gainFeat, needs} from "./feats.ts";
+import {darkGifts} from "./worlds.ts";
 import {matches, parseSpellFilter, type SpellFilter} from "./spellfilter.ts";
 
 /** The value in a named column of the class table at a class level, or nothing if there is no such column. */
@@ -249,7 +250,10 @@ export function askImprovement (b: Build, o: Owner): void {
 }
 
 export function askFeat (b: Build, o: Owner, r: {title: string; ask: string; wanted: (f: Ent) => boolean; recommended?: string[]; swap?: any}): void {
-	const got = b.pick({id: o.id, kind: "feat", title: r.title, ask: r.ask, count: 1, options: featOptions(b, r.wanted, r.recommended), owner: o, swap: r.swap});
+	// "Whenever you would gain a feat from the Origin category, you can instead gain a Dark Gift feat"
+	const dark = darkGifts(b), swap = dark.length && b.db.all("feat").some(f => f.category === "O" && b.allowed(f) && r.wanted(f));
+	const wanted = swap ? (f: Ent) => r.wanted(f) || dark.includes(f) : r.wanted;
+	const got = b.pick({id: o.id, kind: "feat", title: r.title, ask: r.ask, count: 1, options: featOptions(b, wanted, r.recommended), owner: o, swap: r.swap});
 	if (got[0]) gainFeat(b, got[0], {id: `${o.id}>${got[0]}`, step: o.step, level: o.level, cls: undefined, from: o.from});
 }
 

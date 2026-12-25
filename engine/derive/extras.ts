@@ -55,30 +55,30 @@ function spellWords (e: Ent): Ent {
 }
 
 const GIVER = "Given by your DM";
+/** A charm, blessing, supernatural gift or secret. */
+export function gainGift (b: Build, kind: "reward" | "charoption", uid: string, at: Omit<Owner, "ent" | "src">): void {
+	const e = b.db.get(kind, uid);
+	if (!e) return;
+	const o: Owner = {...at, ent: e, src: {label: e.name, kind, uid}};
+	const rule = b.rules.get(`${kind}:${uid}`);
+	b.feature({uid, kind, name: e.name, ent: e, from: at.from, level: b.level, entries: e.entries ?? []});
+	b.fields(spellWords(e), o, rule?.replaces);
+	const read = b.read(o, e, e.entries, rule);
+	rule?.gain?.(b, o);
+	read.gain();
+	const dc = Number(/save DC (\d+)/.exec(plain(JSON.stringify(e.entries ?? "")))?.[1] ?? 0);
+	if (dc) for (const s of b.spells) if (s.from === o.src) s.dc = dc;
+	b.onFinish(() => b.finishOwner(o, rule));
+}
 export function gainExtras (b: Build): void {
 	for (const key of b.char.extras ?? []) {
 		const [kind, id] = split(key);
 		const at = {id: `dm:${key}`, step: "features" as const, level: b.level, cls: undefined, from: GIVER};
-		const src = (label: string, k?: Kind): Src => ({label, kind: k, uid: k ? id : undefined});
 		const given: Src = {label: GIVER};
 		switch (kind) {
 			case "feat": if (b.db.get("feat", id)) gainFeat(b, id, at); break;
 			case "optionalfeature": if (b.db.get("optionalfeature", id)) gainOption(b, id, at, GIVER); break;
-			case "reward": case "charoption": {
-				const e = b.db.get(kind, id);
-				if (!e) break;
-				const o: Owner = {...at, ent: e, src: src(e.name, kind)};
-				const rule = b.rules.get(`${kind}:${id}`);
-				b.feature({uid: id, kind, name: e.name, ent: e, from: GIVER, level: b.level, entries: e.entries ?? []});
-				b.fields(spellWords(e), o, rule?.replaces);
-				const read = b.read(o, e, e.entries, rule);
-				rule?.gain?.(b, o);
-				read.gain();
-				const dc = Number(/save DC (\d+)/.exec(plain(JSON.stringify(e.entries ?? "")))?.[1] ?? 0);
-				if (dc) for (const s of b.spells) if (s.from === o.src) s.dc = dc;
-				b.onFinish(() => b.finishOwner(o, rule));
-				break;
-			}
+			case "reward": case "charoption": gainGift(b, kind, id, at); break;
 			case "spell": { const s = b.db.get("spell", id); if (s) b.onFinish(() => b.addSpell({uid: id, how: s.level ? "always" : "cantrip", ability: b.casters[0]?.ability ?? null, caster: b.casters[0]?.id, from: given})); break; }
 			case "skill": b.trainSkill(id, given); break;
 			case "expert": b.trainSkill(id, given); b.defer(1, () => b.expertSkill(id, given)); break;

@@ -16,6 +16,7 @@ Good to know:
 - **Decide later** is on every screen. What is still open is listed on the sheet and under "Name".
 - **Search** is on every long list and forgives spelling: "firbal" finds Fireball.
 - **Scores from your DM**: if your Dungeon Master hands out the six ability scores, choose "From your DM" and type them in. Each ability shows the DM's number, the bonuses and the sum. If the DM already counted the background or species points, say so and they aren't added twice.
+- **Your campaign's world**: say whether you play in Dragonlance, Eberron, Ravenloft or one of 24 others, and its people, feats and backgrounds come first. Bonus feats and gifts that world hands out are asked for by themselves.
 - **DM override**: tap any number on the sheet to see how it adds up, and to change it if your Dungeon Master says so. Choices the rules forbid can be allowed the same way.
 - **Your own gear**: tap a weapon, armor or any other item and choose "DM override" to change its name, dice, bonuses and more. "Add a custom one" on the Gear page starts from the closest item in the books. The changed piece counts everywhere: attacks, Armor Class, weight, play mode and the PDF.
 - **Levels 1 to 20** and **Compare** are under every class and subclass card: what each level brings, and two cards side by side with the differences marked. Every other deck has Compare too.

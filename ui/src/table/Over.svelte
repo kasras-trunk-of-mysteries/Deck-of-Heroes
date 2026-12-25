@@ -2,7 +2,7 @@
 	// Small papers laid over the table: a rule that was tapped, how a number adds up, and the table rules.
 	import {fly} from "svelte/transition";
 	import art from "../../../art/art.json";
-	import {signed} from "../../../engine/index.ts";
+	import {signed, worldOf} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Reading from "../text/Reading.svelte";
@@ -51,6 +51,7 @@
 			{#if shelf}<p class="soft">{books.join(", ")}.</p>{/if}
 			{#if game.hero}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.mixed} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, mixed: on}; }); }}> This hero may use everything: both editions, and older printings that a newer book replaced</label>
 				{#if game.hero.edition === "2014"}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.origin} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, origin: on}; }); }}> This hero may change what their species brings: ability increases, languages and proficiencies ("Customizing Your Origin" from Tasha's Cauldron of Everything)</label>{/if}{/if}
+			{#if game.hero && !game.sheet?.sidekick}<p>Your campaign's world: {worldOf(game.hero)?.name ?? "none chosen"}. <button class="link" onclick={() => { game.drawer = false; game.edit("world"); }}>{worldOf(game.hero) ? "Change it" : "Choose one"}</button></p>{/if}
 			<h3>Movement</h3>
 			<label class="tick"><input type="checkbox" checked={!game.still} onchange={e => { game.still = !e.currentTarget.checked; game.settle(); }}> Cards slide, dice tumble, candles flicker</label>
 			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. Earlier versions are kept too: the three dots on a hero's card lead to them. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}

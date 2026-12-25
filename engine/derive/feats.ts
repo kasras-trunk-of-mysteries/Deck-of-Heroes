@@ -5,6 +5,7 @@ import {plain} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
 import {askFeat, progressions} from "./classes.ts";
 import {matches, parseSpellFilter} from "./spellfilter.ts";
+import {darkGifts} from "./worlds.ts";
 
 /** The book writes "Magic Initiate (Cleric)" where the data has "Magic Initiate; Cleric". */
 export const printed = (e: Ent): string => String(e._called ?? e.name ?? e.entries?.[0]?.name ?? "").replace(/^(.+); (.+)$/, "$1 ($2)");
@@ -124,7 +125,10 @@ export function featField (b: Build, list: any[], o: Owner, id: string, recommen
 		const times = v === true ? 1 : typeof v === "number" ? v : v.count ?? 1;
 		for (let n = 0; n < times; n++) {
 			const at = i++ ? `${id}${i}` : id;
-			if (v === true && !versions) gainFeat(b, k.toLowerCase(), {id: at, step: o.step, level: o.level, from: o.from});
+			const dark = v === true && !versions && b.db.get("feat", k)?.category === "O" ? darkGifts(b) : [];
+			const instead = dark.length ? b.pick({id: `${at}:dark`, kind: "feat", title: `${o.src.label}: a Dark Gift instead`, ask: `With your DM's permission you may take one of these in place of ${printed(b.db.need("feat", k))}.`, count: 1, optional: true, options: featOptions(b, f => dark.includes(f)), owner: o})[0] : undefined;
+			if (instead) gainFeat(b, instead, {id: `${at}:dark>${instead}`, step: o.step, level: o.level, from: o.from});
+			else if (v === true && !versions) gainFeat(b, k.toLowerCase(), {id: at, step: o.step, level: o.level, from: o.from});
 			else ask(at, wants({[k]: v}), k === "any" ? "Choose any feat you qualify for." : k === "anyFromCategory" && v.category.join() === "O" ? "Choose an Origin feat." : "Choose a feat.");
 		}
 	}
