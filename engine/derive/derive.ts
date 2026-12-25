@@ -202,7 +202,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	}
 	for (const g of b.gearMore) bag.add(g.uid, g.qty, g.from, g.id);
 	bag.coins += b.coinsMore;
-	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid, tag: g.tag});
+	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid, tag: g.tag, spell: g.spell});
 	bag.coins += (char.coins ?? 0) + (char.purse ?? 0) + Math.round((char.dm?.num?.coins ?? 0) * 100) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0) - (bastion?.paid ?? 0) * 100;
 
 	wearMagic(b, bag.items);

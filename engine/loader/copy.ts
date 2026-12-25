@@ -26,6 +26,9 @@ export function identity (kind: string, e: Ent): string {
 		case "subclassFeature": return [e.name, e.className, e.classSource, e.subclassShortName, e.subclassSource, e.level, e.source].map(low).join("|");
 		case "subrace": return [e.name, e.source, e.raceName, e.raceSource].map(low).join("|");
 		case "deity": return [e.name, e.pantheon, e.source].map(low).join("|");
+		case "card": return [e.name, e.set, e.source].map(low).join("|");
+		// Many tables of one book share a name such as "Random Encounters"
+		case "table": return [e.name, e.source, ...(e._nth ? [String(e._nth)] : [])].map(low).join("|");
 		case "itemType":
 		case "itemProperty": return [e.abbreviation, e.source].map(low).join("|");
 		default: return [e.name, e.source ?? e.inherits?.source].map(low).join("|");

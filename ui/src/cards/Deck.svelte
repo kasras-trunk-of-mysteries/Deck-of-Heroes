@@ -1,5 +1,6 @@
 <script lang="ts">
 	// A hand of cards: one in front, two behind on each side, the rest in the deck.
+	import type {Snippet} from "svelte";
 	import {fly} from "svelte/transition";
 	import {classOf} from "../lib/ahead.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -10,7 +11,7 @@
 	import Card from "./Card.svelte";
 	import type {DeckItem} from "./deck.ts";
 
-	let {items, chosen, verb = "Choose", away = 0, onchoose, onlater, make}: {items: DeckItem[]; chosen?: string; verb?: string; /** Older printings and the other edition's cards that are put away. */ away?: number; onchoose: (id: string) => void; /** Moves on without choosing. */ onlater?: () => void; /** What the form for one of the player's own starts with. */ make?: Start | null} = $props();
+	let {items, chosen, verb = "Choose", away = 0, onchoose, onlater, onallow, make, over = false, beside, made}: {/** Lies on top of everything else, so what is covered below doesn't matter. */ over?: boolean; /** More ways to deal with the card in front, in place of the usual ones. */ beside?: Snippet<[DeckItem]>; /** What happens with a homemade card once it is written. */ made?: (tag: string) => void; /** Takes a face-down card by the Dungeon Master's word. */ onallow?: (id: string) => void; items: DeckItem[]; chosen?: string; verb?: string; /** Older printings and the other edition's cards that are put away. */ away?: number; onchoose: (id: string) => void; /** Moves on without choosing. */ onlater?: () => void; /** What the form for one of the player's own starts with. */ make?: Start | null} = $props();
 	// Starts on the card already chosen, or on the first one that suits the class
 	// svelte-ignore state_referenced_locally
 	let at = $state(Math.max(0, chosen ? items.findIndex(i => i.id === chosen) : items.findIndex(i => i.star)));
@@ -23,7 +24,7 @@
 	let field = $state<HTMLInputElement>();
 	const found = $derived(search(find, items, i => i.title, i => about(game.db!, i.kind, i.uid)));
 	const shown = $derived(find ? [...found.hits, ...found.also] : items);
-	const shelves = $derived.by(() => { const m = new Map<string, DeckItem[]>(); for (const i of items) { const k = i.blocked ? "Face down" : i.book ?? ""; m.set(k, [...(m.get(k) ?? []), i]); } return [...m].sort(([a], [b]) => Number(!!a) - Number(!!b) || Number(a === "Face down") - Number(b === "Face down") || a.localeCompare(b)); });
+	const shelves = $derived.by(() => { const m = new Map<string, DeckItem[]>(); for (const i of items) { const k = i.blocked ? "Face down" : i.under ?? i.book ?? ""; m.set(k, [...(m.get(k) ?? []), i]); } return [...m].sort(([a], [b]) => Number(!!a) - Number(!!b) || Number(a === "Face down") - Number(b === "Face down") || a.localeCompare(b)); });
 	const go = (i: DeckItem) => { to(items.indexOf(i)); index = false; find = ""; };
 	const everything = () => { game.change(c => { c.table = {...c.table, mixed: !c.table?.mixed}; }); at = 0; };
 	/** Two or three cards lie side by side. A bigger hand is a fan that goes round in a circle. */
@@ -41,13 +42,13 @@
 	const compare = () => { game.versus = {list: others.map(i => ({kind: i.kind!, uid: i.uid!, title: i.title, note: i.book})), a: now.uid!, b: null, go: uid => go(items.find(i => i.uid === uid)!)}; };
 	const levels = () => { const e = game.db!.need(now.kind!, now.uid!); game.ahead = now.kind === "class" ? {cls: now.uid!} : {cls: classOf(game.db!, e)._uid, sub: now.uid!}; };
 	/** A card of one's own, put in front once it is written. */
-	const own = (name = "") => game.makeOwn({...make!, name}, tag => { const i = items.findIndex(isIt(tag)); if (i >= 0) { index = false; find = ""; to(i); } });
+	const own = (name = "") => game.makeOwn({...make!, name}, tag => { made?.(tag); const i = items.findIndex(isIt(tag)); if (i >= 0) { index = false; find = ""; to(i); } });
 	let wheel = 0;
 
 	const to = (i: number) => { at = (i + items.length) % items.length; open = false; };
 	function choose (): void { if (now && !now.blocked) onchoose(now.id); }
 	function key (e: KeyboardEvent): void {
-		if (game.busy) return;
+		if (over ? game.laid : game.busy) return;
 		if ((e.target as HTMLElement).closest?.("input, textarea")) {
 			if (e.key === "Enter" && find && shown[0]) { e.preventDefault(); go(shown[0]); field?.blur(); }
 			if (e.key === "Escape") { e.stopImmediatePropagation(); find = ""; index = false; field?.blur(); }
@@ -75,12 +76,14 @@
 	<div class="hand" class:open={open || index} class:spread class:short style:--n={items.length} onwheel={turn}>
 		{#each items as item, i (item.id)}
 			{@const d = seat(i)}
+			{#if spread || Math.abs(d) < 5}
 			<button
 				class="slot" class:front={i === at} tabindex={i === at || spread ? 0 : -1} aria-hidden={!spread && Math.abs(d) > 2}
 				style:--d={d} style:--far={Math.min(3, Math.abs(d))} style:z-index={20 - Math.abs(d)}
 				aria-label={item.title}
 				onclick={() => (i === at ? canRead && (open = true) : to(i))}
 			><Card {item} /></button>
+			{/if}
 		{/each}
 		{#if open && now.kind && now.uid}
 			<div class="page paper" in:fly={{y: 26, duration: game.still ? 0 : 260}}>
@@ -121,10 +124,10 @@
 		{#if make && !open}<button class="words" onclick={() => own(find && found.guess ? find : "")}>{find && found.guess ? `Make “${find}” yourself` : "Make your own"}</button>{/if}
 	</div>
 	<div class="foot">
-		{#if canRead && !index}<div class="side">{#if now.kind === "class" || now.kind === "subclass"}<button class="words" onclick={levels}>Levels 1 to 20</button>{/if}{#if !open}<button class="words" onclick={() => (open = true)}>Read the whole card</button>{/if}</div>{:else}<span class="side"></span>{/if}
+		{#if canRead && !index}<div class="side">{#if now.kind === "class" || now.kind === "subclass"}<button class="words" onclick={levels}>Levels 1 to 20</button>{/if}{#if !open}<button class="words" onclick={() => (open = true)}>Read the whole card</button>{/if}</div>{:else if now?.blocked && onallow && !index}<div class="side"><button class="words" onclick={() => onallow(now.id)}>My DM allows it</button></div>{:else}<span class="side"></span>{/if}
 		{#if index}<button class="plate" disabled={!find || !shown.length || !!shown[0]?.blocked} onclick={() => go(shown[0])}>{find && shown[0] ? `Go to ${shown[0].title}` : "Pick a name"}</button>
 		{:else}<button class="plate" disabled={!now || !!now.blocked} onclick={choose}>{verb} {now?.title}</button>{/if}
-		<div class="later">{#if onlater && !chosen && !index}<button class="words" onclick={onlater}>Decide later</button>{/if}{#if canRead && !index && others.length > 1}<button class="words" onclick={compare}>Compare</button>{/if}</div>
+		{#if beside && now && !index}<div class="later">{@render beside(now)}</div>{:else}<div class="later">{#if onlater && !chosen && !index}<button class="words" onclick={onlater}>Decide later</button>{/if}{#if canRead && !index && others.length > 1}<button class="words" onclick={compare}>Compare</button>{/if}</div>{/if}
 	</div>
 </div>
 

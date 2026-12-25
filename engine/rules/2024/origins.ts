@@ -11,6 +11,13 @@ export const ORIGINS_2024: Rule[] = [
 		kind: "variantrule", uid: "languages-2024", book: "xphb",
 		quotes: ["Your character knows at least three languages: Common plus two languages you roll or choose from the Standard Languages table."],
 		gain: (b, o) => {
+			// "Your character knows either Common (if they belong to the Alliance) or Orcish (if they belong to the Horde), plus two languages"
+			if (b.world?.ownTongues) {
+				const [first] = b.pick({id: "lang:first", kind: "language", title: "Your people's language", ask: "The Alliance speaks Common, the Horde speaks Orcish.", count: 1, fallback: ["Common"], owner: o, step: "languages", options: ["Common", "Orcish"].map(n => ({id: n, label: n, kind: "language" as const, uid: `${n.toLowerCase()}|wow`, note: n === "Common" ? "Alliance" : "Horde"}))});
+				b.addLanguage(first ?? "Common", {label: "Every character"});
+				b.askLanguage("lang:start", ["standard"], 2, o, {title: "Languages", ask: "Choose two more languages.", step: "languages"});
+				return;
+			}
 			b.addLanguage("Common", {label: "Every character"});
 			b.askLanguage("lang:start", ["standard"], 2, o, {title: "Languages", ask: "You know Common. Choose two more languages.", step: "languages"});
 		},

@@ -29,8 +29,9 @@ function alike (typed: string, word: string): number {
 }
 
 /** From 1000 for the exact name down to 0. Above 400 it is a real match. */
-export function score (typed: string, name: string): number {
-	const q = tidy(typed), n = tidy(name);
+export const score = (typed: string, name: string): number => rate(tidy(typed), tidy(name));
+/** The same for words that are tidied already. */
+export function rate (q: string, n: string): number {
 	if (!q) return 0;
 	if (n === q) return 1000;
 	const short = Math.min(60, n.length - q.length);

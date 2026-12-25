@@ -22,6 +22,10 @@ const CROSSOVER = new Set(["WoW"]);
 const EXTRA_BOOKS: Record<string, [string, string]> = {
 	EEPC: ["Elemental Evil Player's Companion", "2015-03-10"],
 	UATheMysticClass: ["Unearthed Arcana: The Mystic Class", "2017-03-13"],
+	TftYP: ["Tales from the Yawning Portal", "2017-04-04"], ESK: ["Essentials Kit", "2019-06-24"], RoTOS: ["The Rise of Tiamat Online Supplement", "2014-11-04"], EET: ["Elemental Evil: Trinkets", "2015-03-10"],
+	DrDe: ["Dragon Delves", "2025-07-08"], VD: ["Vecna Dossier", "2022-06-09"], "HAT-LMI": ["Honor Among Thieves: Legendary Magic Items", "2023-03-31"],
+	MCV2DC: ["Monstrous Compendium Volume 2: Dragonlance Creatures", "2022-12-05"], MCV3MC: ["Monstrous Compendium Volume 3: Minecraft Creatures", "2023-03-28"], MFF: ["Mordenkainen's Fiendish Folio", "2019-11-12"],
+	MisMV1: ["Misplaced Monsters: Volume 1", "2023-05-03"], MisMV2: ["Misplaced Monsters: Volume 2", "2026-12-02"], SADS: ["Sapphire Anniversary Dice Set", "2019-12-12"], HFDoMM: ["Heroes' Feast: The Deck of Many Morsels", "2026-09-15"],
 };
 export const shelfOf = (source: string): Shelf =>
 	/^X?UA/.test(source) ? "playtest"
@@ -35,6 +39,8 @@ export type Kind =
 	| "psionic" | "creature" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule"
 	/** A section of a rulebook that explains a word of the game. */
 	| "term"
+	/** What a book tells about a family of creatures that has no stat block. */
+	| "lore"
 	/** A faction, guild, god, patron, company position, club, job or fellow student, cut out of a book's chapter. */
 	| "group"
 	/** A section of a chapter with rules a player uses: Bastions, downtime, life stories. */
@@ -42,7 +48,9 @@ export type Kind =
 	/** A room of a Bastion. */
 	| "facility"
 	/** Lycanthropy and vampirism as something a character has, put together from the Monster Manual's rule and the creature. */
-	| "curse";
+	| "curse"
+	/** What only the Omniscient Grimoire shows, see `more.ts`. */
+	| "trap" | "hazard" | "object" | "cult" | "boon" | "deck" | "card" | "table" | "recipe" | "vehicle" | "upgrade" | "pattern";
 
 export class Db {
 	books = new Map<string, Book>();

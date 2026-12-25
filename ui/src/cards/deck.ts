@@ -1,12 +1,13 @@
 // What lies on the table for each big decision, built from the rules data.
-import {closed, lineageName, plain, SIZE, worldOf, type Character, type Choice, type Db, type Ent, type Kind} from "../../../engine/index.ts";
+import {closed, coins, lineageName, plain, readingOf, SIZE, suppliesOf, worldOf, type Character, type Choice, type Db, type Ent, type Kind, type Sheet, type Shelf} from "../../../engine/index.ts";
 import {ABILITY_NAME, cap, printed, type Ability} from "../../../engine/index.ts";
 import {subclassFeatureUid} from "../../../engine/loader/load.ts";
+import {itemLine, spellLine} from "../lib/facts.ts";
 import {firstLine} from "../lib/rich.ts";
 import artList from "../../../art/art.json";
 import familyList from "../../../art/family.json";
 
-export interface DeckItem { /** Belongs to the world the campaign plays in. */ home?: boolean; id: string; title: string; line?: string; facts?: string[]; art?: string; blocked?: string; star?: string; kind?: Kind; uid?: string; /** Named when it isn't the edition's own Player's Handbook. */ book?: string; /** Words the search also looks at. */ also?: string }
+export interface DeckItem { /** What a card of the supplies stands for, and how many are in the pack. */ item?: {uid: string; spell?: string}; held?: number; sort?: Shelf; /** Its heading in the index, in place of the book. */ under?: string; /** Belongs to the world the campaign plays in. */ home?: boolean; id: string; title: string; line?: string; facts?: string[]; art?: string; blocked?: string; star?: string; kind?: Kind; uid?: string; /** Named when it isn't the edition's own Player's Handbook. */ book?: string; /** Words the search also looks at. */ also?: string }
 
 const PICTURES = new Set(Object.keys(artList));
 export const pictures = [...PICTURES];
@@ -72,6 +73,28 @@ export function backgroundDeck (db: Db, c: Character): DeckItem[] {
 			star: cls && from.some(a => wants.includes(a)) ? `Raises ${ABILITY_NAME[from.find(a => wants.includes(a))!]}` : undefined,
 		};
 	}).sort(openFirst);
+}
+
+/** A scroll shows the school of its spell, everything else the picture of its kind. */
+const SCHOOL_ART: Record<string, string> = {A: "theme/abjuration", C: "theme/genie", D: "theme/divination", E: "theme/enchantress", V: "theme/fire", I: "theme/illusion", N: "theme/bones", T: "theme/alchemy"};
+const supplyArt = (e: Ent, sort: Shelf, spell?: Ent): string | undefined => (spell ? artOf(SCHOOL_ART[spell.school]) : sort === "scroll" ? artOf("theme/books") : (sort === "potion" && /healing|rejuvenation|vitality|heroism|health|longevity/i.test(e.name) ? artOf("theme/mirror") : undefined) ?? (/bomb|grenade|dynamite|gunpowder|fire|acid|orb of/i.test(e.name) && sort === "other" ? artOf("theme/fire") : undefined) ?? artOf(`supply/${sort}`));
+/** Everything that gets used up. What the hero carries lies in front, then the plain and cheap before the rare. */
+export function supplyDeck (db: Db, c: Character, s: Sheet): DeckItem[] {
+	const held = new Map<string, number>();
+	for (const g of s.gear) held.set(g.key, (held.get(g.key) ?? 0) + g.qty);
+	const RARE = ["none", "unknown", "common", "uncommon", "rare", "very rare", "legendary", "artifact"];
+	const deck = suppliesOf(db, c, e => !closed(db, e, c)).map(({key, uid, spell, ent, shelf}): DeckItem & {rank: number} => {
+		const n = held.get(key) ?? 0, magic = ent.rarity && !["none", "unknown"].includes(ent.rarity);
+		const r = spell ? readingOf(s, c, ent, spell) : undefined;
+		const facts = spell ? [spellLine(spell), [r!.dc && `Save DC ${r!.dc}`, r!.hit && `+${r!.hit} to hit`].filter(Boolean).join(", "), r!.mine ? (r!.check ? `DC ${r!.check} check to cast it` : "") : "Not on your spell list"]
+			: [magic ? cap(ent.rarity) : "", ent.value != null && !magic ? coins(ent.value) : ""];
+		return {
+			id: key, title: ent.name, kind: spell ? "spell" : "item", uid: spell ? spell._uid : uid, item: {uid, spell: spell?._uid}, sort: shelf, held: n || undefined, home: home(c, spell ?? ent), book: book(db, c, spell ?? ent), art: supplyArt(ent, shelf, spell),
+			line: firstLine(spell ?? ent) || itemLine(db, ent), facts: facts.filter(Boolean) as string[], star: n ? `${n} in your pack` : undefined, under: spell ? (spell.level ? `Level ${spell.level}` : "Cantrips") : magic ? cap(ent.rarity) : "Without magic",
+			rank: spell ? spell.level * 2 + (r!.mine ? 0 : 100) : ent.name === "Potion of Healing" ? -1 : RARE.indexOf(ent.rarity ?? "none"),
+		};
+	});
+	return deck.sort((a, b) => Number(!!b.held) - Number(!!a.held) || a.rank - b.rank || a.title.localeCompare(b.title));
 }
 
 /** Subclasses, lineages, sizes and gear packages. */

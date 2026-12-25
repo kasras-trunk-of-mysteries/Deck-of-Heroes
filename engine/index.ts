@@ -19,6 +19,7 @@ import {CREATURES} from "./rules/creatures.ts";
 import {GIFTS} from "./rules/gifts.ts";
 import {PETS} from "./rules/pets.ts";
 import {WORLD_RULES} from "./derive/worlds.ts";
+import {TRINKET_RULES} from "./derive/trinkets.ts";
 import {GROUP_RULES} from "./derive/groups.ts";
 import {BASTION_RULES} from "./derive/bastion.ts";
 import {DAY_RULES} from "./days.ts";
@@ -40,7 +41,7 @@ export {multiclassNeeds} from "./rules/multiclass.ts";
 export {isMagic} from "./derive/magic.ts";
 export {swaps} from "./derive/classes.ts";
 export {companionBlock, creaturesIn, masterOf, ONLY_NAMED} from "./derive/companions.ts";
-export {crOf, crText, creatureLine, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
+export {crOf, crText, creatureLine, spellBlock, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
 export {EXTRA_KINDS, extraName} from "./derive/extras.ts";
 export {EXTRA_ABILITIES, extrasOf, playsWith, pointTables, rulesToRead, ruleText, TABLE_RULES, type TableRule} from "./derive/optional.ts";
 export {worldOf, WORLDS} from "./derive/worlds.ts";
@@ -52,14 +53,19 @@ export {answersOf, bringOver, dropOwn, entriesOf, entryKind, freshTag, lay, name
 export {DAMAGE_TYPES} from "./derive/readers.ts";
 export {FEAT_CATEGORY} from "./derive/feats.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
+export {chaptersOf, marksOf, pageAt, passages, soft, tomes, Words, type Page, type Passage, type Tome} from "./loader/books.ts";
+export {LEFT, loadMore, measured, MORE} from "./loader/more.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
+export {bundleOf, doseOf, itemAt, putIn, readingOf, severalIn, shelfOf, SHELVES, suppliesOf, useUp, type Shelf, type Supply} from "./derive/supplies.ts";
+export {beyond, hasBeyond} from "./derive/beyond.ts";
+export {trinketsFor, type Trinkets} from "./derive/trinkets.ts";
 export * from "./play.ts";
 export * from "./days.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
-export const RULES: Rule[] = [...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
+export const RULES: Rule[] = [...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

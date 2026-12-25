@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The hero's pack and purse, and the book's price list.
-	import {cap, closed, coins, dropGear, isArmor, isMagic, isShield, price, type Ent, type GearItem} from "../../../engine/index.ts";
+	import {cap, closed, coins, dropGear, isArmor, isMagic, isShield, price, putIn, type Ent, type GearItem} from "../../../engine/index.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {itemLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -43,10 +43,7 @@
 	});
 	const cut = $derived({priceCut: sheet.features.some(f => f.uid === "crafter|xphb") ? {percent: 20, src: {label: "Crafter"}} : null});
 	const cost = $derived(see ? price(cut, see) : null);
-	const add = (uid: string, paid?: number) => game.change(c => {
-		const had = c.gear.find(g => g.uid === uid && !g.tag && (g.paid == null) === (paid == null));
-		if (had) { had.qty++; if (paid != null) had.paid = (had.paid ?? 0) + paid; } else c.gear.push(paid == null ? {uid, qty: 1} : {uid, qty: 1, paid});
-	});
+	const add = (uid: string, paid?: number) => game.change(c => putIn(c, uid, {paid}));
 	/** Laid beside any other thing on the list. */
 	const compare = () => { game.versus = {list: all.map(i => ({kind: "item", uid: i._uid, title: i.name, note: isMagic(i) ? cap(i.rarity) : itemLine(db, i)})), a: see!._uid, b: null, go: uid => { shown = uid; }}; };
 	/** Bought things are handed back for what they cost. Starting gear is simply left behind. */
@@ -79,11 +76,12 @@
 					<button class={["name", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => (shown = g.key)}>{g.qty > 1 ? `${g.qty} × ` : ""}{g.name}</button>
 					{#if g.ent && isArmor(g.ent)}<button class="words" onclick={() => wear(g.key, wornArmor !== g.key)}>{wornArmor === g.key ? "worn" : "wear"}</button>
 					{:else if g.ent && isShield(g.ent)}<button class="words" onclick={() => hold(g.key, holding !== g.key)}>{holding === g.key ? "in hand" : "hold"}</button>{/if}
-					{#if sheet.attunement.items.some(a => a.uid === g.key)}{@const a = sheet.attunement.items.find(x => x.uid === g.key)!}<button class="words" disabled={!!a.blocked && !a.on} title={a.blocked} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : "attune"}</button>{/if}
+					{#if sheet.attunement.items.some(a => a.uid === g.key)}{@const a = sheet.attunement.items.find(x => x.uid === g.key)!}<button class={["words", a.blocked && !a.on && "dm"]} title={a.blocked ?? a.allowed} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : a.blocked ? "attune, if your DM allows it" : "attune"}</button>{/if}
 					<button class="words off" aria-label="Remove {g.name}" onclick={() => remove(g)}>{g.paid != null ? "return" : "drop"}</button>
 				</div>
 			{:else}<p class="none">Nothing yet.</p>{/each}
 			{#if hero.dropped?.length}<button class="words" onclick={() => game.change(c => { delete c.dropped; })}>Take back the starting gear you dropped</button>{/if}
+			<p class="deckway"><button class="words" onclick={() => (game.supplying = true)}>Open the deck of potions, scrolls and supplies</button></p>
 			<h3>{magic ? "Magic items" : "Price list"} <button class="words" onclick={() => (magic = !magic)}>{magic ? "Show the price list" : "Show magic items"}</button></h3>
 			<button class="words own" onclick={() => own({name: found?.guess ? find : ""})}>{found?.guess ? `Make “${find}” yourself` : "Make your own"}</button>
 			<input class="find" type="text" placeholder="Search {all.length.toLocaleString("en-US")} items" bind:value={find} aria-label="Search all gear">
@@ -126,6 +124,8 @@
 	.off { opacity: .7; }
 	.note { font-size: 15px; font-style: italic; color: var(--ink-soft); }
 	h3 { font: 700 22px/1.2 var(--title); color: var(--deep); margin: 22px 0 2px; }
+	.deckway { margin-top: 14px; text-align: center; }
+	.deckway .words { color: var(--deep); font-size: 17.5px; border-bottom: 1.5px solid color-mix(in srgb, var(--deep) 45%, transparent); }
 	.find { width: 100%; margin: 2px 0 8px; padding: 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-faint); font-style: italic; color: var(--ink); }
 	.find::placeholder { color: var(--ink-faint); }
 	.find:focus { outline: none; border-color: var(--deep); }

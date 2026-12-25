@@ -24,6 +24,10 @@ The old browser version is on the `master` branch.
   - `derive/made.ts`: gear changed by the Dungeon Master (`Character.made`). Only differences from the book are saved; the changed copy has the key `uid#tag`
   - `derive/worlds.ts`: the campaign's world and the rules that stand only in the chapters of its book. A quote's `book` may name a chapter file such as `adventure/adventure-dsotdq`
   - `chapters/`: cuts out of the books' chapters what stands in no list of the data. `tools/chapters.ts` packs it into `chapters.json`; a heading that moved stops the build. The kind `group`: factions, guilds, houses, gods, patrons, company positions, students. The kind `section` (`chapters/sections.ts`): rules a player reads, so far for Bastions
+  - `derive/beyond.ts`: what the DM allowed although the rules don't. `derive/trinkets.ts`: which trinket table a hero rolls on
+  - `derive/supplies.ts`: everything that is used up, by shelf. A scroll is `Character.gear[].spell` beside the scroll's uid, its key is `uid#spelluid`; what was used up is `Character.used`
+  - `loader/more.ts`: every list a hero doesn't need, read only when the Grimoire opens. Each entry gets `_line` and `_page`, built from all its fields. `LEFT` names the files left out, each with its reason
+  - `loader/books.ts`: books and adventures cut into passages, addressed `book/chapter/passage`, and `Words`, the full-text search
   - `derive/groups.ts`: `Character.groups` with their score. Each step reached is a feature with the uid `<group>#<step>`, and its rules stand in `rules/groups.ts`
   - `derive/bastion.ts`, `rules/facilities.ts` and `days.ts`: rooms of a Bastion, what they give, and orders, builders and events while days pass. `days.ts` is meant to carry crafting and downtime too
   - `derive/optional.ts`: optional rules of a table (`Character.table.rules`). `TABLE_RULES` are carried out, `rulesToRead` are only shown under "My turn"
@@ -38,6 +42,7 @@ The old browser version is on the `master` branch.
   - `lib/game.svelte.ts`: all state, undo, autosave. `lib/path.ts`: which decisions come in which order
   - `lib/forms.ts`: what each "Make your own" form asks, and which form belongs to which question. `table/Owning.svelte` draws them all
   - `lib/ahead.ts` and `lib/facts.ts`: levels 1 to 20, and what two cards are compared by
+  - `lib/grimoire.svelte.ts`: the Omniscient Grimoire's search and pages, drawn by `table/Grimoire.svelte` and `text/Chapter.svelte`. There `game.read_` turns the page instead of opening a note
   - `lib/bridge.ts`: messages to the exe. In a plain browser it uses local storage instead
 - `app/`: the exe. `Table.cs` (window, serves the interface and the packed rules, answers the bridge),
   `HeroStore.cs` (one file per hero, dated copies, games, PDFs), `Folder.cs` (where things live)
@@ -62,7 +67,7 @@ Rules data for development goes in `rules-dev/data` (git-ignored): the `data` fo
 - `npm run check`: types. `npm run audit`: rules ledger
 - `node tools/walks.mjs`: clicks through everything at five window sizes, checks that all of it is visible and clickable, takes pictures
 - `node tools/keys.mjs`: builds a hero by keyboard only. `tools/later.mjs`: skips everything, then fills it in; DM override. `tools/creatures.mjs`: companions, Wild Shape,
-  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/bastion.mjs`: Bastions and days between adventures. `tools/optional.mjs`: optional rules, a werewolf. `DOH_ONE=1` runs only the first window size, for developing. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
+  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/bastion.mjs`: Bastions and days between adventures. `tools/optional.mjs`: optional rules, a werewolf. `tools/allow.mjs`: what the rules forbid and the DM allows, a mage of High Sorcery. `tools/supplies.mjs`: potions, scrolls and supplies, taken and used up. `tools/grimoire.mjs`: the Grimoire. `DOH_ONE=1` runs only the first window size, for developing. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
 - `npm run build`: audit, interface, rules data, exe. Fails if the data isn't the pinned release (`tools/rulesdata.ts`) or a picture is missing
 - `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file with and without a copy, a game, earlier versions, the PDF.
   `tests/exe/pdf.ps1` draws a PDF with Windows' own reader. Only the exe shows what printing really looks like: its window colour once filled the margins

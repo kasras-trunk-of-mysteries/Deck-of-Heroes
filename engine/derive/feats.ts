@@ -51,13 +51,13 @@ function unmet (b: Build, p: any, chosen: string[] = []): string[] {
 			}
 			case "background": if (!v.some((x: any) => x.name === b.background?.name)) why.push(`the ${v.map((x: any) => x.name).join(" or ")} background`); break;
 			case "feat": {
-				const ok = v.some((u: string) => {
+				const missing = v.map((u: string): string | null => {
 					const [name, src, shown] = u.toLowerCase().split("|");
-					if (![...b.feats, ...chosen].includes(`${name}|${src}`)) return false;
 					const kind = /\(([^)]+)\)$/.exec(shown ?? "")?.[1];
-					return !kind || Object.entries(b.char.picks).some(([id, got]) => id.includes(`>${name}|${src}`) && got.includes(kind));
+					if (![...b.feats, ...chosen].includes(`${name}|${src}`)) return `the feat ${cap(shown ?? name)}`;
+					return !kind || b.tookAs(`${name}|${src}`, kind) ? null : `${cap(kind)} as your choice for ${cap(name)}`;
 				});
-				if (!ok) why.push(`the feat ${v.map((u: string) => cap(u.split("|")[2] ?? u.split("|")[0])).join(" or ")}`);
+				if (!missing.includes(null)) why.push(missing.join(" or "));
 				break;
 			}
 			case "optionalfeature": for (const u of v) if (!b.options.has(u.toLowerCase()) && !chosen.includes(u.toLowerCase())) why.push(cap(u.split("|")[0])); break;
@@ -151,6 +151,7 @@ export function gainFeat (b: Build, uid: string, o: Omit<Owner, "ent" | "src">):
 	const base = f._versionBase ? `${f._versionBase.name}|${f._versionBase.source}`.toLowerCase() : null;
 	b.feats.push(f._uid);
 	if (base) b.feats.push(base);
+	b.featAt.push({uid: base ?? f._uid, id: o.id, as: base ? f.name.split("; ")[1]?.toLowerCase() : undefined});
 	const rule = b.rules.get(`feat:${f._uid}`) ?? (base ? b.rules.get(`feat:${base}`) : undefined);
 	b.fields(f, owner, rule?.replaces);
 	b.feature({uid: f._uid, kind: "feat", name: printed(f), ent: f, from: o.from, level: o.level, entries: f.entries || []});

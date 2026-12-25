@@ -4,6 +4,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import {heroLine} from "../lib/look.ts";
 	import {portrait} from "../lib/portrait.ts";
+	import Tabs from "./Tabs.svelte";
 	const db = game.db!;
 	let held = $state<string | null>(null);
 	const tilt = (i: number) => [-1.6, 1.1, -.5, 1.8, -1.2, .7][i % 6];
@@ -12,7 +13,8 @@
 <div class="table">
 	<header>
 		<h1>Deck of Heroes</h1>
-		<button class="words" onclick={() => (game.drawer = true)}>Table rules</button>
+		<Tabs />
+		<button class="words rules" onclick={() => (game.drawer = true)}>Table rules</button>
 	</header>
 	<div class="cards scroll" class:few={game.heroes.length < 4}>
 		<button class="hero new" onclick={() => (game.stage = "edition")}>
@@ -30,7 +32,8 @@
 
 <style>
 	.table { height: 100%; display: flex; flex-direction: column; padding: 28px 54px 20px; }
-	header { text-align: center; }
+	header { position: relative; text-align: center; display: grid; gap: 10px; }
+	.rules { position: absolute; right: 0; bottom: 2px; }
 	h1 { font: 700 58px/1 var(--title); color: var(--brass-light); text-shadow: 0 3px 6px #000; }
 	.cards { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 34px 38px; padding: 26px 12px; }
 	.wrap { position: relative; transition: rotate var(--quick), transform var(--quick) var(--ease); }

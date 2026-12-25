@@ -62,7 +62,7 @@ for (let i = 0; i < 6 && !await p.getByText("Back to the sheet").count(); i++) {
 await p.goto(url);
 await p.waitForSelector(".wrap");
 await p.locator(".wrap .hero", {hasText: "Ysolde"}).click(); await p.waitForTimeout(300);
-await step("shop", async () => { await p.getByText("Change a choice").click(); for (let i = 0; i < 6 && !await p.locator("summary").count(); i++) { await p.locator(".seals button", {hasText: "Gear"}).click(); await p.waitForTimeout(250); } await p.locator("summary").nth(2).click(); await p.locator("details[open] .ware").nth(2).click(); });
+await step("shop", async () => { await p.getByText("Change a choice").click(); await p.getByText("Go through everything again").click(); for (let i = 0; i < 6 && !await p.locator("summary").count(); i++) { await p.locator(".seals button", {hasText: "Gear"}).click(); await p.waitForTimeout(250); } await p.locator("summary").nth(2).click(); await p.locator("details[open] .ware").nth(2).click(); });
 await step("portraits", async () => { await p.locator(".seals button", {hasText: "Name"}).click(); await p.getByText("Choose a portrait").click(); });
 await p.goto(url);
 await p.waitForSelector(".wrap");

@@ -4,13 +4,16 @@
 	import Play from "./play/Play.svelte";
 	import Sheet from "./sheet/Sheet.svelte";
 	import Build from "./table/Build.svelte";
+	import Choices from "./table/Choices.svelte";
 	import Edition from "./table/Edition.svelte";
+	import Grimoire from "./table/Grimoire.svelte";
 	import Heroes from "./table/Heroes.svelte";
 	import Opening from "./table/Opening.svelte";
 	import Gifts from "./table/Gifts.svelte";
 	import Joining from "./table/Joining.svelte";
 	import Making from "./table/Making.svelte";
 	import Over from "./table/Over.svelte";
+	import Supplies from "./table/Supplies.svelte";
 	import Owning from "./table/Owning.svelte";
 
 	/** One deep colour per class, used for ink accents and card fronts. */
@@ -18,7 +21,7 @@
 		barbarian: ["#7a2e12", "#431606"], bard: ["#6b2150", "#390d29"], cleric: ["#75551a", "#3f2c08"], druid: ["#33502a", "#182a13"], fighter: ["#6e1f1a", "#3d0f0c"], monk: ["#1f5358", "#0c2c30"],
 		paladin: ["#2d4678", "#142342"], ranger: ["#3d4f1f", "#1f2a0d"], rogue: ["#3c3644", "#1d1923"], sorcerer: ["#7d2130", "#430d17"], warlock: ["#4b2a68", "#261238"], wizard: ["#24407a", "#0f1f42"], artificer: ["#6b4420", "#38210c"],
 	};
-	const deep = $derived(DEEP[game.stage === "table" ? "fighter" : game.hero?.levels[0]?.cls.split("|")[0] ?? "fighter"] ?? DEEP.fighter);
+	const deep = $derived(DEEP[game.stage === "table" || game.stage === "grimoire" ? "fighter" : game.hero?.levels[0]?.cls.split("|")[0] ?? "fighter"] ?? DEEP.fighter);
 	const waiting = $derived(["loading", "blocked", "failed"].includes(game.stage));
 
 	/** The table is laid for a 1366 by 768 window. Every other size shows the same table, nearer or farther. */
@@ -39,6 +42,7 @@
 		<div class="view" in:fade={{duration: game.still ? 0 : 260}}>
 			{#if waiting}<Opening />
 			{:else if game.stage === "table"}<Heroes />
+			{:else if game.stage === "grimoire"}<Grimoire />
 			{:else if game.stage === "edition"}<Edition />
 			{:else if game.stage === "sheet"}<Sheet />
 			{:else if game.stage === "play"}<Play />
@@ -46,6 +50,8 @@
 		</div>
 	{/key}
 	{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
+	{#if game.supplying && game.hero}<div class="noprint"><Supplies /></div>{/if}
+	{#if game.changing && game.hero}<div class="noprint"><Choices /></div>{/if}
 	{#if game.joining && game.hero}<div class="noprint"><Joining /></div>{/if}
 	{#if game.making && game.hero}{#key game.making}<div class="noprint"><Making id={game.making} /></div>{/key}{/if}
 	{#if game.owning && game.hero}{#key game.owning.tag}<div class="noprint"><Owning tag={game.owning.tag} /></div>{/key}{/if}

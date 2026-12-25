@@ -137,7 +137,7 @@
 				</button>
 				{/if}
 				{#if raise}
-					<div class="steps">{#if open}<button aria-label="Take a point from {ABILITY_NAME[a]}" disabled={!count(a)} onclick={() => drop(a)}>−</button><i>{count(a) ? `+${count(a)}` : ""}</i><button aria-label="Add a point to {ABILITY_NAME[a]}" disabled={!canAdd(a)} onclick={() => add(a)}>+</button>{/if}</div>
+					<div class="steps">{#if open}<button aria-label="Take a point from {ABILITY_NAME[a]}" disabled={!count(a)} onclick={() => drop(a)}>−</button><i>{count(a) ? `+${count(a)}` : ""}</i><button aria-label="Add a point to {ABILITY_NAME[a]}" disabled={!canAdd(a)} onclick={() => add(a)}>+</button>{:else if opt(a)}<Tap num={at(a).score} title={ABILITY_NAME[a]} text="DM override" />{:else}<button class="allow" onclick={() => game.allow(raise!.id, a)}>My DM allows it</button>{/if}</div>
 				{:else if method === "points"}
 					<div class="steps"><button aria-label="Lower {ABILITY_NAME[a]}" disabled={!canStep(a, -1)} onclick={() => step(a, -1)}>−</button><i></i><button aria-label="Raise {ABILITY_NAME[a]}" disabled={!canStep(a, 1)} onclick={() => step(a, 1)}>+</button></div>
 				{:else if method !== "dm"}<div class="steps"></div>{/if}
@@ -200,6 +200,7 @@
 	.dim { opacity: .42; }
 	.steps { height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
 	.steps button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--brass-dark); background: rgb(20 10 5 / .6); color: var(--brass-light); font: 700 23px/1 var(--title); text-align: center; }
+	.steps .allow { width: auto; height: auto; padding: 2px 4px; border: 0; background: none; font: italic 15px/1.2 var(--text); }
 	.steps button:hover:not(:disabled) { background: rgb(96 64 22 / .75); }
 	.steps button:disabled { opacity: .28; }
 	.steps i { min-width: 24px; font: 700 20px/1 var(--title); color: var(--brass-light); }

@@ -7,13 +7,14 @@ import {
 	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Own, type Part, type Resource, type Src, type Step, signed,
 } from "../model.ts";
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
-import {plain} from "../text.ts";
+import {plain, said} from "../text.ts";
 import type {Sidekick} from "./companions.ts";
-import type {World} from "./worlds.ts";
+import {tonguesOf, type Tongue, type World} from "./worlds.ts";
 import {gainAll} from "./gains.ts";
 import {nameOfOwn, optionId} from "../own.ts";
 import {readDcs, readFree, readUses} from "./autonumbers.ts";
 import {inField, readable} from "./readers.ts";
+import {stranger} from "./beyond.ts";
 
 /** Something that grants rules: a species, a feat taken in one place, a class feature and so on. */
 export interface Owner {
@@ -262,11 +263,24 @@ export class Build {
 
 	// ------------------------------------------------------------ choices
 
+	/** Where each feat was taken, and as which of its versions. */
+	featAt: {uid: string; id: string; as?: string}[] = [];
+	/** "Initiate of High Sorcery (Lunitari)": whether a feat was taken with this answer to its own question, or as this version of it. */
+	tookAs (uid: string, kind: string): boolean { return this.featAt.some(f => f.uid === uid && (!!f.as && kind.startsWith(f.as) || (this.char.picks[`${f.id}:spells`] ?? []).includes(kind))); }
+
+	/** The ability chosen for the spells of a feat taken earlier. */
+	abilityOf (feat: string): Ability | undefined {
+		const at = this.featAt.find(f => f.uid.split("|")[0] === feat.toLowerCase());
+		return at && (this.char.picks[`${at.id}:spellAbility`]?.[0] as Ability | undefined);
+	}
+
 	/** Registers a choice and returns the saved picks that are still legal. */
 	pick (r: PickRequest): string[] {
 		const saved = this.char.picks[r.id] ?? r.fallback ?? [];
 		const allow = this.char.dm?.allow?.filter(x => x.startsWith(`${r.id}>`)).map(x => x.slice(r.id.length + 1));
-		let options = allow?.length ? r.options.map(o => (o.blocked && allow.includes(o.id) ? {...o, blocked: undefined, allowed: o.blocked} : o)) : r.options;
+		let options = allow?.length ? r.options.map(o => (o.blocked && allow.includes(o.id) ? {...o, blocked: undefined, allowed: o.blocked, askDm: undefined} : o)) : r.options;
+		const further = allow?.filter(id => !r.options.some(o => o.id === id)).flatMap(id => stranger(this.db, r, id, this.allowed) ?? []) ?? [];
+		if (further.length) options = [...options, ...further];
 		const count = Math.max(0, r.count + (this.char.dm?.num?.[`count:${r.id}`] ?? 0));
 		// One more answer, made at this table
 		const mine = (this.char.own ?? []).filter(x => x.kind === "choice" && x.f.at === r.id);
@@ -420,13 +434,13 @@ export class Build {
 	}
 
 	/** Some fields offer alternatives, such as artisan's tools or an instrument. The first pick decides which one applies. */
-	private oneOf (list: any[], o: Owner, field: string, title: string, label: (x: any, i: number) => string, why: (x: any) => string | undefined = () => undefined): any {
+	private oneOf (list: any[], o: Owner, field: string, title: string, label: (x: any, i: number) => string, why: (x: any) => string | undefined = () => undefined, more?: {ask?: string; text: (x: any) => any[] | undefined}): any {
 		// "You gain the Strixhaven Initiate feat and must choose Lorehold within it."
 		const must = o.id.startsWith("bg:") ? /must choose (\w+) within it/.exec(JSON.stringify(this.background?.entries ?? ""))?.[1] : undefined;
 		if (must && list.some(x => String(x.name).startsWith(must))) list = list.filter(x => String(x.name).startsWith(must));
 		if (list.length === 1) return list[0];
-		const options = list.map((x, i) => ({id: String(x.name ?? i).toLowerCase(), label: label(x, i), blocked: why(x)}));
-		const got = this.pick({id: `${o.id}:${field}`, kind: "list", title: `${o.src.label}: ${title}`, ask: "Choose one.", count: 1, options, owner: o, swap: this.swap(o.ent, field)})[0];
+		const options = list.map((x, i) => ({id: String(x.name ?? i).toLowerCase(), label: label(x, i), blocked: why(x), text: more?.text(x)}));
+		const got = this.pick({id: `${o.id}:${field}`, kind: "list", title: `${o.src.label}: ${title}`, ask: more?.ask ?? "Choose one.", count: 1, options, owner: o, swap: this.swap(o.ent, field)})[0];
 		return got == null ? null : list[options.findIndex(x => x.id === got)];
 	}
 
@@ -537,14 +551,13 @@ export class Build {
 
 	askLanguage (id: string, types: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}, only?: string[]): void {
 		this.defer(22, () => {
-			const src = this.coreSource.toUpperCase();
 			// "With your DM's permission, you can instead choose a language from the Exotic Languages table or a secret language": shown, but closed until the DM allows it
 			const askDm = !only && types.length === 1 && types[0] === "standard";
-			const ours = this.db.all("language").filter(l => l._mine || l.source === src && (askDm ? l.type : types.includes(l.type)) && (!only || only.includes(l.name.toLowerCase())));
-			const options = (askDm ? [...ours.filter(l => l.type === "standard"), ...ours.filter(l => l.type !== "standard")] : ours).map(l => {
-				const have = this.languages.get(l.name.toLowerCase());
-				const closed = askDm && l.type !== "standard" ? (this.edition === "2014" ? "Only with your DM's permission" : "A rare language, only with your DM's permission") : undefined;
-				return {id: l.name, label: l.name, note: l.typicalSpeakers?.map(plain).join(", "), kind: "language" as Kind, uid: l._uid, blocked: have ? `You already know this from ${have.from.label}` : closed};
+			const ours = tonguesOf(this).filter(l => l.sorts.has("mine") || (askDm || types.some(t => l.sorts.has(t))) && (!only || only.includes(l.name.toLowerCase())));
+			const open = (l: Tongue) => !askDm || l.sorts.has("standard") || l.sorts.has("mine");
+			const options = [...ours.filter(open), ...ours.filter(l => !open(l))].map((l): Option => {
+				const have = this.languages.get(l.name.toLowerCase()), closed = !open(l);
+				return {id: l.name, label: l.name, note: l.ent.typicalSpeakers?.map(plain).join(", "), kind: "language" as Kind, uid: l.ent._uid, group: l.world && this.world ? `Spoken in ${this.world.name.replace(/ \(.*/, "")}` : undefined, blocked: have ? `You already know this from ${have.from.label}` : closed ? (this.edition === "2014" ? "Only with your DM's permission" : "A rare language, only with your DM's permission") : undefined, askDm: closed && !have || undefined};
 			});
 			for (const l of this.pick({id, kind: "language", title: `${o.src.label}: languages`, ask: `Choose ${count} ${count === 1 ? "language" : "languages"}.`, count, options, owner: o, again: x => { const h = this.languages.get(x.toLowerCase()); return h && `You already know this from ${h.from.label}`; }, ...extra})) this.addLanguage(l, o.src);
 		});
@@ -691,7 +704,7 @@ export class Build {
 	spellField (list: any[], o: Owner): Ability | null {
 		const names = (x: any): string => {
 			const out: string[] = [];
-			JSON.stringify(x, (k, v) => { if (typeof v === "string" && k !== "ability" && k !== "name" && k !== "resourceName" && !v.includes("=")) out.push(cap(v.replace(/#c$/i, "").split("|")[0])); return v; });
+			JSON.stringify({...x, ability: undefined}, (k, v) => { if (typeof v === "string" && k !== "name" && k !== "resourceName" && !v.includes("=")) out.push(cap(v.replace(/#c$/i, "").split("|")[0])); return v; });
 			return out.join(", ");
 		};
 		const at = o.cls ? this.clsLevel(o) : this.level;
@@ -700,13 +713,26 @@ export class Build {
 		if (list.length > 1 && Math.min(...list.map(starts)) > at) return null;
 		// A list with nothing on it that fits is a dead end, so it can't be taken: Spell Sniper offers the Bard's list, which has no attack cantrip in some books
 		const empty = (x: any): boolean => [x.known?._, x.innate?._, x.prepared?._].flat().some(s => typeof s?.choose === "string" && spellsFor(this.db, [parseSpellFilter(s.choose)], this.edition, this.allowed).length < (s.count ?? 1));
-		const g = this.oneOf(list, o, "spells", "spells", x => x.name ?? names(x), x => (list.length > 1 && empty(x) ? "Nothing on this list fits" : undefined));
+		// Three moons, five planes or a college: the question says what it is about, in the book's own sentence where there is one, and every answer shows its spells
+		const called = list.map(x => x.name).filter(Boolean) as string[], plainly = called.length === list.length && !called.some(n => /\d$/.test(n));
+		const own = plainly && list.length > 1 ? said(o.ent.entries).find(s => /\bchoose\b/i.test(s.text) && (called.filter(n => s.text.includes(n)).length > 1 || /^Choose an? (?:type|kind) of/.test(s.text)))?.text : undefined;
+		const links = (x: any): any[] | undefined => {
+			const all = new Set<string>();
+			JSON.stringify({...x, ability: undefined}, (k, v) => { if (typeof v === "string" && k !== "name" && k !== "resourceName" && !v.includes("=")) all.add(this.spellUid(v)); return v; });
+			const known = [...all].flatMap(u => this.db.get("spell", u) ?? []);
+			return known.length ? [`Brings or offers ${known.map(s => `{@spell ${s.name}|${s.source}}`).join(", ")}.`] : undefined;
+		};
+		const g = this.oneOf(list, o, "spells", plainly && list.length < 4 && own ? `${called.slice(0, -1).join(", ")} or ${called.at(-1)}` : own ? "which one" : "spells", x => (/\d$/.test(x.name ?? "") ? `${x.name.replace(/ \d+$/, "")}: ${names(x)}` : x.name ?? names(x)), x => (list.length > 1 && empty(x) ? "Nothing on this list fits" : undefined), {ask: own, text: links});
 		if (!g) return null;
 		const abilityOf = (): Ability | null => {
 			if (!g.ability) return this.castingAbility(o);
 			if (g.ability === "inherit") return o.ability ?? null;
 			if (typeof g.ability === "string") return g.ability;
 			const from: Ability[] = g.ability.choose;
+			// "The spell's spellcasting ability is the one chosen when you gained the Initiate of High Sorcery feat"
+			const as = /spellcasting ability is the one (?:you )?chos(?:en|e) when you (?:gained|selected|took) the ([\w' ]+?) feat/i.exec(plain(this.wordsOf(o)))?.[1];
+			const same = as && this.abilityOf(as);
+			if (same) return same;
 			const got = this.pick({id: `${o.id}:spellAbility`, kind: "ability", title: `${o.src.label}: spellcasting ability`, ask: "Choose the ability you cast these spells with.", count: 1, options: from.map(a => ({id: a, label: ABILITY_NAME[a], note: this.char.abilities.scores[a] == null ? undefined : signed(this.mod(a))})), owner: o, step: "spells"});
 			return (got[0] as Ability) ?? null;
 		};

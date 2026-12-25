@@ -1,6 +1,7 @@
 // The saved character (decisions only) and the finished sheet (everything worked out from them).
 import type {Kind} from "./loader/load.ts";
 import type {Ent} from "./loader/copy.ts";
+import type {SpellFilter} from "./derive/spellfilter.ts";
 import type {Joined, Membership} from "./derive/groups.ts";
 import type {Bastion, BastionMade} from "./derive/bastion.ts";
 
@@ -31,11 +32,13 @@ export interface Character {
 	/** Every other decision, by choice id. */
 	picks: Record<string, string[]>;
 	/** Gear added by hand. `paid` is what it cost in copper; a gift has none. */
-	gear: {uid: string; qty: number; paid?: number; /** Set once the Dungeon Master changed it: its name in `made`. */ tag?: string}[];
+	gear: {uid: string; qty: number; paid?: number; /** The spell written on a scroll. */ spell?: string; /** Set once the Dungeon Master changed it: its name in `made`. */ tag?: string}[];
 	/** What the Dungeon Master changed about a piece of gear, by its tag: the id of starting gear, or the tag of gear added by hand. */
 	made?: Record<string, Made>;
 	/** Starting gear given up, by the same id the sheet shows. */
 	dropped?: string[];
+	/** How many of a piece of starting gear were used up, by the same id. Of a bundle such as "Arrows (20)", single ones are counted. */
+	used?: Record<string, number>;
 	coins?: number;
 	/** Copper pieces found, earned and spent while playing. */
 	purse?: number;
@@ -168,6 +171,8 @@ export interface Option {
 	blocked?: string;
 	/** The rules forbid it for this reason, but the Dungeon Master allows it. */
 	allowed?: string;
+	/** The book itself leaves this one to the Dungeon Master, so it is shown with the others and not hidden among what can't be taken. */
+	askDm?: boolean;
 	/** The rules text itself recommends it. */
 	recommended?: boolean;
 	/** What to show about it when it has no entry of its own in the data. */
@@ -278,6 +283,8 @@ export interface Caster {
 	mode: "prepared" | "known" | "book";
 	/** Pact Magic slots are counted apart from all others. */
 	pact?: boolean;
+	/** The spell lists it chooses from. They also decide which scrolls the hero can read. */
+	lists: SpellFilter[];
 	/** How much each class level counts when spell slots are combined. */
 	weight: "full" | "half up" | "half down" | "third" | "pact" | "none";
 	from: Src;
@@ -392,7 +399,7 @@ export interface Sheet {
 	pointed: string[];
 	gear: GearItem[];
 	/** Everything carried that needs attunement, and how many can be attuned at once. */
-	attunement: {items: {id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string}[]; max: Num};
+	attunement: {items: {id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string; allowed?: string}[]; max: Num};
 	/** Copper pieces left. */
 	coins: number;
 	weight: number;

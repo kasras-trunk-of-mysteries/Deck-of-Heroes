@@ -24,7 +24,7 @@ export function apart (then: Character, now: Character): string {
 	if (JSON.stringify(then.abilities.scores) !== JSON.stringify(now.abilities.scores)) out.push("other ability scores");
 	const picks = [...new Set([...Object.keys(then.picks), ...Object.keys(now.picks)])].filter(k => JSON.stringify([...then.picks[k] ?? []].sort()) !== JSON.stringify([...now.picks[k] ?? []].sort())).length;
 	if (picks) out.push(`${picks} ${picks === 1 ? "choice" : "choices"} different`);
-	if (JSON.stringify([then.gear, then.made, then.dropped ?? [], then.coins, then.purse ?? 0, then.worn, then.attuned ?? []]) !== JSON.stringify([now.gear, now.made, now.dropped ?? [], now.coins, now.purse ?? 0, now.worn, now.attuned ?? []])) out.push("other gear");
+	if (JSON.stringify([then.gear, then.made, then.dropped ?? [], then.used ?? {}, then.coins, then.purse ?? 0, then.worn, then.attuned ?? []]) !== JSON.stringify([now.gear, now.made, now.dropped ?? [], now.used ?? {}, now.coins, now.purse ?? 0, now.worn, now.attuned ?? []])) out.push("other gear");
 	if (JSON.stringify([then.dm, then.extras ?? []]) !== JSON.stringify([now.dm, now.extras ?? []])) out.push("other DM changes");
 	if (JSON.stringify(then.groups ?? []) !== JSON.stringify(now.groups ?? [])) out.push("other groups or renown");
 	if (JSON.stringify(then.bastion ?? {}) !== JSON.stringify(now.bastion ?? {})) out.push("another Bastion");

@@ -16,7 +16,8 @@ export const viewOf = (c: Choice): View =>
 
 /** How many can really be taken: a hero who already has nearly everything on a list may find less than the rules give. */
 export const mostOf = (c: Choice): number => (c.kind === "points" ? c.count : Math.min(c.count, c.options.filter(o => !o.blocked || c.picked.includes(o.id)).length));
-export const choiceDone = (c: Choice): boolean => !!c.optional || c.picked.length >= mostOf(c);
+/** What the Dungeon Master gives on top may stay unused. */
+export const choiceDone = (c: Choice): boolean => !!c.optional || c.picked.length >= Math.min(mostOf(c), c.given);
 
 const GROUP_OF: Record<Choice["step"], Group> = {class: "Training", species: "Species", background: "Background", abilities: "Abilities", languages: "Training", features: "Training", spells: "Spells", gear: "Gear", bastion: "Bastion"};
 const stopFor = (c: Choice, group: Group): Stop => ({id: c.id, group, view: viewOf(c), title: c.title, done: choiceDone(c), offer: !!c.optional && !c.picked.length, choice: c});

@@ -439,7 +439,7 @@ function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): vo
 		: (e.additionalSpells || []).flatMap((g: any) => Object.values<any>(g.expanded || {}).flat()).filter((x: any) => x.all).map((x: any) => parseSpellFilter(x.all));
 	const caster: Caster = {
 		id, name: e.name, ability, dc: num(0, ""), attack: num(0, ""), cantrips, prepared: count.value, slots, maxSpellLevel: top, from: o.src, pact,
-		mode: inBook ? "book" : known ? "known" : "prepared", weight: WEIGHT[e.casterProgression] ?? "none",
+		mode: inBook ? "book" : known ? "known" : "prepared", weight: WEIGHT[e.casterProgression] ?? "none", lists: own,
 	};
 	b.casters.push(caster);
 	const taken = (uid: string) => { const s = b.spells.find(x => x.uid === uid && x.how !== "book"); return s ? `You already have this from ${s.from.label}` : undefined; };

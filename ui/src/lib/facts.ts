@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isShield, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
+import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isMagic, isShield, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -45,7 +45,7 @@ export function prerequisite (e: Ent): string {
 		if (k === "ability") return list(v.map((alt: any) => Object.entries(alt).map(([a, n]) => `${ABILITY_NAME[a as Ability]} ${n}+`).join(" and ")));
 		if (k === "spellcasting2020") return "Spellcasting or Pact Magic Feature";
 		if (k === "feature") return v.map((f: string) => `${f} Feature`).join(", ");
-		if (k === "proficiency") return v.flatMap((a: any) => Object.entries<string>(a).map(([sort, w]) => (sort === "skill" ? `${[w].flat().map(cap).join(", ")} Proficiency` : sort === "armor" ? `${w === "shield" ? "Shield" : `${cap(w)} Armor`} Training` : `${cap(w)} Weapon Proficiency`))).join(", ");
+		if (k === "proficiency") return v.flatMap((a: any) => Object.entries<string>(a).map(([sort, w]) => (sort === "skill" || sort === "tool" ? `${[w].flat().map(cap).join(", ")} Proficiency` : sort === "armor" ? `${w === "shield" ? "Shield" : `${cap(w)} Armor`} Training` : `${cap(w)} Weapon Proficiency`))).join(", ");
 		if (k === "membership") return `Member of ${v.join(" or ")}`;
 		if (k === "expertise") return "Expertise in a Skill";
 		if (k === "spellcastingFocus") return v === true ? "Use of a Spellcasting Focus" : `${list(v.map((f: string) => ({arcane: "Arcane Focus", holy: "Holy Symbol", druid: "Druidic Focus", tool: "tool", artisansTool: "Artisan's Tools"})[f] ?? f))} as a Spellcasting Focus`;
@@ -96,7 +96,7 @@ export function properties (db: Db, i: Ent): string {
 		const e = db.get("itemProperty", uid.includes("|") ? uid : `${uid}|phb`);
 		const name = plain(e?.entries?.[0]?.name ?? e?.name ?? uid);
 		if (/^(T|A)\|?/.test(uid) && i.range) return `${name} (Range ${i.range}${i.ammoType ? `; ${cap(i.ammoType.split("|")[0])}` : ""})`;
-		if (/^V/.test(uid)) return `${name} (${i.dmg2})`;
+		if (/^V(\||$)/.test(uid)) return `${name} (${i.dmg2})`;
 		return p.note ? `${name} (${p.note})` : name;
 	}).join(", ");
 }
@@ -117,6 +117,8 @@ export function facts (db: Db, e: Ent): Fact[] {
 		case "item": {
 			add("", itemLine(db, e));
 			if (e.dmg1) add("Damage", `${e.dmg1} ${DAMAGE[e.dmgType] ?? ""}${e._more ? ` + ${e._more.dice} ${DAMAGE[e._more.type] ?? ""}` : ""}`);
+			if (isMagic(e)) add("Rarity", `${cap(e.rarity)}${e.tier ? `, ${e.tier}` : ""}`);
+			if (e.reqAttune && !e._made) add("Attunement", e.reqAttune === true ? "Needed" : e.reqAttune === "optional" ? "Optional" : `Needed, ${plain(String(e.reqAttune))}`);
 			// Magic items explain their bonus in the text. For an item the DM changed nobody else says it
 			if (e._made) for (const [k, v] of madeFacts(e)) add(k, v);
 			if (e.ac) add("Armor Class", /^S/.test(e.type) ? `+${e.ac}` : /^LA/.test(e.type) ? `${e.ac} + Dexterity modifier` : /^MA/.test(e.type) ? `${e.ac} + Dexterity modifier (max 2)` : e.ac);
@@ -129,7 +131,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 			add("Carries", e.carryingCapacity && `${e.carryingCapacity} lb.`);
 			add("Crew", e.crew); add("Passengers", e.capPassenger); add("Cargo", e.capCargo && plural(e.capCargo, "ton"));
 			add("Kinds", e.items?.map((i: string) => db.get("item", i)?.name ?? i.split("|")[0]).join(", "));
-			add("Used by", e.focus && list(e.focus, "and"));
+			add("Used by", Array.isArray(e.focus) ? list(e.focus, "and") : e.focus && "any spellcaster");
 			add("Price", e.value != null && coins(e.value)); add("Weight", e.weight && `${e.weight} lb.${e.weightNote ? ` ${e.weightNote}` : ""}`);
 			break;
 		}

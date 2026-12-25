@@ -124,7 +124,7 @@
 				{:else if page === "Gear"}
 					<h2>Pack</h2>
 					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class={["link", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => game.read_("item", g.key)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.key)}{@const a = s.attunement.items.find(x => x.uid === g.key)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
-					<p class="line hint">Tap something to read about it, or to change it if your DM says so. <button class="link" onclick={() => game.edit("shop")}>Add or drop gear</button></p>
+					<p class="line hint">Tap something to read about it, or to change it if your DM says so. <button class="link" onclick={() => game.edit("shop")}>Add or drop gear</button> or <button class="link" onclick={() => (game.supplying = true)}>open the deck of potions and scrolls</button>.</p>
 					<p class="line"><strong>Purse.</strong> {coins(s.coins)}</p>
 					<p class="line"><strong><Term word="Carrying Capacity">Weight</Term>.</strong> {Math.round(s.weight * 100) / 100} lb. of <Tap num={s.carry} title="Carrying capacity" /> lb.</p>
 					{#if s.attunement.items.length}<p class="line"><strong><Term word="Attunement">Attuned</Term>.</strong> {s.attunement.items.filter(a => a.on).length} of {s.attunement.max.value}</p>{/if}
@@ -140,7 +140,7 @@
 		</div>
 	</div>
 	<div class="foot">
-		<button class="words end" onclick={() => game.edit()}>Change a choice</button>
+		<button class="words end" onclick={() => (game.changing = true)}>Change a choice</button>
 		{#if s.level < 20}<button class="plate" onclick={() => game.levelUp()}>{s.level ? `Level up to ${s.level + 1}` : "Choose a class"}</button>{:else}<span class="peak">The height of power</span>{/if}
 		<div class="start"><button class="words" onclick={() => void game.startPlay()}>Start playing</button><button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button></div>
 	</div>

@@ -3,7 +3,7 @@
 	import {setContext} from "svelte";
 	import {printed, type Ent, type Kind} from "../../../engine/index.ts";
 	import {classUid, subclassUid} from "../lib/refs.ts";
-	import {facts, masteryUid, noun} from "../lib/facts.ts";
+	import {facts, masteryUid, noun, spellLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import ClassTable from "./ClassTable.svelte";
 	import Entries from "./Entries.svelte";
@@ -46,7 +46,8 @@
 <article class="entry" class:small>
 	{#if !bare}<header>
 		<h2>{part ?? printed(e)}</h2>
-		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{noun(kind)}</p>{/if}
+		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{e._line || noun(kind)}</p>{/if}
+		{#if game.stage === "grimoire" && !list[0]?.[1].includes(db.bookName(e.source))}<p class="kind">{db.bookName(e.source)}{e.page > 0 ? `, page ${e.page}` : ""}</p>{/if}
 		{#if e._mine && game.ownOf(e._mine)}<p class="kind">Made by you{#if !game.owning} <button class="words" onclick={() => game.openOwn(e._mine)}>Change it</button>{/if}</p>{/if}
 		{#if e._made}<p class="kind">{e._called ? `${e.name}, changed by your DM` : "Changed by your DM"}</p>{/if}
 	</header>
@@ -56,6 +57,10 @@
 		<Entries entries={block?.entries ?? block?.entry ?? []} depth={1} {mine} />
 	{:else if kind === "creature"}
 		<Statblock {uid} {mine} />
+		{#if e._lair}<Entries entries={e._lair} depth={0} />{/if}
+		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
+	{:else if e._page}
+		<Entries entries={e._page} depth={1} />
 		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
 	{:else if kind === "psionic"}
 		<Entries entries={psi} depth={1} {mine} />
@@ -75,10 +80,12 @@
 		<Entries entries={e.entries} depth={1} {mine} />
 		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
 	{:else}
+		{#if e._spell}{@const s = db.need("spell", e._spell)}<p><span class="run">Written on it:</span> <Rich text={`{@spell ${s.name}|${s.source}}`} {mine} />, {spellLine(s).toLowerCase()}.</p>{/if}
 		{#each said as x}<p class="said">{x}</p>{/each}
 		{#if own?.length}<Entries entries={kind === "itemProperty" ? own.flatMap((x: any) => (x.name === printed(e) ? x.entries : [x])) : own} depth={1} {mine} />{/if}
 		{#each masteries as m}<p><span class="run">{m.name}.</span> <Rich text={m.entries[0]} {mine} /></p>{/each}
 		{#if e.entriesHigherLevel}<Entries entries={e.entriesHigherLevel} depth={2} {mine} />{/if}
+		{#if intro.length && game.stage === "grimoire" && !e._lore}<hr><Entries entries={intro} depth={1} />{/if}
 		{#if e.packContents}<p><span class="run">Holds</span> {e.packContents.map((c: any) => { const uid = typeof c === "string" ? c : c.item; return `${c.quantity ? `${c.quantity} ` : ""}${uid ? db.get("item", uid)?.name ?? uid.split("|")[0] : c.special}`; }).join(", ")}.</p>{/if}
 	{/if}
 </article>

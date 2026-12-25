@@ -2802,5 +2802,87 @@
 			1270
 		],
 		"crop": null
+	},
+	"supply/potion": {
+		"title": "The Love Potion - Evelyn de Morgan",
+		"artist": "Evelyn De Morgan",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AThe_Love_Potion_-_Evelyn_de_Morgan.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/The_Love_Potion_-_Evelyn_de_Morgan.jpg",
+		"size": [
+			1085,
+			1680
+		],
+		"crop": null
+	},
+	"supply/poison": {
+		"title": "Medea-Sandys",
+		"artist": "Frederick Sandys",
+		"year": "1868",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AMedea-Sandys.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Medea-Sandys.jpg",
+		"size": [
+			838,
+			1000
+		],
+		"crop": null
+	},
+	"supply/ammo": {
+		"title": "N. C. Wyeth Robin Hood",
+		"artist": "N. C. Wyeth",
+		"year": "1917",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AN._C._Wyeth_Robin_Hood.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/N._C._Wyeth_Robin_Hood.jpg",
+		"size": [
+			1026,
+			1409
+		],
+		"crop": [
+			0.17,
+			0.345,
+			0.62
+		]
+	},
+	"supply/oil": {
+		"title": "Psyche-Waterhouse",
+		"artist": "John William Waterhouse",
+		"year": "1903",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3APsyche-Waterhouse.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Psyche-Waterhouse.jpg",
+		"size": [
+			2303,
+			3600
+		],
+		"crop": null
+	},
+	"supply/food": {
+		"title": "Floris van Dyck - Laid Table with Cheeses and Fruit (detail) - WGA06343",
+		"artist": "Floris van Dyck",
+		"year": "1615",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AFloris_van_Dyck_-_Laid_Table_with_Cheeses_and_Fruit_(detail)_-_WGA06343.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Floris_van_Dyck_-_Laid_Table_with_Cheeses_and_Fruit_%28detail%29_-_WGA06343.jpg",
+		"size": [
+			1100,
+			1332
+		],
+		"crop": null
+	},
+	"supply/other": {
+		"title": "Magdalen with the Smoking Flame c1640 Georges de La Tour",
+		"artist": "Georges de La Tour",
+		"year": "1640",
+		"licence": "Public domain",
+		"page": "https://commons.wikimedia.org/wiki/File%3AMagdalen_with_the_Smoking_Flame_c1640_Georges_de_La_Tour.jpg",
+		"url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Magdalen_with_the_Smoking_Flame_c1640_Georges_de_La_Tour.jpg",
+		"size": [
+			2068,
+			2612
+		],
+		"crop": null
 	}
 }

@@ -69,7 +69,7 @@ Switches in the drawer where mixing editions already is, each with its own text.
 - Vehicles as something a hero can own: 39 vehicles and 31 upgrades, with Hit Points in play mode.
 - Small gap from version 1.1.0: features that give one free casting from a list are counted in total, not per spell.
 
-## Step 9: The library
+## Step 9: The library (done 2026-12-25 as the "Omniscient Grimoire", except drawing cards and rolling on tables)
 One door on the table, away from the hero, for everything that isn't about building one. It is read-only, with the same forgiving search and tappable words.
 - All 5,060 creatures with their lore and lairs, 37 traps, 81 hazards, 37 objects, 30 cults, 35 decks with 765 cards, treasure and encounter tables, about 2,450 other tables, item and spell lore, 316 recipes and 20 crochet patterns.
 - Decks can be drawn from and tables rolled on.
@@ -92,7 +92,6 @@ The headings of all books were read. The 4,859 passages in the 104 adventures th
 - **Handed out (8):** marks of prestige and the Marks of Mystery, dragonmarks with backgrounds and aberrant marks (Eberron), Mark of Asmodeus, Mark of the Donjon, Card Sparks and destinies (Book of Many Things), Epic Destinies (Faerûn), Circle Magic, Dragonscarred blessings, Darklord blessings, fey contracts and archfey gifts, divine ordeals (Theros), evolving magic items (AU), Vestiges (Wildemount), powers of sentient weapons, special features and minor properties of magic items, Dunamancy for non-Dunamancers, charms of the Heralds of Dust, mounts and companion creatures (Warcraft), airship crew stations.
 
 ## Stays out
-- **The 104 adventures** (52 MB): decided in the first plan. Every option they link to is already in the data. Rules for players that appear only in adventure text are still part of step 1.
-- **Full book chapters** as reading matter. Their rules are in, the prose around them isn't.
+- The adventures and the full book chapters were on this list. They are in the Grimoire since 2026-12-25, to search and to read. Rules for players that appear only in adventure text are still part of step 1.
 - **Official pictures, maps, logos and sound**, because of copyright. Books by other publishers and homebrew.
 - Files that only serve the 5etools website or other programs (converter, `foundry-*`, card maker, monster maker).

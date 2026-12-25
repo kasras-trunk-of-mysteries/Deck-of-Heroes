@@ -26,6 +26,9 @@ Good to know:
 - **Start playing** (sheet) keeps track of Hit Points, death saves, spell slots, limited uses, conditions and Concentration. "Take a rest" gives back exactly what the rules say. None of it changes the hero itself.
 - **Save as PDF** (sheet) writes the whole sheet with spells and features, for a phone or a printer.
 - **Go back to an earlier version**: the three dots on a hero's card. The version you had until then is kept as well.
+- **"My DM allows it"** is on everything the rules keep from your hero: spells, feats, languages, skills, classes, gear, attunement and more picks than you have. **Change a choice** (sheet) leads back to any decision you already made.
+- **Potions, scrolls and supplies** have a deck of their own (sheet, Gear, or in the shop): potions, a scroll for every spell with its save DC and whether your hero can read it, oils, poisons, ammunition, food. While playing you drink, read or shoot them there, and they are gone from the pack.
+- **Omniscient Grimoire** (the tab beside "Heroes"): one search through everything. 22,819 entries, with every creature, trap, table, card and recipe, and the full text of 69 books and 104 adventures, to search and to read. Half a word, a slip or a few words from a text are enough. What stands in adventures is folded away until you ask for it, because it can give a story away.
 - **Add something your DM gave you** (sheet, Features) gives feats, blessings, spells, skills and more outside the rules of your class.
 - **Campaign** (sheet): who your hero belongs to. Join a faction, guild, house, god, patron, company or student club from any of the books (238 of them) and count renown or piety up and down; what each step brings appears by itself.
 - **Your own Bastion** (sheet, Campaign): from level 5 your hero can have a home, with rooms from every book. Name it, build, enlarge and swap rooms. While playing, "Take a rest", then "Days between adventures", gives the rooms their orders, lets days pass and rolls what happens at home.
@@ -36,7 +39,7 @@ Good to know:
 
 From the books by Wizards of the Coast that 5etools 2.42.0 contains, in both editions: 43 classes counting each edition and setting (25 by name), 367 subclasses, 372 species and lineages, 175 backgrounds, 326 feats, 1038 spells, every item, multiclassing, companions, familiars, Wild Shape, sidekicks, blessings, charms and dark gifts. The World of Warcraft books and the playtest Mystic are included and marked with their book. Books by other publishers aren't in it.
 
-Not in it yet: life stories and name lists, a crafting and downtime calculator, vehicles of your own, demonic boons, and a library of all creatures, traps and tables. The list is in [TODO.md](TODO.md).
+Not in it yet: life stories and name lists to roll on, a crafting and downtime calculator, vehicles of your own, and demonic boons that count on the sheet. All of them can be read in the Grimoire. The list is in [TODO.md](TODO.md).
 
 ## Building it
 

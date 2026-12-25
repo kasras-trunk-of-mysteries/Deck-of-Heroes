@@ -6,6 +6,8 @@ import type {Build, Owner} from "./build.ts";
 
 const DC_NEW = /DC(?: equals)? 8 plus (?:your |the )([^.;]*?modifier[^.;]*?)(?: \(your choice\))? and (?:your )?Proficiency Bonus/g;
 const DC_OLD = /(?:DC (?:for this saving throw )?(?:is |equals |equal to |of |= ?)?|\()8 \+ (?:your proficiency bonus \+ (?:your |the )([^.;)]*?modifier[^.;)]*?)|(?:your |the )([^.;)]*?modifier) \+ your proficiency bonus)(?=[.;,)]| \(| or | and |$)/g;
+/** The gifts of the Mists turn on their owner: "make a Constitution saving throw (DC 13 plus your Proficiency Bonus)". */
+const DC_FLAT = /DC (\d+) plus your Proficiency Bonus/g;
 const REST = "(short or long rest|short rest|long rest|\\dd4 long rests|rest(?=\\.))";
 const FINISH = `(?:finish(?:es)?|completes?) (?:a )?`;
 const ABILITY = "(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)";
@@ -29,11 +31,16 @@ const WORD: Record<string, number> = {once: 1, twice: 2, "two times": 2, "three 
 /** Whether this sentence states a limit or a save DC that the functions below turn into a number. */
 export const readsNumber = (s: string): boolean => {
 	if (LATER.test(s) && TIMES.test(s)) return false;
-	return [DC_NEW, DC_OLD].some(r => { r.lastIndex = 0; return r.test(s); }) || COUNT.test(s) || TIMES.test(s) || (ONCE.test(s) && !/cast (?:that|it|the)/.test(s)) || MUST.test(s) || AGAIN.test(s) || MUST_IT.test(s);
+	// A regex that finds every match remembers where it stopped, so it is never asked with test(): the next text would be read from the middle
+	return [DC_NEW, DC_OLD, DC_FLAT].some(r => s.search(r) >= 0) || COUNT.test(s) || TIMES.test(s) || (ONCE.test(s) && !/cast (?:that|it|the)/.test(s)) || MUST.test(s) || AGAIN.test(s) || MUST_IT.test(s);
 };
 
 function dcAbility (b: Build, o: Owner, phrase: string): Ability | null {
 	if (/(?:ability|score) increased by this feat/.test(phrase)) return o.ability ?? null;
+	const other = /spellcasting ability you chose for the (.+?) feat/.exec(phrase)?.[1];
+	if (other) return b.abilityOf(other) ?? null;
+	const spell = /for the (.+?) spell/.exec(phrase)?.[1]?.toLowerCase();
+	if (spell) return b.spells.find(s => s.ent.name.toLowerCase() === spell && s.ability)?.ability ?? null;
 	if (/spellcasting ability modifier/.test(phrase)) return b.castingAbility(o);
 	const named = ABILITIES.filter(a => phrase.includes(ABILITY_NAME[a]));
 	if (!named.length) return null;
@@ -52,6 +59,7 @@ export function readDcs (b: Build, o: Owner, entries: any[]): FeatureNumber[] {
 			const head = bit.head.at(-1);
 			if (!out.some(n => n.num.value === b.dc(a).value)) out.push({label: "Save DC", num: b.dc(a), note: head});
 		}
+		for (const m of bit.text.matchAll(DC_FLAT)) out.push({label: "Save DC", num: sum([{label: "Base", value: Number(m[1])}, {label: "Proficiency Bonus", value: b.pb}]), note: bit.head.at(-1)});
 	}
 	return out;
 }

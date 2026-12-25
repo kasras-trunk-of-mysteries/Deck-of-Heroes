@@ -98,7 +98,7 @@ function rekey (c: Character, from: string, to: string): void {
 }
 
 /** The gear entry behind an id such as "own:3", or "own:3*" for the changed one of several. */
-const ownAt = (c: Character, id: string) => (id.startsWith("own:") ? c.gear[parseInt(id.slice(4), 10)] : undefined);
+export const ownAt = (c: Character, id: string) => (id.startsWith("own:") ? c.gear[parseInt(id.slice(4), 10)] : undefined);
 
 /** Writes down what the Dungeon Master changed about one piece of gear. Without any difference it is the book's item again. */
 export function setMade (c: Character, all: GearItem[], g: GearItem, to: Made, base: Ent): void {
@@ -123,11 +123,14 @@ export function setMade (c: Character, all: GearItem[], g: GearItem, to: Made, b
 	if (!g.made && alone) rekey(c, g.uid, `${g.uid}#${tag}`);
 }
 
+/** An item that is gone takes its changes with it. */
+export function forgetMade (c: Character, own: Character["gear"][number]): void { if (own.tag && c.made) { delete c.made[own.tag]; if (!Object.keys(c.made).length) delete c.made; } delete own.tag; }
+
 /** Drops one of an item, or hands back what was bought. A changed item takes its changes with it. */
 export function dropGear (c: Character, g: GearItem): void {
 	const own = ownAt(c, g.id);
 	if (!own) { c.dropped = [...(c.dropped ?? []), g.id]; return; }
-	const forget = () => { if (own.tag && c.made) { delete c.made[own.tag]; if (!Object.keys(c.made).length) delete c.made; } delete own.tag; };
+	const forget = () => forgetMade(c, own);
 	if (own.qty > 1) {
 		if (g.id.endsWith("*")) forget();
 		if (own.paid != null) own.paid -= own.paid / own.qty;

@@ -26,7 +26,7 @@ for (const [w, h] of [[1366, 768], [1024, 600], [1920, 1080]]) {
 	const stone = a => p.locator(".stone", {hasText: a});
 	const read = async a => { const s = stone(a), i = s.locator("input"); return [await i.count() ? await i.inputValue() : await s.locator(".score").innerText(), await s.locator(".bonus").innerText(), await s.locator(".sum").innerText(), await s.locator(".mod").innerText()].join(" / "); };
 	const is = async (a, want, what) => { const got = await read(a); say(got === want, `${at} ${what}: ${got}${got === want ? "" : `   expected ${want}`}`); };
-	const open = async name => { await p.goto(url); await p.waitForSelector(".wrap"); await p.locator(".wrap .hero", {hasText: name}).click(); await p.waitForTimeout(400); for (let i = 0; i < 4 && !await p.locator(".ways").count(); i++) { await p.locator(".seals button", {hasText: "Abilities"}).click(); await p.waitForTimeout(350); } };
+	const open = async name => { await p.goto(url); await p.waitForSelector(".wrap", {timeout: 30000}); await p.locator(".wrap .hero", {hasText: name}).click(); await p.waitForTimeout(400); for (let i = 0; i < 4 && !await p.locator(".ways").count(); i++) { await p.locator(".seals button", {hasText: "Abilities"}).click(); await p.waitForTimeout(350); } };
 
 	await p.goto(url);
 	await p.waitForSelector(".new", {timeout: 20000});

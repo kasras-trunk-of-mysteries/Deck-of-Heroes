@@ -25,6 +25,8 @@ export function labelOf (s: Sheet, id: string): string {
 }
 /** An option taken although the rules forbid it. */
 export function allowedLabel (s: Sheet, key: string): string {
+	if (key.startsWith("attune>")) return `Attuned to ${s.attunement.items.find(a => a.uid === key.slice(7))?.name ?? "an item that is gone"}`;
+	if (key.startsWith("class>")) return `${s.classes.find(c => c.uid === key.slice(6))?.name ?? "Another class"} without its requirement`;
 	const at = key.lastIndexOf(">"), c = s.choices.find(x => x.id === key.slice(0, at)), o = c?.options.find(x => x.id === key.slice(at + 1));
 	return o ? `${o.label} (${c!.title})` : "An option that is no longer there";
 }

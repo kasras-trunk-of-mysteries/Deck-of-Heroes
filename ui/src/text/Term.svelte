@@ -3,8 +3,9 @@
 	import type {Snippet} from "svelte";
 	import {lookUp, type Kind} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {grimoire} from "../lib/grimoire.svelte.ts";
 	let {word, kind, uid, children}: {word?: string; /** The rule itself, when the word isn't its name. */ kind?: Kind; uid?: string; children: Snippet} = $props();
-	const edition = $derived(game.hero?.edition ?? "2024");
+	const edition = $derived(game.hero?.edition ?? grimoire.edition);
 	const rule = $derived(kind && uid ? (game.db!.get(kind, uid) ? {kind, uid} : undefined) : word ? lookUp(game.db!, edition, word) : undefined);
 </script>
 

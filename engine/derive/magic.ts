@@ -11,7 +11,7 @@ const kindOf = (i: Ent): string => String(i.type || "").split("|")[0];
 /** Worn or wielded things only help while in use, and Armor Class and attacks look after those themselves. */
 const inHand = (i: Ent): boolean => ["LA", "MA", "HA", "S"].includes(kindOf(i));
 
-export interface Attunement { id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string }
+export interface Attunement { id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string; /** Why it was closed, before the Dungeon Master allowed it. */ allowed?: string }
 
 /** What an item is known by: one the Dungeon Master changed isn't the book's own any more. */
 export const keyOf = (i: Ent): string => i._key ?? i._uid;
@@ -38,9 +38,10 @@ function whoMay (b: Build, i: Ent): string | undefined {
 
 export function attunements (b: Build, gear: GearItem[]): Attunement[] {
 	const seen = new Set<string>();
-	return gear.filter(g => g.ent?.reqAttune && !seen.has(g.key) && seen.add(g.key)).map(g => ({
-		id: g.id, name: g.name, uid: g.key, needs: g.ent!.reqAttune === true ? "" : plain(String(g.ent!.reqAttune)), on: working(b, g), blocked: whoMay(b, g.ent!),
-	}));
+	return gear.filter(g => g.ent?.reqAttune && !seen.has(g.key) && seen.add(g.key)).map(g => {
+		const no = whoMay(b, g.ent!), yes = !!b.char.dm?.allow?.includes(`attune>${g.key}`);
+		return {id: g.id, name: g.name, uid: g.key, needs: g.ent!.reqAttune === true ? "" : plain(String(g.ent!.reqAttune)), on: working(b, g), blocked: yes ? undefined : no, allowed: yes ? no : undefined};
+	});
 }
 
 export function wearMagic (b: Build, gear: GearItem[]): void {

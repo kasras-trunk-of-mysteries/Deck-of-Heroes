@@ -102,7 +102,7 @@
 					</details>
 					<h3>The rest</h3>
 					{@render yes("Needs attunement", !!now.attune, !!book.attune, () => set(x => { x.attune = !now.attune; }))}
-					{#if need}<div class="line"><span>{need.on ? "Your hero is attuned to it" : "Its powers wait for that"}</span><button class="words" disabled={!!need.blocked && !need.on} title={need.blocked} onclick={() => game.attune(g.key)}>{need.on ? "let go" : "attune"}</button></div>{/if}
+					{#if need}<div class="line"><span>{need.on ? "Your hero is attuned to it" : "Its powers wait for that"}</span><button class="words" title={need.blocked ?? need.allowed} onclick={() => game.attune(g.key)}>{need.on ? "let go" : need.blocked ? "attune, if your DM allows it" : "attune"}</button></div>{/if}
 					{@render words("weight", "Weight in pounds", String(book.weight ?? 0))}
 					<label class="say"><span>What your DM says about it</span><textarea rows="3" placeholder="Glows when orcs are near." value={written("text")} oninput={e => type("text", e.currentTarget.value)} onblur={() => (typing = null)}></textarea></label>
 				</div>

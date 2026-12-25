@@ -206,7 +206,7 @@ function defended (list: any[] | undefined, key: string): string {
 
 const MANY: Record<string, string> = {daily: "Day", rest: "Short or Long Rest", restLong: "Long Rest", weekly: "Week", monthly: "Month", yearly: "Year", legendary: "Legendary", charges: "Charges"};
 /** A spellcasting block as a list of lines. */
-function spellBlock (s: any): any {
+export function spellBlock (s: any): any {
 	const items: any[] = [];
 	const names = (l: any[]): string => l.map(x => (typeof x === "string" ? x : x.hidden ? "" : x.entry)).filter(Boolean).join(", ");
 	const line = (name: string, l?: any[]): void => { if (l?.length) items.push({type: "item", name, entry: names(l)}); };

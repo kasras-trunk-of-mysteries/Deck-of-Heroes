@@ -9,6 +9,7 @@
 	import Life from "./Life.svelte";
 	import Uses from "./Uses.svelte";
 	import Purse from "./Purse.svelte";
+	import Stock from "./Stock.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!), p = $derived(game.play!);
 	const PAGES = ["My turn", "Rolls"] as const;
 	let page = $state<(typeof PAGES)[number]>("My turn");
@@ -28,6 +29,7 @@
 			<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{[kin(s), s.classes.map(c => `${c.name} ${c.level}`).join(", ")].filter(Boolean).join(" ")}</p></div></header>
 			<Life />
 			<Uses />
+			<Stock />
 			<Purse />
 		</div></div>
 		<div class="leaf paper right"><div class="scroll in">
@@ -35,7 +37,7 @@
 		</div></div>
 	</div>
 	<div class="foot">
-		<p class="told" role="status">{#if game.word && !game.covered}{game.word.text}{/if}</p>
+		<p class="told" role="status">{#if game.word && !game.covered}{game.word.text}{#if game.word.undo && game.word.label !== "Undo this"}{" "}<button class="words" onclick={() => { const go = game.word?.undo; game.word = null; go?.(); }}>{game.word.label ?? "Bring back"}</button>{/if}{/if}</p>
 		<button class="plate" disabled={p.dead} onclick={() => (game.resting = "which")}>Take a rest</button>
 		<button class="words" disabled={!game.playPast.length} onclick={() => game.undoPlay()}>Undo</button>
 	</div>

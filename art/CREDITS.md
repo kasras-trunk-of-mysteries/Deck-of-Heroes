@@ -201,6 +201,12 @@ The pictures are in the public domain, or free to use under the licence named be
 | theme/orrery | Wright of Derby, The Orrery | Joseph Wright of Derby | 1766 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Wright_of_Derby%2C_The_Orrery.jpg) |
 | theme/watch | La ronda de noche, por Rembrandt van Rijn | Rembrandt | 1642 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg) |
 | theme/longship | Viking attack on Guérande, from a Saint-Aubin MS | Abbey of Saint-Aubin | 1100 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Viking_attack_on_Gu%C3%A9rande%2C_from_a_Saint-Aubin_MS.jpg) |
+| supply/potion | The Love Potion - Evelyn de Morgan | Evelyn De Morgan | 1903 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3AThe_Love_Potion_-_Evelyn_de_Morgan.jpg) |
+| supply/poison | Medea-Sandys | Frederick Sandys | 1868 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3AMedea-Sandys.jpg) |
+| supply/ammo | N. C. Wyeth Robin Hood | N. C. Wyeth | 1917 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3AN._C._Wyeth_Robin_Hood.jpg) |
+| supply/oil | Psyche-Waterhouse | John William Waterhouse | 1903 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3APsyche-Waterhouse.jpg) |
+| supply/food | Floris van Dyck - Laid Table with Cheeses and Fruit (detail) - WGA06343 | Floris van Dyck | 1615 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3AFloris_van_Dyck_-_Laid_Table_with_Cheeses_and_Fruit_(detail)_-_WGA06343.jpg) |
+| supply/other | Magdalen with the Smoking Flame c1640 Georges de La Tour | Georges de La Tour | 1640 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File%3AMagdalen_with_the_Smoking_Flame_c1640_Georges_de_La_Tour.jpg) |
 
 # Textures
 

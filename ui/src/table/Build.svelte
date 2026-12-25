@@ -40,7 +40,7 @@
 
 <div class="build">
 	<div class="top noprint">
-		<button class="words" onclick={() => (resting ? game.finish() : game.back())}>{resting ? "Back to the sheet" : game.path[0]?.id === stop?.id ? (game.rise ? "Not yet" : "Back to the table") : "Back"}</button>
+		<button class="words" onclick={() => (resting ? game.finish() : game.back())}>{resting || game.alone ? "Back to the sheet" : game.path[0]?.id === stop?.id ? (game.rise ? "Not yet" : "Back to the table") : "Back"}</button>
 		{#if game.rise || resting}<span></span>{:else}<Seals />{/if}
 		<div class="undo"><button class="words" onclick={() => (game.drawer = true)}>Table rules</button><button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button>{#if game.future.length}<button class="words" onclick={() => game.redo()}>Redo</button>{/if}</div>
 	</div>
@@ -60,7 +60,7 @@
 					<div class="fill"><Deck items={backgroundDeck(db, hero)} chosen={hero.background} make={{kind: "background"}} away={putAway(db, hero, "background")} onchoose={id => take("background", id)} onlater={() => game.skip()} /></div>
 				{:else if stop.view === "cards" && stop.choice}
 					<Heading title={stop.title} ask={stop.choice.ask} />
-					<div class="fill"><Deck items={choiceDeck(db, stop.choice)} make={startFor(stop.choice, db)} chosen={stop.choice.picked[0]} away={stop.choice.kind === "subclass" ? putAway(db, hero, "subclass") : 0} onchoose={id => deal(stop, id)} onlater={() => game.skip()} /></div>
+					<div class="fill"><Deck items={choiceDeck(db, stop.choice)} make={startFor(stop.choice, db)} chosen={stop.choice.picked[0]} away={stop.choice.kind === "subclass" ? putAway(db, hero, "subclass") : 0} onchoose={id => deal(stop, id)} onallow={id => { game.grant(stop.choice!, id); game.next(); }} onlater={() => game.skip()} /></div>
 				{:else if stop.view === "abilities"}<Abilities />
 				{:else if stop.view === "raise" && stop.choice}<Abilities raise={stop.choice} />
 				{:else if stop.view === "book" && stop.choice}<Book choice={stop.choice} onnext={() => game.next()} />

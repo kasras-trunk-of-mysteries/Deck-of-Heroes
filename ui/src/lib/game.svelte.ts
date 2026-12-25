@@ -1,16 +1,17 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, dropOwn, freshTag, lay, loadRules, newCharacter, plain, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropOwn, freshTag, itemAt, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {grimoire} from "./grimoire.svelte.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
 
-type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet" | "play";
+type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet" | "play" | "grimoire";
 /** One card of a comparison. */
 export interface Side { kind: Kind; uid: string; title: string; note?: string }
-interface BookTables { likes: Map<string, {likes: string; primary: string; complexity: string}>; spread: Map<string, Scores>; measures: Record<Ability, string>; alignments: {name: string; text: string}[]; trinkets: string[]; higher: {from: number; to: number; money: string; magic: string}[] }
+interface BookTables { likes: Map<string, {likes: string; primary: string; complexity: string}>; spread: Map<string, Scores>; measures: Record<Ability, string>; alignments: {name: string; text: string}[]; higher: {from: number; to: number; money: string; magic: string}[] }
 
 /** What a game can change about the hero. Undo gives back exactly these. */
-const WON = ["purse", "gear", "bastion", "groups"] as const;
+const WON = ["purse", "gear", "used", "made", "bastion", "groups"] as const;
 
 class Game {
 	stage = $state<Stage>("loading");
@@ -66,9 +67,18 @@ class Game {
 	/** The hero whose earlier versions are laid out. */
 	history = $state.raw<Character | null>(null);
 	/** Whether a paper lies over the table, so the keys belong to it. */
+	/** The list of everything that was decided lies open. */
+	changing = $state(false);
+	/** One choice is being changed from that list. Holds what was open before, so only what the new answer asks for comes next. */
+	private lone = $state.raw<{id: string; open: Set<string>} | null>(null);
+	alone = $derived(!!this.lone);
+	/** The deck of potions, scrolls and supplies lies open. */
+	supplying = $state(false);
 	covered = $derived(!!(this.notes.length || this.sum || this.drawer || this.history || this.ahead || this.versus || this.resting || this.casting || this.words));
 	/** Any page of its own over the table, papers included. */
-	busy = $derived(this.covered || !!this.owning || !!this.making || this.gifts || this.joining);
+	/** Whether something lies on top that also covers the supplies. */
+	laid = $derived(this.covered || !!this.owning || !!this.making);
+	busy = $derived(this.laid || this.gifts || this.joining || this.changing || this.supplying);
 	/** A short line at the bottom, with an optional way back or another thing to do. */
 	word = $state.raw<{text: string; undo?: () => void; label?: string; /** Said while something lay open over the table. */ over?: boolean} | null>(null);
 	private wordTimer: ReturnType<typeof setTimeout> | undefined;
@@ -99,13 +109,17 @@ class Game {
 	}
 	private fail (e: unknown): void { console.error(e); this.trouble = (e as Error).message; this.stage = "failed"; }
 
+	private from = "";
+	/** One file of the rules data. */
+	rules = async (f: string): Promise<any> => {
+		const r = await fetch(this.from + f);
+		if (!r.ok) throw new Error(`The rules file "${f}" is missing or damaged.`);
+		return r.json();
+	};
 	private async read (rules: string): Promise<void> {
 		this.stage = "loading";
-		const read = async (f: string) => {
-			const r = await fetch(rules + f);
-			if (!r.ok) throw new Error(`The rules file "${f}" is missing or damaged.`);
-			return r.json();
-		};
+		this.from = rules;
+		const read = this.rules;
 		const [db, ...books] = await Promise.all([loadRules(read, {onProgress: (n, of) => { this.loaded = n / of; }}), ...Object.values(TERM_BOOKS).map(read)]);
 		const shelf = Object.fromEntries(Object.keys(TERM_BOOKS).map((k, i) => [k, books[i]])) as Record<keyof typeof TERM_BOOKS, any>;
 		addTerms(db, shelf);
@@ -241,8 +255,27 @@ class Game {
 			if (lim.locked && lim.left < 1 && lim.before.includes(choice.picked[0])) return "You already learned this. The rules don't let you change it now.";
 			next = [id];
 		}
-		this.change(c => { c.picks[choice.id] = next; });
+		this.change(c => {
+			c.picks[choice.id] = next;
+			// Put back, it needs the Dungeon Master's word again
+			if (has && o?.allowed) c.dm = {...c.dm, allow: c.dm!.allow!.filter(x => x !== `${choice.id}>${id}`)};
+		});
 		return null;
+	}
+	/** The Dungeon Master's word for one pick, in one step: a closed option opens, a full list gets one pick more, and something already learned may go. */
+	grant (choice: Choice, id: string): void {
+		const o = choice.options.find(x => x.id === id), key = `${choice.id}>${id}`, count = `count:${choice.id}`;
+		this.change(c => {
+			const allow = (c.dm?.allow ?? []).filter(x => x !== key), num = {...c.dm?.num};
+			if (choice.picked.includes(id)) c.picks[choice.id] = choice.picked.filter(x => x !== id);
+			else {
+				if (!o || o.blocked || o.allowed) allow.push(key);
+				const next = choice.count === 1 ? [id] : [...choice.picked, id];
+				if (next.length > choice.count) num[count] = (num[count] ?? 0) + 1;
+				c.picks[choice.id] = next;
+			}
+			c.dm = {...c.dm, num, allow};
+		});
 	}
 	/** The Dungeon Master's change to a number: how much is added to what the rules say. */
 	tune (id: string, by: number): void { this.change(c => { const {[id]: _, ...num} = c.dm?.num ?? {}; c.dm = {...c.dm, num: by ? {...num, [id]: by} : num}; }); }
@@ -270,14 +303,27 @@ class Game {
 		if (g?.ent) this.change(c => { const m = structuredClone(g.made ?? {}); f(m); setMade(c, sheet.gear, g, m, this.db!.need("item", g.uid)); }, tag && `made:${id}:${tag}`);
 	}
 	/** An item as this hero has it: the Dungeon Master's version, or the book's. */
-	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? this.db!.need("item", uid); }
+	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? itemAt(this.db!, uid) ?? this.db!.need("item", uid); }
 	/** Something found or given goes into the pack, without paying for it. */
-	pack (uid: string): void {
-		this.change(c => { const had = c.gear.find(g => g.uid === uid && g.paid == null && !g.tag); if (had) had.qty++; else c.gear.push({uid, qty: 1}); });
-		this.say(`${this.db!.need("item", uid).name}: in your pack.`, () => this.undo(), "Undo this");
+	pack (uid: string): void { this.stock(`${this.db!.need("item", uid).name}: in your pack.`, c => putIn(c, uid)); }
+	/** Changes what is in the pack. In a game it belongs to the game's own way back. */
+	stock (say: string, f: (c: Character) => void): void {
+		// In the deck of supplies the card itself says how many are in the pack
+		if (this.supplying) say = "";
+		if (this.stage === "play") return this.happen(this.play!, say, f);
+		this.change(f);
+		if (say) this.say(say, () => this.undo(), "Undo this");
 	}
 	/** Attunes to a magic item, or lets go of it. */
-	attune (uid: string): void { this.change(c => { c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid]; }); }
+	attune (uid: string): void {
+		const a = this.sheet?.attunement.items.find(x => x.uid === uid), key = `attune>${uid}`;
+		this.change(c => {
+			c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid];
+			// An item that asks for somebody else needs the Dungeon Master's word, and only as long as it is attuned
+			if (a?.blocked && !a.on) c.dm = {...c.dm, allow: [...(c.dm?.allow ?? []), key]};
+			else if (a?.on && c.dm?.allow?.includes(key)) c.dm = {...c.dm, allow: c.dm.allow.filter(x => x !== key)};
+		});
+	}
 	ownOf (tag: string): Own | undefined { return this.hero?.own?.find(o => o.tag === tag); }
 	/** Begins something homemade and opens its form. */
 	makeOwn (s: Start, done?: (tag: string) => void): void {
@@ -316,6 +362,11 @@ class Game {
 	}
 	next (): void {
 		if (this.stop?.choice?.optional) this.seal(this.stop.id);
+		if (this.lone) {
+			const more = this.path.find(p => p.id !== this.stop?.id && !p.done && !this.lone!.open.has(p.id));
+			if (more) this.at = more.id; else this.finish();
+			return;
+		}
 		const here = this.path.findIndex(p => p.id === this.stop?.id);
 		const later = this.path.slice(here + 1);
 		// A new level shows everything it brings, also the swaps nobody has to make
@@ -330,19 +381,23 @@ class Game {
 	}
 	back (): void {
 		const here = this.path.findIndex(p => p.id === this.stop?.id);
-		if (here > 0) this.at = this.path[here - 1].id;
+		if (this.lone) this.finish();
+		else if (here > 0) this.at = this.path[here - 1].id;
 		else if (this.rise) this.cancelRise();
 		else void this.toTable();
 	}
-	finish (): void { this.rise = null; this.rest = null; this.stage = this.home; this.home = "sheet"; void this.saveNow(); }
+	finish (): void { this.lone = null; this.rise = null; this.rest = null; this.stage = this.home; this.home = "sheet"; void this.saveNow(); }
 	/** The last seal: from now on the hero opens as a finished sheet. */
 	stamp (): void { this.seal("hero"); this.finish(); }
 	/** A second click on the same seal moves on to the next choice in that part. */
 	part (stops: Stop[]): void {
+		this.lone = null;
 		const i = stops.findIndex(p => p.id === this.stop?.id);
 		this.go((i >= 0 ? stops[(i + 1) % stops.length] : stops.find(p => !p.done) ?? stops[0]).id);
 	}
-	edit (id = "class"): void { this.rise = null; this.rest = null; this.at = id; this.stage = "build"; }
+	/** Decides one thing anew. What it asks for in turn follows, then the sheet comes back. */
+	redecide (id: string): void { const open = new Set(this.path.filter(p => !p.done).map(p => p.id)); this.changing = false; this.edit(id); this.lone = {id, open}; }
+	edit (id = "class"): void { this.lone = null; this.rise = null; this.rest = null; this.at = id; this.stage = "build"; }
 
 	levelUp (): void {
 		const s = this.sheet!;
@@ -387,9 +442,7 @@ class Game {
 	/** Gold found or spent while playing. */
 	earn (gp: number, say = `${gp < 0 ? "Paid" : "Got"} ${Math.abs(gp).toLocaleString("en-US")} GP.`): void { this.happen(this.play!, say, c => { c.purse = (c.purse ?? 0) + Math.round(gp * 100); if (!c.purse) delete c.purse; }); }
 	/** Something found or made goes into the pack. */
-	find (uid: string, qty = 1): void {
-		this.happen(this.play!, `${this.db!.need("item", uid).name}: in your pack.`, c => { const had = c.gear.find(g => g.uid === uid && g.paid == null && !g.tag); if (had) had.qty += qty; else c.gear.push({uid, qty}); });
-	}
+	find (uid: string, qty = 1): void { this.happen(this.play!, `${this.db!.need("item", uid).name}: in your pack.`, c => putIn(c, uid, {qty})); }
 	/** Takes what a rule made of the last blow, spell or rest. What it says appears below, with a way back. */
 	happen (t: Told | Play, say?: string, /** Gold, gear and rooms belong to the hero, not to the game. */ won?: (c: Character) => void): void {
 		const next = "play" in t ? t.play : t, words = say ?? ("say" in t ? t.say.join(" ") : "");
@@ -425,7 +478,7 @@ class Game {
 
 	// ------------------------------------------------------------ reading
 
-	read_ (kind: Kind, uid: string): void { this.notes = [...this.notes, {kind, uid}]; }
+	read_ (kind: Kind, uid: string): void { if (this.stage === "grimoire") { grimoire.turn(kind, uid); return; } this.notes = [...this.notes, {kind, uid}]; }
 	settle (): void { void bridge.settings({still: this.still}); }
 }
 
@@ -444,21 +497,15 @@ function readBook (raw: any, db: Db): BookTables {
 	walk(raw.bookData[0].data);
 	const rows = (n: string): string[][] => tables.get(n).rows.map((r: any[]) => r.map(c => plain(String(c))));
 	const measures = Object.fromEntries(rows("Ability Descriptions").map((r, i) => [ABILITIES[i], r[1]])) as Record<Ability, string>;
-	const trinkets: string[] = [];
-	const scan = (x: any): void => {
-		if (Array.isArray(x)) x.forEach(scan);
-		else if (x && typeof x === "object") { if (x.type === "table" && x.rows?.length === 100) for (const r of x.rows) trinkets.push(plain(String(r[1]))); Object.values(x).forEach(scan); }
-	};
-	scan(db.need("item", "trinket|xphb").entries);
 	const alignments = named.get("The Nine Alignments").entries.flatMap((x: any) => {
 		const m = /^(.+) \([A-Z]{1,2}\)$/.exec(x?.name ?? "");
 		return m ? [{name: m[1], text: x.entries.filter((e: any) => typeof e === "string").map((e: string) => plain(e)).join(" ")}] : [];
 	});
-	if (alignments.length !== 9 || trinkets.length !== 100) throw new Error("The rulebook's alignment or trinket table has changed shape.");
+	if (alignments.length !== 9) throw new Error("The rulebook's alignment table has changed shape.");
 	return {
 		likes: new Map(rows("Class Overview").map(r => [r[0].toLowerCase(), {likes: r[1], primary: r[2], complexity: r[3]}])),
 		spread: new Map(rows("Standard Array by Class").map(r => [r[0].toLowerCase(), Object.fromEntries(ABILITIES.map((a, i) => [a, Number(r[i + 1])]))])),
-		measures, alignments, trinkets,
+		measures, alignments,
 		higher: rows("Starting Equipment at Higher Levels").map(r => { const [a, b] = r[0].split("–").map(Number); return {from: a, to: b, money: r[1], magic: r[2]}; }),
 	};
 }

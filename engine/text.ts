@@ -18,9 +18,17 @@ function attackWords (codes: string): string {
 const ABILITY_WORD: Record<string, string> = {str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma"};
 const NTH: Record<string, string> = {1: "First ", 2: "Second ", 3: "Third "};
 
+/** The parts of a tag. A tag inside it keeps its own. */
+export function cut (body: string): string[] {
+	if (!body.includes("{")) return body.split("|");
+	const out = [""];
+	let deep = 0;
+	for (const c of body) { if (c === "{") deep++; else if (c === "}") deep--; if (c === "|" && !deep) out.push(""); else out[out.length - 1] += c; }
+	return out;
+}
 /** The words a tag shows on the page. */
 export function tagText (tag: string, body: string): string {
-	const p = body.split("|");
+	const p = cut(body);
 	switch (tag) {
 		case "dc": return `DC ${p[1] || p[0]}`;
 		case "hit": return p[1] || (/^[+-]/.test(p[0]) ? p[0] : `+${p[0]}`);

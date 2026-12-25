@@ -78,6 +78,13 @@ button:disabled { cursor: default; }
 .entry li::marker { color: var(--deep); }
 .entry ul.plain { list-style: none; padding-left: 0; }
 .entry .inset { border-left: 3px solid var(--brass); padding: .15em 0 .15em .9em; }
+/* What the DM reads aloud */
+.entry .aloud { font-style: italic; background: rgb(122 90 34 / .1); padding: .5em .9em .55em; }
+.entry blockquote { margin: .6em 0 .6em .9em; font-style: italic; }
+.entry blockquote .by { font-size: .93em; color: var(--ink-soft); text-align: right; }
+.entry .art { font-style: italic; color: var(--ink-soft); font-size: .93em; }
+.entry .fact { margin-top: .15em; }
+.entry hr { border: 0; border-top: 1px solid rgb(122 90 34 / .5); margin: 14px 0; }
 .entry table { border-collapse: collapse; width: 100%; font-size: .94em; line-height: 1.3; }
 .entry caption { font: 700 17px/1.2 var(--title); text-align: left; color: var(--deep); padding-bottom: .3em; }
 .entry th { font: 500 .92em/1.2 var(--caps); text-align: left; vertical-align: bottom; border-bottom: 1.5px solid var(--ink-soft); padding: .15em .7em .25em 0; }

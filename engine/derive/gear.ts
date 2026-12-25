@@ -3,6 +3,7 @@ import type {Ent} from "../loader/copy.ts";
 import {cap, num, type GearItem, type Option} from "../model.ts";
 import type {Build, Owner} from "./build.ts";
 import {changed, remake} from "./made.ts";
+import {bundleOf, withSpell} from "./supplies.ts";
 
 /** Kinds of gear a package leaves open: a tool type, or a filter for weapons. */
 const GEAR_GROUP: Record<string, [string, string, string?]> = {
@@ -18,8 +19,11 @@ export class Bag {
 	b: Build;
 	constructor (b: Build) { this.b = b; }
 
-	add (uid: string, qty: number, from: string, id: string, extra: {name?: string; paid?: number; tag?: string} = {}): void {
-		const ent = this.b.db.need("item", uid);
+	add (uid: string, qty: number, from: string, id: string, extra: {name?: string; paid?: number; tag?: string; spell?: string} = {}): void {
+		const used = this.b.char.used, book = this.b.db.need("item", uid), pack = used?.[id] ? bundleOf(this.b.db, book) : undefined;
+		// Once an arrow is shot, a bundle of twenty is nineteen arrows
+		if (pack) { uid = pack.uid; qty *= pack.n; }
+		const spell = extra.spell ? this.b.db.get("spell", extra.spell) : undefined, base = pack ? this.b.db.need("item", uid) : book, ent = spell ? withSpell(base, spell) : base;
 		const contents = ent.packContents?.map((c: any) => {
 			const uid = typeof c === "string" ? c : c.item;
 			// Two sets of bullets name a single bullet the data doesn't list
@@ -29,8 +33,9 @@ export class Bag {
 		// "Any simple weapon" and the like may name the same thing twice
 		const tag = extra.tag ?? id, said = this.b.char.made?.[tag], made = changed(said) ? said : undefined;
 		const put = (id: string, n: number, m?: typeof made) => {
-			if (this.b.char.dropped?.includes(id)) return;
-			const key = m ? `${ent._uid}#${tag}` : ent._uid, e = m ? remake(ent, m, key) : ent;
+			n -= used?.[id] ?? 0;
+			if (this.b.char.dropped?.includes(id) || n <= 0) return;
+			const key = m ? `${ent._uid}#${tag}` : ent._key ?? ent._uid, e = m ? remake(ent, m, key) : ent;
 			this.items.push({id, uid: ent._uid, key, tag, made: m, ent: e, name: e._called ?? extra.name ?? ent.name, qty: n, from, paid: extra.paid == null ? undefined : extra.paid * n / qty, weight: (e.weight ?? 0) * n, contents});
 		};
 		// "My DM blessed one of these eight javelins"

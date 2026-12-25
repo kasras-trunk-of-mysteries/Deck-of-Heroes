@@ -7,16 +7,15 @@
 	let {onpick, onclose}: {onpick: (uid: string) => void; onclose: () => void} = $props();
 	const hero = $derived(game.hero!), sheet = $derived(game.sheet!), db = game.db!;
 	let find = $state("");
-	/** The Dungeon Master waves the requirement. */
-	let free = $state(false);
-	const pick = (uid: string) => { if (free && multiclassNeeds(db.need("class", uid), a => sheet.abilities[a].score.value)) game.change(c => { c.dm = {...c.dm, allow: [...new Set([...(c.dm?.allow ?? []), ...[...known, uid].map(u => `class>${u}`)])]}; }); onpick(uid); };
+	/** With `waved`, the Dungeon Master waves the requirement. */
+	const pick = (uid: string, waved = false) => { if (waved && multiclassNeeds(db.need("class", uid), a => sheet.abilities[a].score.value)) game.change(c => { c.dm = {...c.dm, allow: [...new Set([...(c.dm?.allow ?? []), ...[...known, uid].map(u => `class>${u}`)])]}; }); onpick(uid); };
 	const known = $derived(new Set(hero.levels.map(l => l.cls)));
 	const set = $derived(Object.values(sheet.abilities).every(a => a.set));
 	const all = $derived(db.all("class").filter(c => c.hd && !closed(db, c, hero)).sort((a, b) => Number(!known.has(a._uid)) - Number(!known.has(b._uid)) || a.name.localeCompare(b.name)));
 	const found = $derived(search(find, all, c => c.name, c => about(db, "class", c._uid)));
 	const list = $derived(find ? [...found.hits, ...found.also] : all);
 	/** While the scores are still open, the requirement is only told. Afterwards it decides. */
-	const needs = (c: Ent) => ((known.has(c._uid) && known.size === 1) || free ? "" : multiclassNeeds(c, a => (set ? sheet.abilities[a].score.value : 0)));
+	const needs = (c: Ent) => ((known.has(c._uid) && known.size === 1) ? "" : multiclassNeeds(c, a => (set ? sheet.abilities[a].score.value : 0)));
 </script>
 
 <div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) onclose(); }}>
@@ -26,10 +25,10 @@
 		<input class="find" type="text" placeholder="Search {all.length} classes" bind:value={find} aria-label="Search the classes" autofocus onkeydown={e => { if (e.key === "Escape") { e.stopPropagation(); onclose(); } if (e.key === "Enter" && list[0] && !(set && needs(list[0]))) onpick(list[0]._uid); }}>
 		<div class="scroll">
 			{#each list as c (c._uid)}{@const need = needs(c)}
-				<button class="row" disabled={set && !!need} onclick={() => pick(c._uid)}><span>{c.name}{#if known.has(c._uid)}<em>already yours</em>{/if}</span><small>{need ? `Needs ${need}` : db.bookName(c.source)}</small></button>
+				<div class="one"><button class="row" disabled={set && !!need} onclick={() => pick(c._uid)}><span>{c.name}{#if known.has(c._uid)}<em>already yours</em>{/if}</span><small>{need ? `Needs ${need}` : db.bookName(c.source)}</small></button>{#if set && need}<button class="words dm" onclick={() => pick(c._uid, true)}>My DM allows it</button>{/if}</div>
 			{/each}
 		</div>
-		<div class="ends">{#if set}<button class="words" onclick={() => (free = !free)}>{free ? "Back to the rules" : "DM override: allow any class"}</button>{/if}<button class="words" onclick={onclose}>Never mind</button></div>
+		<div class="ends"><button class="words" onclick={onclose}>Never mind</button></div>
 	</div>
 </div>
 
@@ -40,6 +39,8 @@
 	.find { margin: 10px 0 8px; padding: 5px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
 	.find:focus { outline: none; border-color: var(--deep); }
 	.scroll { flex: 1; min-height: 0; }
+	.one { display: flex; align-items: baseline; gap: 10px; }
+	.dm { font-size: 14.5px; white-space: nowrap; }
 	.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; padding: 6px 8px 7px; border-radius: 4px; color: var(--ink); font-size: 18px; }
 	.row:hover:not(:disabled) { background: rgb(122 90 34 / .16); }
 	.row:disabled { opacity: .55; }
