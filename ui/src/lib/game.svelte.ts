@@ -19,6 +19,9 @@ class Game {
 	trouble = $state("");
 	folder = $state("");
 	still = $state(false);
+	/** The dice tray: whether it stands on the table, and which dice the player likes. */
+	rolling = $state(false);
+	dice = $state.raw<{theme?: string; quiet?: boolean}>({});
 
 	db = $state.raw<Db | null>(null);
 	book = $state.raw<BookTables | null>(null);
@@ -99,6 +102,7 @@ class Game {
 			const s = await bridge.start();
 			this.folder = s.folder;
 			this.still = !!s.settings?.still;
+			this.dice = s.settings?.dice ?? {};
 			if (s.state === "blocked") { this.trouble = s.reason ?? ""; this.stage = "blocked"; return; }
 			await this.read(s.rules);
 		} catch (e) { this.fail(e); }
@@ -479,7 +483,7 @@ class Game {
 	// ------------------------------------------------------------ reading
 
 	read_ (kind: Kind, uid: string): void { if (this.stage === "grimoire") { grimoire.turn(kind, uid); return; } this.notes = [...this.notes, {kind, uid}]; }
-	settle (): void { void bridge.settings({still: this.still}); }
+	settle (): void { void bridge.settings({still: this.still, dice: this.dice}); }
 }
 
 /** Small tables from the Player's Handbook that help a newcomer: what a class is like, and where its scores go. */

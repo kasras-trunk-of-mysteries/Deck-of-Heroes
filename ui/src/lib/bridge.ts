@@ -20,7 +20,7 @@ const ask = <T = any>(op: string, args: Record<string, unknown> = {}): Promise<T
 });
 
 export interface Start { rules: string; state: "ready" | "blocked"; folder: string; reason?: string; settings?: Settings }
-export interface Settings { still?: boolean }
+export interface Settings { still?: boolean; dice?: {theme?: string; quiet?: boolean} }
 
 /** `mended`: heroes whose damaged file was replaced by its latest copy. */
 export interface Laid { heroes: string[]; mended: string[] }

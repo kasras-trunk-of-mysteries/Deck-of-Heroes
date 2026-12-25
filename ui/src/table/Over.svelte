@@ -49,7 +49,7 @@
 		game.sum = {...s, num: {...s.num, value: Math.round(to * 100) / 100, parts: by ? [...own, {label: "DM override", value: by, dm: true}] : own}};
 	}
 	const close = () => { if (game.sum) game.sum = null; else if (game.notes.length) game.notes = []; else if (game.words) game.words = false; else if (game.casting) game.casting = null; else if (game.resting) game.resting = null; else if (game.ahead) game.ahead = null; else if (game.versus) game.versus = null; else if (game.history) game.history = null; else game.drawer = false; };
-	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && game.covered) { e.stopPropagation(); close(); } };
+	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && game.covered && !game.rolling) { e.stopPropagation(); close(); } };
 	const books = $derived(game.db ? [...new Set((["class", "subclass", "species", "background", "feat", "spell", "item"] as const).flatMap(k => game.db!.all(k).map(e => e.source)))].map(s => game.db!.bookName(s)).sort() : []);
 	let shelf = $state(false);
 	const list = [...new Map(Object.values(art).map(a => [a.title, a])).values()];
@@ -76,7 +76,7 @@
 			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. Earlier versions are kept too: the three dots on a hero's card lead to them. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}
 			<h3>Pictures</h3>
 			<p>Paintings and drawings from old books and museums, free for everyone to use. <button class="link" onclick={() => (credits = !credits)}>{credits ? "Hide the list" : "Show the list"}</button></p>
-			{#if credits}<ul>{#each list as a}<li>{a.title}{a.artist ? `, ${a.artist}` : ""}{a.year ? `, ${a.year}` : ""}{a.licence.startsWith("CC BY") ? ` (Wellcome Collection, ${a.licence})` : ""}</li>{/each}</ul>{/if}
+			{#if credits}<p class="soft">Drawings on the dice: Lorc, Delapouite and others, game-icons.net, CC BY 3.0. The dice fall by the physics of Rapier, Apache License 2.0.</p><ul>{#each list as a}<li>{a.title}{a.artist ? `, ${a.artist}` : ""}{a.year ? `, ${a.year}` : ""}{a.licence.startsWith("CC BY") ? ` (Wellcome Collection, ${a.licence})` : ""}</li>{/each}</ul>{/if}
 			<button class="words shut" onclick={() => (game.drawer = false)}>Close</button>
 		</div>
 	</div>

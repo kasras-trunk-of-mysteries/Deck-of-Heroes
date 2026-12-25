@@ -67,7 +67,7 @@ Switches in the drawer where mixing editions already is, each with its own text.
 ## Step 8: Remaining things a DM can hand out
 - The 12 demonic boons, marks of prestige, and the 52 Mystic disciplines for heroes who aren't Mystics.
 - Vehicles as something a hero can own: 39 vehicles and 31 upgrades, with Hit Points in play mode.
-- Small gap from version 1.1.0: features that give one free casting from a list are counted in total, not per spell.
+- Free castings from a list are counted the way each text says since 2026-12-26.
 
 ## Step 9: The library (done 2026-12-25 as the "Omniscient Grimoire", except drawing cards and rolling on tables)
 One door on the table, away from the hero, for everything that isn't about building one. It is read-only, with the same forgiving search and tappable words.

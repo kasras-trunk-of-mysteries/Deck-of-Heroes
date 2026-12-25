@@ -215,7 +215,17 @@ The pictures are in the public domain, or free to use under the licence named be
 | The table | Wood Cabinet Worn Long | CC0 | [Poly Haven](https://polyhaven.com/a/wood_cabinet_worn_long) |
 | Card edges and backs | Brown Leather | CC0 | [Poly Haven](https://polyhaven.com/a/brown_leather) |
 | Sheets and books | Paper005 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper005) |
+| Pages of the Grimoire | Old paper6 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Old_paper6.jpg) |
+| Cover of the Grimoire | Dendrologiae naturalis scilicet arborum historiae libri duo, upper cover (British Library, Davis877), 17th century | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dendrologiae_naturalis_scilicet_arborum_historiae_libri_duo_-_Upper_cover_(Davis877).jpg) |
 
 # Fonts
 
-Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica). All under the SIL Open Font License 1.1.
+Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), IM Fell English by Igino Marini. On the dice: Cinzel Decorative by Natanael Gama, Metamorphous by Sorkin Type, New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, Pirata One by Rodrigo Fuenzalida and Nicolas Massi, Uncial Antiqua by Astigmatic. All under the SIL Open Font License 1.1.
+
+# Drawings on the dice
+
+Icons made by Lorc, Delapouite and other contributors of [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were engraved into the faces, otherwise unchanged. `tools/drawings.mjs` lists them.
+
+# Programs inside
+
+The dice fall by the physics of [Rapier](https://rapier.rs) by Dimforge, under the Apache License 2.0.

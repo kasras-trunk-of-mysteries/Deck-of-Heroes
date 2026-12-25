@@ -82,11 +82,11 @@ fs.writeFileSync(path.join(root, "art/CREDITS.md"), `# Pictures\n\nThe pictures 
 |---|---|---|---|
 | The table | Wood Cabinet Worn Long | CC0 | [Poly Haven](https://polyhaven.com/a/wood_cabinet_worn_long) |
 | Card edges and backs | Brown Leather | CC0 | [Poly Haven](https://polyhaven.com/a/brown_leather) |
-| Sheets and books | Paper005 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper005) |
+| Sheets and books | Paper005 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper005) |\n| Pages of the Grimoire | Old paper6 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Old_paper6.jpg) |\n| Cover of the Grimoire | Dendrologiae naturalis scilicet arborum historiae libri duo, upper cover (British Library, Davis877), 17th century | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dendrologiae_naturalis_scilicet_arborum_historiae_libri_duo_-_Upper_cover_(Davis877).jpg) |
 
 # Fonts
 
-Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica). All under the SIL Open Font License 1.1.
+Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), IM Fell English by Igino Marini. On the dice: Cinzel Decorative by Natanael Gama, Metamorphous by Sorkin Type, New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, Pirata One by Rodrigo Fuenzalida and Nicolas Massi, Uncial Antiqua by Astigmatic. All under the SIL Open Font License 1.1.\n\n# Drawings on the dice\n\nIcons made by Lorc, Delapouite and other contributors of [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were engraved into the faces, otherwise unchanged. \`tools/drawings.mjs\` lists them.\n\n# Programs inside\n\nThe dice fall by the physics of [Rapier](https://rapier.rs) by Dimforge, under the Apache License 2.0.
 `);
 if (process.argv.includes("--sheet")) fs.writeFileSync(path.join(root, "build/art-sheet.html"), `<meta charset=utf8><body style="margin:0;background:#1b120b;color:#e9dcc0;font:14px sans-serif;display:grid;grid-template-columns:repeat(9,1fr);gap:8px;padding:8px">${got.map(([k]) => `<div><img src="../ui/public/art/${file(k)}.webp" style="width:100%"><br>${k}</div>`).join("")}`);
 console.log(`${got.length} of ${Object.keys(list).length} pictures, ${Math.round(got.reduce((n, [k]) => n + fs.statSync(path.join(out, `${file(k)}.webp`)).size, 0) / 1024)} KB`);

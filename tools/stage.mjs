@@ -16,7 +16,8 @@ export async function stage (name, heroes, walk, sizes = SIZES) {
 	const out = process.argv[2] ?? `build/walks/${name}`, url = process.env.DOH_URL || "http://localhost:5317/";
 	fs.rmSync(out, {recursive: true, force: true});
 	fs.mkdirSync(out, {recursive: true});
-	const browser = await chromium.launch({channel: "msedge"});
+	// The dice need a graphics card for their light. DOH_GPU=1 lets the browser have it
+	const browser = await chromium.launch({channel: "msedge", args: process.env.DOH_GPU ? ["--ignore-gpu-blocklist", "--use-angle=d3d11", "--enable-gpu"] : ["--disable-gpu"]});
 	const trouble = [];
 	let checks = 0;
 	const say = (ok, what) => { checks++; if (!ok) { console.log(`BAD  ${what}`); process.exitCode = 1; } };

@@ -158,6 +158,33 @@ const cases = {
 		assert.deepEqual(fs.readdirSync(w.data), ["characters"], "reading leaves nothing behind in the folder");
 		await w.close();
 	},
+	async "the dice, without internet" (w) {
+		const p = await w.start();
+		await w.see("New hero");
+		const from = Date.now();
+		await p.getByRole("button", {name: "Roll dice"}).click();
+		await p.locator(".dicebox .here").waitFor({timeout: 30000});
+		const kind = await p.locator(".dicebox .tray").getAttribute("data-kind");
+		console.log(`     the dice are ${kind}, ${((Date.now() - from) / 1000).toFixed(1)} s after the click`);
+		await p.getByRole("radio", {name: "Dragonfire"}).click();
+		for (const d of ["d6", "d6", "d100"]) await p.getByRole("button", {name: `Take a ${d}`}).click();
+		await p.getByRole("radio", {name: "Advantage", exact: true}).click();
+		await p.getByRole("button", {name: "Roll", exact: true}).click();
+		await p.locator(".told strong").waitFor({timeout: 15000});
+		const [sum, why] = await p.evaluate(() => [Number(document.querySelector(".dicebox .told strong").innerText), document.querySelector(".dicebox .told span").innerText]);
+		const n = why.replace(/A natural \S+/, "").split("·").flatMap(s => s.replace(/\(not \d+\)/, "").split(":")[1].split(",").map(Number));
+		assert.equal(n.length, 4); assert.equal(n.reduce((a, b) => a + b, 0), sum, why);
+		await wait(2500);
+		await w.shot("dice");
+		await p.getByRole("button", {name: "Put the dice away"}).click();
+		assert.deepEqual(w.trouble, []);
+		await w.close();
+		const again = await w.start();
+		await w.see("New hero");
+		await again.getByRole("button", {name: "Roll dice"}).click();
+		await again.locator(".dicebox .name", {hasText: "Dragonfire"}).waitFor();
+		await w.close();
+	},
 	async "a folder that can't be written to" (w) {
 		const who = `${process.env.USERDOMAIN}\\${process.env.USERNAME}`;
 		execFileSync("icacls", [w.dir, "/deny", `${who}:(OI)(CI)(WD,AD)`], {stdio: "ignore"});

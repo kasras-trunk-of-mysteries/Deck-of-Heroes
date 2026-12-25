@@ -5,7 +5,7 @@ All rules for the hero itself in both editions, search, "Decide later", DM overr
 ## Next, put off on 2026-12-25 to deliver a usable version. The steps are in [PLAN.md](PLAN.md)
 - [ ] Life story, Heroic Chronicle, name lists, trinket tables (step 6)
 - [ ] Crafting calculator, downtime, Warcraft professions, headquarters and staff, Strixhaven exams (steps 5 and 7)
-- [ ] Demonic boons, marks of prestige, Mystic disciplines for others, vehicles and their upgrades, free castings per spell (step 8)
+- [ ] Demonic boons, marks of prestige, Mystic disciplines for others, vehicles and their upgrades (step 8)
 - [ ] Grimoire: draw from a deck and roll on a table (rest of step 9)
 - [ ] A status with a reason for every chapter of the data (step 1). Every file and list has one since the Grimoire, checked by `tests/grimoire.test.ts`. The adventures' passages for players can be searched and read, but nobody has gone through them for rules yet
 - [ ] The smaller things listed in PLAN.md under "Found while reading the books"
@@ -16,7 +16,7 @@ All rules for the hero itself in both editions, search, "Decide later", DM overr
 - [ ] The "Choose another folder" dialog by hand, the real print dialog, the PDF on a phone, a second PC
 
 ## Ideas
-- [ ] Lunar Sorcery, Circle Spells and other features that let you pick one spell from a list to cast for free are counted as uses, not per spell
+- [ ] Tap an attack or a die in a text to take exactly these dice in the hand
 - [ ] Svelte prints deprecation warnings for `class:` and `{@const}`. Harmless, but worth a tidy-up
 
 ## When a new 5etools release should be used
