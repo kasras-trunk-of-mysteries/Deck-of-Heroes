@@ -137,6 +137,27 @@ const cases = {
 		assert.equal(await Promise.race([new Promise(r => again.once("exit", r)), wait(6000).then(() => "still open")]), 0);
 		await w.close();
 	},
+	async "the Omniscient Grimoire, with every book and adventure" (w) {
+		const p = await w.start();
+		await w.see("New hero");
+		await p.getByRole("button", {name: "Omniscient Grimoire"}).click();
+		await p.locator(".group").first().waitFor({timeout: 40000});
+		const from = Date.now();
+		await p.waitForFunction(() => !document.querySelector(".reading"), null, {timeout: 60000});
+		console.log(`     all books open ${((Date.now() - from) / 1000).toFixed(1)} s after the first list`);
+		await w.see("69 books and 104 adventures");
+		const look = async words => { await p.getByLabel("Search everything").fill(words); await wait(600); };
+		await look("firebal");
+		assert.match(await p.locator(".row").first().innerText(), /^Fireball/);
+		await look("lord soth");
+		await p.getByRole("button", {name: "Show them"}).click();
+		await p.locator(".row", {hasText: /Shadow of the Dragon Queen, Chapter/}).first().click();
+		await p.locator(".right .way", {hasText: "Dragonlance: Shadow of the Dragon Queen"}).waitFor();
+		await w.shot("grimoire");
+		assert.deepEqual(w.trouble, []);
+		assert.deepEqual(fs.readdirSync(w.data), ["characters"], "reading leaves nothing behind in the folder");
+		await w.close();
+	},
 	async "a folder that can't be written to" (w) {
 		const who = `${process.env.USERDOMAIN}\\${process.env.USERNAME}`;
 		execFileSync("icacls", [w.dir, "/deny", `${who}:(OI)(CI)(WD,AD)`], {stdio: "ignore"});
