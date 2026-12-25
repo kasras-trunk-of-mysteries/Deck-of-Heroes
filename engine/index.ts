@@ -20,6 +20,7 @@ import {GIFTS} from "./rules/gifts.ts";
 import {PETS} from "./rules/pets.ts";
 import {WORLD_RULES} from "./derive/worlds.ts";
 import {Ledger} from "./ledger/open.ts";
+import {entryKind, OWN, wearing} from "./own.ts";
 
 export * from "./model.ts";
 export {missing, SIZE, lineageName, speciesName, traitLevel} from "./derive/derive.ts";
@@ -35,6 +36,10 @@ export {companionBlock, creaturesIn, masterOf, ONLY_NAMED} from "./derive/compan
 export {crOf, crText, creatureLine, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
 export {EXTRA_KINDS, extraName} from "./derive/extras.ts";
 export {worldOf, WORLDS} from "./derive/worlds.ts";
+export {GAINS, gainKind, gainReady, gainWords, CONDITIONS, type Among, type GainKind} from "./derive/gains.ts";
+export {answersOf, bringOver, dropOwn, entriesOf, entryKind, freshTag, lay, nameOfOwn, optionId, OWN, renameOwn, SPELL_LASTS, SPELL_RANGES, SPELL_TIMES, wearing} from "./own.ts";
+export {DAMAGE_TYPES} from "./derive/readers.ts";
+export {FEAT_CATEGORY} from "./derive/feats.ts";
 export {plain, textBits, sentences, tagText, fingerprint} from "./text.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
@@ -77,7 +82,7 @@ export function superseded (db: Db, e: Ent): boolean {
 
 /** Why an entry isn't on the table for this hero, or nothing if it is. Mixing editions puts everything on the table. */
 export function closed (db: Db, e: Ent, char: Pick<Character, "edition" | "table">): string | undefined {
-	if (char.table?.mixed) return undefined;
+	if (char.table?.mixed || e._mine) return undefined;
 	const own = editionOf(db, e.source);
 	if (char.edition === "2014") return own === "2024" ? "Belongs to the 2024 rules" : undefined;
 	if (own === "2024") return undefined;
@@ -87,9 +92,17 @@ export function closed (db: Db, e: Ent, char: Pick<Character, "edition" | "table
 export const ledger = new Ledger(RULES);
 export const openSentences = (e: Ent, entries: any, b: {db: Db; coreSource: string}): string[] => ledger.open(e, entries, b);
 
+/** Something made from an entry of the book keeps the rules written for that entry. */
+function rulesFor (char: Character): Map<string, Rule> {
+	const like = (char.own ?? []).filter(o => o.like);
+	if (!like.length) return ruleMap;
+	const out = new Map(ruleMap);
+	for (const o of like) for (const [k, r] of ruleMap) { const at = `${entryKind(o.kind)}:${o.like}`; if (k === at || k.startsWith(`${at}#`)) out.set(`${entryKind(o.kind)}:${o.tag}|${OWN}${k.slice(at.length)}`, r); }
+	return out;
+}
 export const derive = (char: Character, db: Db): Sheet => {
-	const book: Book = {rules: ruleMap, allowed: e => !closed(db, e, char), open: openSentences, edition: e => editionOf(db, e.source)};
-	return deriveWith(char, db, book);
+	const book: Book = {rules: rulesFor(char), allowed: e => !closed(db, e, char), open: openSentences, edition: e => (e._mine ? char.edition : editionOf(db, e.source))};
+	return wearing(db, char, () => deriveWith(char, db, book));
 };
 
 /** What the Dungeon Master could give this hero of one kind. */

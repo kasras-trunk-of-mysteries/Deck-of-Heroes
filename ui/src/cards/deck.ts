@@ -16,9 +16,9 @@ const FOCUS = new Map(Object.entries(artList as Record<string, {focus?: number}>
 export const focus = (url?: string): string => `50% ${FOCUS.get(url) ?? 22}%`;
 const FAMILY = familyList as Record<string, string>;
 /** The card's own picture, or the one it shares with its kin: a lineage in brackets with its species, a subclass with others of the same spirit. */
-export const artFor = (kind: string, name: string): string | undefined => {
+export const artFor = (kind: string, name: string, like?: string): string | undefined => {
 	const full = `${kind}/${name.toLowerCase()}`, short = full.replace(/ \(.*/, "");
-	return artOf(full) ?? artOf(FAMILY[full]) ?? artOf(short) ?? artOf(FAMILY[short]);
+	return artOf(full) ?? artOf(FAMILY[full]) ?? artOf(short) ?? artOf(FAMILY[short]) ?? (like ? artFor(kind, like.split("|")[0]) : undefined);
 };
 
 const or = (x: string[]) => (x.length < 3 ? x.join(" or ") : `${x.slice(0, -1).join(", ")} or ${x.at(-1)}`);
@@ -53,7 +53,7 @@ export function classDeck (db: Db, c: Character, likes?: Map<string, {likes: str
 
 export function speciesDeck (db: Db, c: Character): DeckItem[] {
 	return edition(db, c, "species").filter(e => !e._versionBase).map(e => ({
-		home: home(c, e), id: e._uid, title: e.name, kind: "species" as Kind, uid: e._uid, art: artFor("species", e.name), book: book(db, c, e),
+		home: home(c, e), id: e._uid, title: e.name, kind: "species" as Kind, uid: e._uid, art: artFor("species", e.name, e._like), book: book(db, c, e),
 		line: firstLine(db.fluff.get(`species:${e._uid}`)),
 		facts: [`${or(e.size.map((s: string) => SIZE[s] ?? "Small, later Medium"))}, speed ${typeof e.speed === "number" ? e.speed : e.speed.walk}`],
 	})).sort(openFirst);
@@ -66,7 +66,7 @@ export function backgroundDeck (db: Db, c: Character): DeckItem[] {
 		const from: Ability[] = e.ability?.[0]?.choose?.weighted?.from ?? [];
 		const feat = Object.entries(e.feats?.[0] ?? {}).find(([, v]) => v === true)?.[0];
 		return {
-			home: home(c, e), id: e._uid, title: e.name, kind: "background" as Kind, uid: e._uid, art: artFor("background", e.name), book: book(db, c, e),
+			home: home(c, e), id: e._uid, title: e.name, kind: "background" as Kind, uid: e._uid, art: artFor("background", e.name, e._like), book: book(db, c, e),
 			line: firstLine(db.fluff.get(`background:${e._uid}`)),
 			facts: [from.map(a => ABILITY_NAME[a]).join(", "), Object.keys(e.skillProficiencies?.[0] ?? {}).map(cap).join(", "), feat && db.get("feat", feat) ? printed(db.need("feat", feat)) : ""].filter(Boolean),
 			star: cls && from.some(a => wants.includes(a)) ? `Raises ${ABILITY_NAME[from.find(a => wants.includes(a))!]}` : undefined,

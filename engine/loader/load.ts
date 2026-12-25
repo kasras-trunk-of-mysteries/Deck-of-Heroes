@@ -55,17 +55,33 @@ export class Db {
 		}
 		this.lists.set(kind, list);
 	}
-	all (kind: Kind): Ent[] { return this.lists.get(kind) || []; }
+	/** What the hero on the table has of their own, on top of the books. `worn` says whose it is. */
+	worn = "";
+	private mine = new Map<Kind, Ent[]>();
+	private mineIndex = new Map<string, Ent>();
+	private lines: string[] = [];
+	lay (worn: string, own: {kind: Kind; ent: Ent; also?: string[]; line?: string}[]): void {
+		this.worn = worn;
+		this.mine.clear(); this.mineIndex.clear();
+		for (const l of this.lines) this.fluff.delete(l);
+		this.lines = [];
+		for (const {kind, ent, also, line} of own) {
+			this.mine.set(kind, [...(this.mine.get(kind) ?? this.lists.get(kind) ?? []), ent]);
+			for (const u of [ent._uid, ...(also ?? [])]) { const k = `${kind}:${u.toLowerCase()}`; if (!this.index.has(k)) this.mineIndex.set(k, ent); }
+			if (line) { const k = `${kind}:${ent._uid}`; this.fluff.set(k, {entries: [line]} as unknown as Ent); this.lines.push(k); }
+		}
+	}
+	all (kind: Kind): Ent[] { return this.mine.get(kind) ?? this.lists.get(kind) ?? []; }
 	kinds (): Kind[] { return [...this.lists.keys()]; }
 	/** Looks up by full identity, e.g. `get("feat", "alert|xphb")`. */
 	/** An item changed by the Dungeon Master has a mark behind its uid. Here it is the book's own. */
-	get (kind: Kind, uid: string): Ent | undefined { return this.index.get(`${kind}:${(kind === "item" ? uid.split("#")[0] : uid).toLowerCase()}`); }
+	get (kind: Kind, uid: string): Ent | undefined { const k = `${kind}:${(kind === "item" ? uid.split("#")[0] : uid).toLowerCase()}`; return this.index.get(k) ?? (this.mineIndex.size ? this.mineIndex.get(k) : undefined); }
 	need (kind: Kind, uid: string): Ent {
 		const e = this.get(kind, uid);
 		if (!e) throw new Error(`${kind} "${uid}" is not in the rules data`);
 		return e;
 	}
-	bookName (source: string): string { return this.books.get(source)?.name ?? source; }
+	bookName (source: string): string { return source === "own" ? "Made by you" : this.books.get(source)?.name ?? source; }
 }
 
 const PHB = "phb";

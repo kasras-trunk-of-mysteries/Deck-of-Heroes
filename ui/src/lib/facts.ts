@@ -136,7 +136,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 			add("Speed", `${typeof e.speed === "number" ? e.speed : e.speed.walk} feet`);
 			break;
 		case "language": add("", e.type === "rare" ? "Rare language" : "Standard language"); add("Origin", e.origin && plain(e.origin)); add("Speakers", e.typicalSpeakers?.map(plain).join(", ")); add("Dialects", e.dialects?.join(", ")); add("Script", e.script); break;
-		case "creature": add("", `${creatureLine(e).split(", CR")[0]}. ${db.bookName(e.source)}`); break;
+		case "creature": add("", `${creatureLine(e).split(", CR")[0]}${e._mine ? "" : `. ${db.bookName(e.source)}`}`); break;
 		case "reward": add("", e.type === "Other" ? "Gift" : e.type); add("Rarity", e.rarity && cap(e.rarity)); break;
 		case "charoption": add("", [e.optionType].flat().map((t: string) => GIFT_KIND[t] ?? "").filter(Boolean).join(", ")); add("Prerequisite", prerequisite(e)); break;
 		case "deity": add("", [e.title && cap(plain(e.title)), `${e.pantheon === "Unknown" ? "" : `${e.pantheon} `}deity`].filter(Boolean).join(". ")); add("Also called", e.altNames?.join(", ")); add("Alignment", e.alignment?.map((a: string) => ({L: "Lawful", N: "Neutral", C: "Chaotic", G: "Good", E: "Evil", U: "Unaligned"})[a] ?? a).join(" ")); add("Domains", e.domains?.join(", ")); add("Symbol", e.symbol && plain(e.symbol)); add("Province", e.province); add("Worshipers", e.worshipers && plain(String(e.worshipers))); add("Home", e.plane && plain(String(e.plane))); break;
@@ -205,7 +205,7 @@ export function sideFacts (db: Db, e: Ent): Fact[] {
 	return out.filter(f => f[1]);
 }
 
-const GIFT_KIND: Record<string, string> = {CS: "Character Secret", SG: "Supernatural Gift", "RF:B": "Background feature", DG: "Dark Gift"};
+const GIFT_KIND: Record<string, string> = {OWN: "An answer of your own", CS: "Character Secret", SG: "Supernatural Gift", "RF:B": "Background feature", DG: "Dark Gift"};
 const NOUN: Partial<Record<string, string>> = {
 	spell: "Spell", feat: "Feat", item: "Gear", species: "Species", background: "Background", class: "Class", subclass: "Subclass", language: "Language", skill: "Skill", optionalfeature: "Option",
 	creature: "Creature", reward: "Gift", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", term: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",

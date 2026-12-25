@@ -7,6 +7,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
+	import Mine from "../table/Mine.svelte";
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
 	import {kin} from "../lib/look.ts";
@@ -100,6 +101,7 @@
 					{#if maybe.length}<h2>If you like</h2><p class="line">You don't have to choose anything here: {#each maybe as c, i}{i ? ", " : ""}<button class="link" onclick={() => game.edit(c.id)}>{c.title}</button>{/each}.</p>{/if}
 					<p class="line more">Look ahead: {#each s.classes as c, i}{i ? ", " : ""}<button class="link" onclick={() => (game.ahead = {cls: c.uid, sub: c.subclass?.uid, now: c.level})}>{c.name}, levels 1 to 20</button>{/each}</p>
 					<p class="line"><button class="link" onclick={() => (game.gifts = true)}>Add something your DM gave you</button></p>
+					<h2>Made by you</h2><Mine />
 				{:else if page === "Spells"}
 					{#each s.casters as c (c.id)}
 						<h2>{c.name}</h2>

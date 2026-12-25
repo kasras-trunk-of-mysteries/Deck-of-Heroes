@@ -1,12 +1,13 @@
 <script lang="ts">
 	// A creature as the Monster Manual prints it. If it belongs to the hero, the hero's own numbers are already in it.
-	import {ABILITY_NAME, companionBlock, signed, statBlock, type Companion, type Num} from "../../../engine/index.ts";
+	import {ABILITY_NAME, companionBlock, signed, statBlock, type Companion, type Ent, type Num} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "./Entries.svelte";
 	import Tap from "./Tap.svelte";
 	let {uid, comp, mine = false}: {uid: string; comp?: Companion; mine?: boolean} = $props();
 	const db = game.db!;
-	const e = $derived(db.need("creature", uid));
+	let last: Ent | undefined;
+	const e = $derived.by(() => { void (uid.endsWith("|own") && game.hero); return (last = db.get("creature", uid) ?? last ?? db.need("creature", uid)); });
 	const own = $derived(comp ?? (mine ? game.sheet?.companions.find(c => c.forms.includes(uid) && c.group !== "self") : undefined));
 	let slot = $state<number | undefined>();
 	const at = $derived(own?.slot ? Math.min(Math.max(slot ?? own.slot.min, own.slot.min), own.slot.max) : undefined);

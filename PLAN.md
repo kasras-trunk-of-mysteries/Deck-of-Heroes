@@ -77,10 +77,10 @@ One door on the table, away from the hero, for everything that isn't about build
 - New hand-checked heroes: one with a Bastion at levels 5, 9, 13 and 17, one with spell points, one guild member, one with a company position.
 - Click through all new screens at the five window sizes and by keyboard, print the PDF, run the exe tests on the final file, update README, AGENTS.md and TODO.md.
 
-## Step 11: Make your own
+## Step 11: Make your own (done 2026-12-25)
 Asked for on 2026-12-25: a form for every kind of thing a player can choose, reachable from the deck or list where it is chosen.
 - What is made is written in the same shape as the book's own entries, so the engine reads it with the same code. It is saved inside the hero's file and can be brought over from another hero.
-- Effects are picked from a list in plain words or read from the description, never guessed. What nothing reads stays as text on the sheet.
+- Effects are picked from a list in plain words. The description is shown but never read for effects, so nothing is guessed or counted twice.
 
 ## Stays out
 - **The 104 adventures** (52 MB): decided in the first plan. Every option they link to is already in the data. Rules for players that appear only in adventure text are still part of step 1.

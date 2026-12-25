@@ -1,5 +1,5 @@
 // What the smart search looks at beyond a name: an entry's own text, its book, its school or damage type. Prepared once per entry.
-import {plain, speciesName, type Character, type Db, type Ent, type Kind, type Sheet} from "../../../engine/index.ts";
+import {plain, speciesName, wearing, type Character, type Db, type Ent, type Kind, type Sheet} from "../../../engine/index.ts";
 import {SCHOOL} from "./facts.ts";
 import {tidy} from "./search.ts";
 
@@ -7,11 +7,11 @@ import {tidy} from "./search.ts";
 export const kin = (s: Sheet): string => (s.species ? speciesName(s.species) : s.sidekick?.name ?? "");
 
 /** A saved hero in a few words: "Hill Dwarf Cleric 3". */
-export function heroLine (db: Db, c: Character): string {
+export const heroLine = (db: Db, c: Character): string => wearing(db, c, () => {
 	const e = c.species && db.get("species", c.picks["sp:lineage"]?.[0] ?? c.species), beast = db.get("creature", c.picks[`${c.levels[0]?.cls}:creature`]?.[0] ?? "");
 	const classes = [...Map.groupBy(c.levels, l => l.cls)].map(([cls, l]) => `${db.get("class", cls)?.name ?? ""} ${l.length}`).join(", ");
 	return [beast?.name ?? (e && speciesName(e)), classes].filter(Boolean).join(" ") || "Just begun";
-}
+});
 
 /** What sets an earlier version apart from the hero as they are now, in plain words. */
 export function apart (then: Character, now: Character): string {
@@ -26,6 +26,7 @@ export function apart (then: Character, now: Character): string {
 	if (picks) out.push(`${picks} ${picks === 1 ? "choice" : "choices"} different`);
 	if (JSON.stringify([then.gear, then.made, then.dropped ?? [], then.coins, then.worn, then.attuned ?? []]) !== JSON.stringify([now.gear, now.made, now.dropped ?? [], now.coins, now.worn, now.attuned ?? []])) out.push("other gear");
 	if (JSON.stringify([then.dm, then.extras ?? []]) !== JSON.stringify([now.dm, now.extras ?? []])) out.push("other DM changes");
+	if (JSON.stringify(then.own ?? []) !== JSON.stringify(now.own ?? [])) out.push("other homemade things");
 	const {portrait: a, ...was} = then.details, {portrait: b, ...is} = now.details;
 	if (a !== b) out.push("another picture");
 	if (JSON.stringify(was) !== JSON.stringify(is)) out.push("other notes or story");

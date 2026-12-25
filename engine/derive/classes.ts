@@ -63,7 +63,7 @@ export function gainClassLevel (b: Build, c: ClassState): void {
 			const o = classOwner(c, b, f, "classFeature", c.ent.subclassTitle, b.now, `${c.uid}:subclass`);
 			// Some classes are another class in different dress, and take its subclasses as well
 			const from = [c.uid, ...(c.ent.includeSubclassesFrom ?? []).map((u: string) => u.toLowerCase())];
-			const own = b.db.all("subclass").filter(s => from.includes(`${s.className}|${s.classSource}`.toLowerCase()) && b.allowed(s));
+			const own = b.db.all("subclass").filter(s => from.includes(s._cls ?? `${s.className}|${s.classSource}`.toLowerCase()) && b.allowed(s));
 			// The rulebook's own come first
 			const rank = (s: Ent) => (s.source.toLowerCase() === b.coreSource ? 0 : 1);
 			own.sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name));
@@ -143,7 +143,7 @@ const MILESTONE = /^(?:Ability Score Improvement|Epic Boon|[\w ]+ Subclass|Subcl
 
 /** Adds a feature and every feature its text refers to. */
 export function gainFeature (b: Build, c: ClassState, f: Ent, kind: "classFeature" | "subclassFeature", parent?: string): void {
-	const id = kind === "classFeature" ? `${c.uid}:L${f.level}:${f.name.toLowerCase()}` : `${c.uid}:${c.subclass!._uid}:L${f.level}:${f.name.toLowerCase()}`;
+	const id = `${c.uid}:${kind === "classFeature" ? "" : `${c.subclass!._uid}:`}L${f.level}:${f._tag ?? f.name.toLowerCase()}`;
 	const o = classOwner(c, b, f, kind, f.name, b.now, id);
 	const rule = b.rules.get(`${kind}:${f._uid}`);
 	const read = b.read(o, f, f.entries, rule);
@@ -435,7 +435,7 @@ function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): vo
 	const count = less ? num(Math.max(0, full.value - less), "Without those a feature chooses") : full;
 	const mine = b.features.filter(f => (f.name === "Spellcasting" || f.name === "Pact Magic") && f.ent.className === c.ent.name || f.name === "Spellcasting" && f.kind === "subclassFeature");
 	const features = (kind === "class" ? b.features.filter(f => (f.name === "Spellcasting" || f.name === "Pact Magic") && f.kind === "classFeature" && f.from.startsWith(c.ent.name)) : mine).map(f => f.entries);
-	const own: SpellFilter[] = e.isSidekick && b.sideCasts ? [b.sideCasts.lists] : kind === "class" ? [{classes: [spellList(c.ent)], own: c.ent.source}]
+	const own: SpellFilter[] = e.isSidekick && b.sideCasts ? [b.sideCasts.lists] : kind === "class" ? [{classes: c.ent._spellLists ?? [spellList(c.ent)], own: c.ent.source}]
 		: (e.additionalSpells || []).flatMap((g: any) => Object.values<any>(g.expanded || {}).flat()).filter((x: any) => x.all).map((x: any) => parseSpellFilter(x.all));
 	const caster: Caster = {
 		id, name: e.name, ability, dc: num(0, ""), attack: num(0, ""), cantrips, prepared: count.value, slots, maxSpellLevel: top, from: o.src, pact,

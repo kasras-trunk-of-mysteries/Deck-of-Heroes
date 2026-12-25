@@ -5,6 +5,7 @@
 	import {spellLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {about} from "../lib/look.ts";
+	import {isIt, type Start} from "../lib/forms.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	const db = game.db!, hero = $derived(game.hero!);
@@ -18,11 +19,14 @@
 		const kindOf = (o: Option) => o.id.slice(0, o.id.indexOf(":"));
 		return {guess: f.guess, groups: all.map(g => ({...g, list: f.hits.filter(o => kindOf(o) === g.kind)})).filter(g => g.list.length), also: f.also.slice(0, 60)};
 	});
+	/** Which form makes one more of each kind. */
+	const OWN: Record<string, Start> = {reward: {kind: "reward"}, feat: {kind: "feat"}, optionalfeature: {kind: "optionalfeature"}, spell: {kind: "spell"}, skill: {kind: "skill"}, tool: {kind: "item", f: {what: "T"}}, language: {kind: "language"}, weapon: {kind: "item", f: {what: "M", martial: true}}};
+	const own = (kind: string, name = "") => game.makeOwn({...OWN[kind], name}, tag => { const o = all.find(g => g.kind === kind)?.list.find(x => isIt(tag)({id: x.id.slice(x.id.indexOf(":") + 1), uid: x.uid}) || x.label === game.ownOf(tag)?.name.trim()); find = ""; open = kind; if (o) { shown = o; if (!has.has(o.id)) game.give(o.id); } });
 	const close = () => (game.gifts = false);
 	const note = (o: Option): string => (o.kind === "spell" ? spellLine(db.need("spell", o.uid!)) : o.book ?? "");
 </script>
 
-<svelte:window onkeydown={e => { if (e.key === "Escape" && !game.covered) close(); }} />
+<svelte:window onkeydown={e => { if (e.key === "Escape" && !game.covered && !game.owning) close(); }} />
 
 {#snippet row(o: Option)}
 	<button class={["row", has.has(o.id) && "on", shown?.id === o.id && "see"]} aria-pressed={has.has(o.id)} onmouseenter={() => (shown = o)} onfocus={() => (shown = o)} onclick={() => { shown = o; game.give(o.id); }}><span class="mark" aria-hidden="true"></span><span class="name">{o.label}</span><span class="note">{note(o)}</span></button>
@@ -36,14 +40,14 @@
 			<input class="find" type="text" placeholder="Search {total} gifts" bind:value={find} aria-label="Search everything" autofocus>
 			<div class="scroll list">
 				{#if found}
-					{#if found.guess}<p class="soft">Nothing is called that. These come closest.</p>{/if}
+					{#if found.guess}<p class="soft">Nothing is called that. These come closest. <button class="link" onclick={() => own("reward", find)}>Make “{find}” yourself</button></p>{/if}
 					{#each found.groups as g (g.kind)}<h3>{g.title}</h3>{#each g.list as o (o.id)}{@render row(o)}{/each}{/each}
 					{#if found.also.length}<h3>Mentioned in their text</h3>{#each found.also as o (o.id)}{@render row(o)}{/each}{/if}
 				{:else}
 					{#if has.size}<h3>Already yours</h3>{#each all.flatMap(g => g.list).filter(o => has.has(o.id)) as o (o.id)}{@render row(o)}{/each}<hr>{/if}
 					{#each all as g (g.kind)}
 						<button class="kind" aria-expanded={open === g.kind} onclick={() => (open = open === g.kind ? "" : g.kind)}><span>{g.title}</span><small>{g.list.length}</small></button>
-						{#if open === g.kind}{#each g.list as o (o.id)}{@render row(o)}{/each}{/if}
+						{#if open === g.kind}{#if OWN[g.kind]}<button class="words" onclick={() => own(g.kind)}>Make your own</button>{/if}{#each g.list as o (o.id)}{@render row(o)}{/each}{/if}
 					{/each}
 					<p class="soft">Magic items and money are given on the Gear page.</p>
 				{/if}

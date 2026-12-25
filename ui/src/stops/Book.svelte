@@ -6,6 +6,7 @@
 	import {countNum} from "../lib/dm.ts";
 	import {about} from "../lib/look.ts";
 	import {choiceDone, mostOf} from "../lib/path.ts";
+	import {isIt, startFor} from "../lib/forms.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Entries from "../text/Entries.svelte";
@@ -27,10 +28,12 @@
 	const short = $derived(!choice.optional && mostOf(choice) < choice.count);
 
 	/** What belongs to the campaign's world stands first. */
+	const MINE = "Made by you";
 	const world = $derived(worldOf(game.hero!));
 	const home = $derived(choice.id.startsWith("world") ? "" : world ? `From your world: ${world.name}` : "");
 	function group (o: Option): string {
 		if (o.group) return o.group;
+		if (o.uid?.endsWith("|own") && !o.part) return MINE;
 		if (home && o.kind && o.uid && !o.part && world!.books.includes(db.get(o.kind, o.uid)?.source)) return home;
 		if (choice.kind === "creature") return `Challenge Rating ${crText(db.need("creature", o.uid!))}`;
 		if (choice.kind === "spell" || choice.kind === "cantrip") { const s = db.need("spell", o.uid!); return s.level ? `Level ${s.level}` : "Cantrips"; }
@@ -52,7 +55,7 @@
 		if (find) return [[found.guess ? "Nothing is called that. These come closest" : "", free], ["Mentioned in their text", also]].filter(([, l]) => l.length) as [string, Option[]][];
 		const m = new Map<string, Option[]>();
 		for (const o of free) { const g = group(o); m.set(g, [...(m.get(g) ?? []), o]); }
-		return [...m].sort(([a], [b]) => Number(b === home && !!home) - Number(a === home && !!home) || (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
+		return [...m].sort(([a], [b]) => Number(b === MINE) - Number(a === MINE) || Number(b === home && !!home) - Number(a === home && !!home) || (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
 	});
 	/** Lays what is on the right page beside something else on this list. */
 	const compare = () => { game.versus = {list: choice.options.filter(o => o.kind && o.uid && !o.part).map(o => ({kind: o.kind!, uid: o.uid!, title: o.label, note: note(o)})), a: see!.uid!, b: null, go: uid => { find = ""; shown = choice.options.find(o => o.uid === uid)?.id ?? null; }}; };
@@ -63,6 +66,14 @@
 		shown = o.id;
 		why = game.toggle(choice, o.id) ?? "";
 	}
+	const start = $derived(startFor(choice, db));
+	/** Made on the way, and picked right away if there is room. */
+	const own = (name: string) => game.makeOwn({...start!, name}, tag => {
+		const now = game.sheet!.choices.find(c => c.id === choice.id), o = now?.options.find(isIt(tag)) ?? now?.options.find(o => o.label === game.ownOf(tag)?.name.trim());
+		if (!now || !o) return;
+		find = ""; shown = o.id;
+		if (!now.picked.includes(o.id) && now.picked.length < now.count) game.toggle(now, o.id);
+	});
 	// A pick makes the choice anew, but the search must stay as it was typed. Only another question clears it
 	const asked = $derived(choice.id);
 	$effect(() => { void asked; find = ""; shown = null; why = ""; closedOpen = false; });
@@ -85,6 +96,7 @@
 				{/each}
 			{:else}<p class="none">{find ? "Nothing here by that name." : "Nothing on this list is open to your hero right now."}</p>{/each}
 			{#if short && !find && free.length}<p class="none">There are only {mostOf(choice)} left to take here, because your hero already has the rest.</p>{/if}
+			{#if start && !lim.locked}<button class="words shut" onclick={() => own(find && (found.guess || !free.length) ? find : "")}>{find && (found.guess || !free.length) ? `Make “${find}” yourself` : "Make your own"}</button>{/if}
 			{#if shut.length}
 				<button class="words shut" onclick={() => (closedOpen = !closedOpen)}>{closedOpen ? "Hide" : "Show"} {shut.length} you can't take</button>
 				{#if closedOpen}{#each shut as o (o.id)}

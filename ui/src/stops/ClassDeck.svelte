@@ -16,7 +16,7 @@
 <div class="answers">
 	{#each Object.keys(LEANINGS) as l}<button class:on={lean === l} aria-pressed={lean === l} onclick={() => (lean = lean === l ? "" : l)}>{l}</button>{/each}
 </div>
-<div class="fill">{#key lean}<Deck {items} chosen={game.hero!.levels[0]?.cls} away={putAway(db, game.hero!, "class")} verb="Choose the" {onchoose} onlater={() => game.skip()} />{/key}</div>
+<div class="fill">{#key lean}<Deck {items} chosen={game.hero!.levels[0]?.cls} away={putAway(db, game.hero!, "class")} make={{kind: "class"}} verb="Choose the" {onchoose} onlater={() => game.skip()} />{/key}</div>
 
 <style>
 	.fill { flex: 1; min-height: 0; --cover: 123px; }

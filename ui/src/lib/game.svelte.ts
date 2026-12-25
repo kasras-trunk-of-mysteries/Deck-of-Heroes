@@ -1,6 +1,7 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, loadRules, newCharacter, plain, setMade, type Ability, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Made, newPlay, type Num, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropOwn, freshTag, lay, loadRules, newCharacter, plain, setMade, type Ability, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Made, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
 import {bridge} from "./bridge.ts";
+import {untouched, type Start} from "./forms.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
 
 type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet" | "play";
@@ -18,7 +19,10 @@ class Game {
 	db = $state.raw<Db | null>(null);
 	book = $state.raw<BookTables | null>(null);
 	heroes = $state.raw<Character[]>([]);
-	hero = $state.raw<Character | null>(null);
+	private held = $state.raw<Character | null>(null);
+	/** The hero on the table. What was made for them lies among the books as long as they are. */
+	get hero (): Character | null { return this.held; }
+	set hero (c: Character | null) { if (this.db) lay(this.db, c); this.held = c; }
 	sheet = $derived.by<Sheet | null>(() => (this.hero && this.db ? derive(this.hero, this.db) : null));
 
 	past = $state.raw<{hero: Character; at: string}[]>([]);
@@ -32,6 +36,8 @@ class Game {
 	gifts = $state(false);
 	/** The piece of gear the Dungeon Master is changing, by its id. */
 	making = $state<string | null>(null);
+	/** The form that lies open: which of the homemade things, whether it was only just begun, and what happens with it once it is done. */
+	owning = $state.raw<{tag: string; fresh?: boolean; done?: (tag: string) => void} | null>(null);
 	/** What happens to the hero at the table. Kept in a file of its own, with its own undo. */
 	play = $state.raw<Play | null>(null);
 	playPast = $state.raw<Play[]>([]);
@@ -56,6 +62,8 @@ class Game {
 	history = $state.raw<Character | null>(null);
 	/** Whether a paper lies over the table, so the keys belong to it. */
 	covered = $derived(!!(this.notes.length || this.sum || this.drawer || this.history || this.ahead || this.versus || this.resting || this.casting || this.words));
+	/** Any page of its own over the table, papers included. */
+	busy = $derived(this.covered || !!this.owning || !!this.making || this.gifts);
 	/** A short line at the bottom, with an optional way back or another thing to do. */
 	word = $state.raw<{text: string; undo?: () => void; label?: string; /** Said while something lay open over the table. */ over?: boolean} | null>(null);
 	private wordTimer: ReturnType<typeof setTimeout> | undefined;
@@ -248,6 +256,23 @@ class Game {
 	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? this.db!.need("item", uid); }
 	/** Attunes to a magic item, or lets go of it. */
 	attune (uid: string): void { this.change(c => { c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid]; }); }
+	ownOf (tag: string): Own | undefined { return this.hero?.own?.find(o => o.tag === tag); }
+	/** Begins something homemade and opens its form. */
+	makeOwn (s: Start, done?: (tag: string) => void): void {
+		const tag = freshTag(this.hero!.own);
+		this.change(c => { c.own = [...(c.own ?? []), {tag, kind: s.kind, name: s.name ?? "", f: {...s.f}, ...(s.like ? {like: s.like} : {}), ...(s.gains ? {gains: s.gains} : {})}]; });
+		this.owning = {tag, fresh: true, done};
+	}
+	openOwn (tag: string): void { this.notes = []; this.sum = null; this.drawer = false; if (this.ownOf(tag)) this.owning = {tag}; }
+	changeOwn (tag: string, f: (o: Own, c: Character) => void, typing = ""): void { this.change(c => f(c.own!.find(o => o.tag === tag)!, c), typing && `own:${tag}:${typing}`); }
+	/** An empty form leaves nothing behind. A filled one goes where it was asked for. */
+	closeOwn (): void {
+		const w = this.owning, o = w && this.ownOf(w.tag);
+		this.owning = null;
+		if (!w || !o) return;
+		if (w.fresh && untouched(o)) this.change(c => dropOwn(c, w.tag)); else w.done?.(w.tag);
+	}
+	dropOwn (tag: string): void { const o = this.ownOf(tag); this.owning = null; this.change(c => dropOwn(c, tag)); this.say(`${o?.name.trim() || "It"} is gone.`, () => this.undo(), "Undo this"); }
 	points (choice: Choice, picked: string[]): void { this.change(c => { c.picks[choice.id] = picked; }); }
 	seal (what: string): void { if (!this.hero!.sealed?.includes(what)) this.change(c => { c.sealed = [...(c.sealed ?? []), what]; }); }
 

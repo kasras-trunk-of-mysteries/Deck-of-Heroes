@@ -10,11 +10,12 @@
 	import Resting from "../play/Resting.svelte";
 	import Ahead from "./Ahead.svelte";
 	import History from "./History.svelte";
+	import Mine from "./Mine.svelte";
 	import Versus from "./Versus.svelte";
 	import Words from "./Words.svelte";
 	const note = $derived(game.notes.at(-1));
 	/** The item being read, if the hero carries it: then the Dungeon Master may change it. While one is being changed, its paper is open already. */
-	const mine = $derived(note?.kind === "item" && !game.making ? game.sheet?.gear.find(g => g.ent && g.key === note.uid) : undefined);
+	const mine = $derived(note?.kind === "item" && !game.making && !note.uid.endsWith("|own") ? game.sheet?.gear.find(g => g.ent && g.key === note.uid) : undefined);
 	/** The weapon behind an attack's number. */
 	const weapon = $derived.by(() => { const m = /^(?:hit|damage):(.+)$/.exec(game.sum?.num.id ?? ""); return m && !game.making ? game.sheet?.gear.find(g => g.ent && g.key === m[1]) : undefined; });
 	const go = $derived({y: 22, duration: game.still ? 0 : 200});
@@ -52,6 +53,7 @@
 			{#if game.hero}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.mixed} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, mixed: on}; }); }}> This hero may use everything: both editions, and older printings that a newer book replaced</label>
 				{#if game.hero.edition === "2014"}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.origin} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, origin: on}; }); }}> This hero may change what their species brings: ability increases, languages and proficiencies ("Customizing Your Origin" from Tasha's Cauldron of Everything)</label>{/if}{/if}
 			{#if game.hero && !game.sheet?.sidekick}<p>Your campaign's world: {worldOf(game.hero)?.name ?? "none chosen"}. <button class="link" onclick={() => { game.drawer = false; game.edit("world"); }}>{worldOf(game.hero) ? "Change it" : "Choose one"}</button></p>{/if}
+			{#if game.hero}<h3>Made by you</h3><Mine />{/if}
 			<h3>Movement</h3>
 			<label class="tick"><input type="checkbox" checked={!game.still} onchange={e => { game.still = !e.currentTarget.checked; game.settle(); }}> Cards slide, dice tumble, candles flicker</label>
 			{#if bridge.inApp}<h3>Your heroes</h3><p>Each hero is one file in the folder beside the program. Earlier versions are kept too: the three dots on a hero's card lead to them. <button class="link" onclick={() => bridge.openFolder()}>Open the folder</button></p>{/if}
@@ -131,7 +133,8 @@
 						{#if by}<button class="link" onclick={() => tune(rules)}>Back to {s.plus ? signed(rules) : rules}</button>{/if}
 					</div>
 				{:else}<button class="words quiet" onclick={() => (tuning = true)}>DM override</button>{/if}
-				{#if weapon}<button class="words quiet" onclick={() => { game.making = weapon.id.replace("*", ""); game.sum = null; }}>Change the weapon itself: its name, dice and more</button>{/if}
+				{#if weapon?.ent?._mine}<button class="words quiet" onclick={() => game.openOwn(weapon.ent!._mine)}>Change the weapon itself</button>
+				{:else if weapon}<button class="words quiet" onclick={() => { game.making = weapon.id.replace("*", ""); game.sum = null; }}>Change the weapon itself: its name, dice and more</button>{/if}
 			{/if}
 			<div class="ends"><button class="words" onclick={() => (game.sum = null)}>Close</button></div>
 		</div>

@@ -37,6 +37,8 @@ const CLASS_SOURCE: Record<Edition, string> = {"2014": "PHB", "2024": "XPHB"};
 
 /** Whether a spell is on a class's list in this edition. */
 export function onClassList (spell: Ent, cls: string, edition: Edition, own?: string): boolean {
+	// Made at this table without naming a class: every class may learn it
+	if (spell._mine && !Object.keys(spell._lists?.class?.own ?? {a: 1}).length) return true;
 	const wanted = cls.toLowerCase();
 	// Books after the Player's Handbook add spells to its classes; the data keeps those apart as "classVariant"
 	return [spell._lists?.class, spell._lists?.classVariant].some(lists => lists && Object.keys(lists)

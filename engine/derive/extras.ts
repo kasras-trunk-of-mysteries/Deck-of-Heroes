@@ -41,7 +41,9 @@ export function extraList (db: Db, kind: string, shut: (e: Ent) => boolean, newe
 		case "armor": return plainly(Object.keys(ARMOR));
 		case "weapon": return plainly(Object.keys(WEAPON));
 		case "resist": return plainly(DAMAGE_TYPES.map(cap));
-		case "tool": return entries("item", db.all("item").filter(i => i.source === core && !i._isGroup && /^(AT|INS|GS|T)(\||$)/.test(i.type || "")));
+		case "tool": return entries("item", db.all("item").filter(i => (i.source === core || i._mine) && !i._isGroup && /^(AT|INS|GS|T)(\||$)/.test(i.type || "")));
+		// An answer of one's own belongs to its question
+		case "charoption": return entries("charoption", db.all("charoption").filter(e => !e.optionType?.includes("OWN")));
 		default: return entries(kind as Kind);
 	}
 }

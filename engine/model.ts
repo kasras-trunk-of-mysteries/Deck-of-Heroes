@@ -48,8 +48,45 @@ export interface Character {
 	/** Table rules switched on for this character. */
 	/** "origin": the table uses "Customizing Your Origin" from Tasha's Cauldron of Everything. */
 	table?: {mixed?: boolean; books?: string[]; origin?: boolean};
+	/** What was made at this table: a species, a feat, a spell and so on, each as the answers of its form. */
+	own?: Own[];
 	/** Which steps the player has confirmed, for the wax seals. */
 	sealed?: string[];
+}
+
+/** Everything there is a form for. A "choice" is one more answer to any other question, whose id is in `f.at`. */
+export type OwnKind = "class" | "subclass" | "species" | "background" | "feat" | "spell" | "item" | "optionalfeature" | "creature" | "language" | "skill" | "deity" | "reward" | "choice";
+/** One line of what something homemade changes. The kinds are listed in `derive/gains.ts`. */
+export interface Gain {
+	k: string;
+	/** Its own mark, so that the choices it asks for stay apart. */
+	id?: string;
+	/** What it is about: an ability, a skill, a spell. "any" leaves it to the player. */
+	of?: string;
+	n?: number;
+	/** What the number follows instead: "pb", "level", "half" or an ability. */
+	per?: string;
+	back?: "Short or Long Rest" | "Long Rest";
+	/** The ability spells are cast with. */
+	with?: string;
+	/** The level it starts at. */
+	at?: number;
+	text?: string;
+}
+/** A named part: a trait, a class feature, an action of a creature. */
+export interface OwnPart { id: string; name: string; text?: string; at?: number; gains?: Gain[]; /** For a creature: where it stands, and what an attack does. */ what?: "trait" | "action" | "bonus" | "reaction"; hit?: number; dice?: string; damage?: string }
+export interface Own {
+	/** Stays the same when the name changes. */
+	tag: string;
+	kind: OwnKind;
+	name: string;
+	text?: string;
+	/** The entry of the book it started from. Whatever isn't changed stays as it is there. */
+	like?: string;
+	gains?: Gain[];
+	parts?: OwnPart[];
+	/** The other answers of the form, by field. */
+	f: Record<string, any>;
 }
 
 /** One item as the Dungeon Master made it. Only what differs from the book is written down. */

@@ -14,9 +14,9 @@
 	let stamped = $state(false);
 	let choosing = $state(false);
 	/** Newest books first, so a god told of twice shows up in the fuller, newer words. */
-	const gods = game.db!.all("deity").toReversed().filter((g, i, l) => l.findIndex(x => x.name === g.name && x.pantheon === g.pantheon) === i);
+	const gods = $derived((void hero, game.db!.all("deity")).toReversed().filter((g, i, l) => l.findIndex(x => x.name === g.name && x.pantheon === g.pantheon) === i));
 	let find = $state("");
-	const god = $derived(d.faith ? game.db!.get("deity", d.faith) : undefined);
+	const god = $derived((void hero, d.faith) ? game.db!.get("deity", d.faith!) : undefined);
 	const near = $derived.by(() => { if (!find) return []; const f = search(find, gods, g => g.name, g => [g.title, g.pantheon, ...(g.domains ?? []), ...(g.altNames ?? [])].join(" ")); return [...f.hits, ...f.also].slice(0, 8); });
 	const set = (k: "alignment" | "faith" | "looks" | "story" | "trinket" | "portrait", v: string) => game.change(c => { if (v) c.details[k] = v; else delete c.details[k]; });
 	const alignment = $derived(game.book!.alignments.find(a => a.name === d.alignment));
@@ -45,7 +45,8 @@
 			<div class="line"><h3>Faith</h3>
 				{#if god}<p><button class="link" onclick={() => game.read_("deity", god._uid)}>{god.name}</button>{god.title ? `, ${plain(god.title)}` : ""}. <button class="words" onclick={() => set("faith", "")}>Take back</button></p>
 				{:else}<input class="god" type="text" placeholder="A god your hero follows, if any: a name, or a word such as sea or death" aria-label="Search the gods" bind:value={find}>
-					{#each near as g (g._uid)}<button class="pick" onclick={() => { set("faith", g._uid); find = ""; }}>{g.name}<small>{[g.title && plain(g.title), g.pantheon].filter(Boolean).join(", ")}</small></button>{/each}{/if}
+					{#each near as g (g._uid)}<button class="pick" onclick={() => { set("faith", g._uid); find = ""; }}>{g.name}<small>{[g.title && plain(g.title), g.pantheon].filter(Boolean).join(", ")}</small></button>{/each}
+					<button class="words" onclick={() => game.makeOwn({kind: "deity", name: find.trim()}, tag => { find = ""; set("faith", `${tag}|own`); })}>{find.trim() ? `Make “${find.trim()}” yourself` : "Make a god of your own"}</button>{/if}
 			</div>
 			<div class="line"><h3>A trinket</h3><p>{d.trinket ?? "Roll once for a small thing touched by mystery."} <button class="words" onclick={() => set("trinket", game.book!.trinkets[rollDie(100) - 1])}>{d.trinket ? "Roll again" : "Roll"}</button></p></div>
 			<label class="line"><h3>Looks</h3><textarea rows="2" value={d.looks ?? ""} onchange={e => set("looks", e.currentTarget.value.trim())}></textarea></label>

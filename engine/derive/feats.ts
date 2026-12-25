@@ -138,7 +138,7 @@ export function featField (b: Build, list: any[], o: Owner, id: string, recommen
 export function featOptions (b: Build, wanted: (f: Ent) => boolean, recommended: string[] = []): Option[] {
 	const all = b.db.all("feat").filter(f => b.allowed(f));
 	const split = new Set(all.filter(f => f._versionBase).map(f => `${f._versionBase.name}|${f._versionBase.source}`.toLowerCase()));
-	return all.filter(f => wanted(f) && !split.has(f._uid)).map(f => ({
+	return all.filter(f => (wanted(f) || f._mine) && !split.has(f._uid)).map(f => ({
 		id: f._uid, label: printed(f), kind: "feat" as const, uid: f._uid, note: FEAT_CATEGORY[f.category] ?? "Feat", book: f.source === b.coreSource.toUpperCase() ? undefined : b.db.bookName(f.source),
 		blocked: featBlocked(b, f), recommended: recommended.includes(f._uid) || undefined,
 	})).sort((x, y) => x.label.localeCompare(y.label));

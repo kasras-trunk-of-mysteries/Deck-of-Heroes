@@ -4,6 +4,7 @@
 	import {backgroundDeck, choiceDeck, putAway, speciesDeck} from "../cards/deck.ts";
 	import Deck from "../cards/Deck.svelte";
 	import {advice} from "../lib/advice.ts";
+	import {startFor} from "../lib/forms.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import type {Stop} from "../lib/path.ts";
 	import Abilities from "../stops/Abilities.svelte";
@@ -53,13 +54,13 @@
 				{:else if stop.view === "level"}<Level />
 				{:else if stop.view === "species"}
 					<Heading title="Choose a species" ask="What people does your hero come from?" />
-					<div class="fill"><Deck items={speciesDeck(db, hero)} chosen={hero.species} away={putAway(db, hero, "species")} onchoose={id => take("species", id)} onlater={() => game.skip()} /></div>
+					<div class="fill"><Deck items={speciesDeck(db, hero)} chosen={hero.species} make={{kind: "species"}} away={putAway(db, hero, "species")} onchoose={id => take("species", id)} onlater={() => game.skip()} /></div>
 				{:else if stop.view === "background"}
 					<Heading title="Choose a background" ask="How did your hero live before the adventure?" />
-					<div class="fill"><Deck items={backgroundDeck(db, hero)} chosen={hero.background} away={putAway(db, hero, "background")} onchoose={id => take("background", id)} onlater={() => game.skip()} /></div>
+					<div class="fill"><Deck items={backgroundDeck(db, hero)} chosen={hero.background} make={{kind: "background"}} away={putAway(db, hero, "background")} onchoose={id => take("background", id)} onlater={() => game.skip()} /></div>
 				{:else if stop.view === "cards" && stop.choice}
 					<Heading title={stop.title} ask={stop.choice.ask} />
-					<div class="fill"><Deck items={choiceDeck(db, stop.choice)} chosen={stop.choice.picked[0]} away={stop.choice.kind === "subclass" ? putAway(db, hero, "subclass") : 0} onchoose={id => deal(stop, id)} onlater={() => game.skip()} /></div>
+					<div class="fill"><Deck items={choiceDeck(db, stop.choice)} make={startFor(stop.choice, db)} chosen={stop.choice.picked[0]} away={stop.choice.kind === "subclass" ? putAway(db, hero, "subclass") : 0} onchoose={id => deal(stop, id)} onlater={() => game.skip()} /></div>
 				{:else if stop.view === "abilities"}<Abilities />
 				{:else if stop.view === "raise" && stop.choice}<Abilities raise={stop.choice} />
 				{:else if stop.view === "book" && stop.choice}<Book choice={stop.choice} onnext={() => game.next()} />

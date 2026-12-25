@@ -33,11 +33,12 @@ export const formsOf = (db: Build["db"], uid: string): string[] => {
 	return kin.length ? kin.map(k => k._uid) : [uid];
 };
 
+/** By the list of creatures itself, which changes when one is made at this table. */
 const beasts = new WeakMap<object, Ent[]>();
 /** Every plain Beast stat block: no swarms, and no beast with a name of its own. */
 export function allBeasts (b: Pick<Build, "db">): Ent[] {
-	let l = beasts.get(b.db);
-	if (!l) beasts.set(b.db, l = b.db.all("creature").filter(e => kindOf(e) === "beast" && !isSwarm(e) && !e.isNamedCreature && !e.isNpc && !e._versionBase && !Number.isNaN(crOf(e))).sort((x, y) => crOf(x) - crOf(y) || x.name.localeCompare(y.name)));
+	let l = beasts.get(b.db.all("creature"));
+	if (!l) beasts.set(b.db.all("creature"), l = b.db.all("creature").filter(e => kindOf(e) === "beast" && !isSwarm(e) && !e.isNamedCreature && !e.isNpc && !e._versionBase && !Number.isNaN(crOf(e))).sort((x, y) => crOf(x) - crOf(y) || x.name.localeCompare(y.name)));
 	return l;
 }
 export function creatureOptions (b: Build, list: Ent[], why: (e: Ent) => string | undefined, recommended: string[] = []): Option[] {
@@ -173,8 +174,8 @@ const pool = new WeakMap<object, Ent[]>();
 /** "A sidekick can be any type of creature with a stat block [...] but the challenge rating in its stat block must be ½ or lower." */
 export function askSidekick (b: Build, cls: Ent): Sidekick | null {
 	const o: Owner = {id: cls._uid, src: {label: cls.name, kind: "class", uid: cls._uid}, ent: cls, step: "class", level: 1, from: cls.name, cls: cls._uid};
-	let all = pool.get(b.db);
-	if (!all) pool.set(b.db, all = b.db.all("creature").filter(e => !e._versionBase && !e.isNamedCreature && !e.summonedByClass && !e.summonedBySpell && !isSwarm(e) && crOf(e) <= 1 / 2 && /d\d+/.test(e.hp?.formula ?? "")).sort((x, y) => x.name.localeCompare(y.name)));
+	let all = pool.get(b.db.all("creature"));
+	if (!all) pool.set(b.db.all("creature"), all = b.db.all("creature").filter(e => !e._versionBase && !e.isNamedCreature && !e.summonedByClass && !e.summonedBySpell && !isSwarm(e) && crOf(e) <= 1 / 2 && /d\d+/.test(e.hp?.formula ?? "")).sort((x, y) => x.name.localeCompare(y.name)));
 	const talk = !/^Warrior/.test(cls.name);
 	const got = b.pick({
 		id: `${cls._uid}:creature`, kind: "creature", title: "Who is your sidekick?", ask: "Choose the creature that becomes your sidekick. Its stat block is where it starts.", count: 1, owner: o,

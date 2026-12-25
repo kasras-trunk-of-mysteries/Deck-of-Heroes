@@ -4,12 +4,13 @@
 	import {classOf} from "../lib/ahead.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {about} from "../lib/look.ts";
+	import {isIt, type Start} from "../lib/forms.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Card from "./Card.svelte";
 	import type {DeckItem} from "./deck.ts";
 
-	let {items, chosen, verb = "Choose", away = 0, onchoose, onlater}: {items: DeckItem[]; chosen?: string; verb?: string; /** Older printings and the other edition's cards that are put away. */ away?: number; onchoose: (id: string) => void; /** Moves on without choosing. */ onlater?: () => void} = $props();
+	let {items, chosen, verb = "Choose", away = 0, onchoose, onlater, make}: {items: DeckItem[]; chosen?: string; verb?: string; /** Older printings and the other edition's cards that are put away. */ away?: number; onchoose: (id: string) => void; /** Moves on without choosing. */ onlater?: () => void; /** What the form for one of the player's own starts with. */ make?: Start | null} = $props();
 	// Starts on the card already chosen, or on the first one that suits the class
 	// svelte-ignore state_referenced_locally
 	let at = $state(Math.max(0, chosen ? items.findIndex(i => i.id === chosen) : items.findIndex(i => i.star)));
@@ -39,12 +40,14 @@
 	const others = $derived(items.filter(i => i.kind && i.uid));
 	const compare = () => { game.versus = {list: others.map(i => ({kind: i.kind!, uid: i.uid!, title: i.title, note: i.book})), a: now.uid!, b: null, go: uid => go(items.find(i => i.uid === uid)!)}; };
 	const levels = () => { const e = game.db!.need(now.kind!, now.uid!); game.ahead = now.kind === "class" ? {cls: now.uid!} : {cls: classOf(game.db!, e)._uid, sub: now.uid!}; };
+	/** A card of one's own, put in front once it is written. */
+	const own = (name = "") => game.makeOwn({...make!, name}, tag => { const i = items.findIndex(isIt(tag)); if (i >= 0) { index = false; find = ""; to(i); } });
 	let wheel = 0;
 
 	const to = (i: number) => { at = (i + items.length) % items.length; open = false; };
 	function choose (): void { if (now && !now.blocked) onchoose(now.id); }
 	function key (e: KeyboardEvent): void {
-		if (game.covered) return;
+		if (game.busy) return;
 		if ((e.target as HTMLElement).closest?.("input, textarea")) {
 			if (e.key === "Enter" && find && shown[0]) { e.preventDefault(); go(shown[0]); field?.blur(); }
 			if (e.key === "Escape") { e.stopImmediatePropagation(); find = ""; index = false; field?.blur(); }
@@ -115,6 +118,7 @@
 				{#each items as item, i}<button class:now={i === at} class:down={!!item.blocked} class:mine={item.id === chosen} onclick={() => to(i)}>{item.title}{#if item.book && items.some(o => o !== item && o.title === item.title)}<small>{item.book}</small>{/if}</button>{/each}
 			</div>
 		{:else if !open}<div class="names"></div>{/if}
+		{#if make && !open}<button class="words" onclick={() => own(find && found.guess ? find : "")}>{find && found.guess ? `Make “${find}” yourself` : "Make your own"}</button>{/if}
 	</div>
 	<div class="foot">
 		{#if canRead && !index}<div class="side">{#if now.kind === "class" || now.kind === "subclass"}<button class="words" onclick={levels}>Levels 1 to 20</button>{/if}{#if !open}<button class="words" onclick={() => (open = true)}>Read the whole card</button>{/if}</div>{:else}<span class="side"></span>{/if}
@@ -147,7 +151,7 @@
 	.page { position: absolute; inset: calc(var(--cover, 92px) * -1) 0 -40px; margin: auto; z-index: 40; width: min(100%, 760px); border-radius: 6px; display: flex; flex-direction: column; box-shadow: var(--shadow), inset 0 0 60px rgb(120 84 34 / .32); }
 	.page .scroll { flex: 1; min-height: 0; padding: 28px 38px 12px; }
 	.turn { align-self: center; padding: 8px 14px 10px; }
-	.below { min-height: 46px; display: flex; align-items: center; justify-content: center; }
+	.below { min-height: 46px; display: flex; align-items: flex-end; justify-content: center; gap: 0 22px; }
 	.names { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 15px; max-width: 880px; padding-top: 12px; }
 	.names button { font: 500 15px/1.35 var(--caps); color: var(--chalk-soft); opacity: .8; transition: color var(--quick), opacity var(--quick); }
 	.names button:hover { color: var(--brass-light); opacity: 1; }

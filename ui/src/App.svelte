@@ -10,6 +10,7 @@
 	import Gifts from "./table/Gifts.svelte";
 	import Making from "./table/Making.svelte";
 	import Over from "./table/Over.svelte";
+	import Owning from "./table/Owning.svelte";
 
 	/** One deep colour per class, used for ink accents and card fronts. */
 	const DEEP: Record<string, [string, string]> = {
@@ -45,6 +46,7 @@
 	{/key}
 	{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
 	{#if game.making && game.hero}{#key game.making}<div class="noprint"><Making id={game.making} /></div>{/key}{/if}
+	{#if game.owning && game.hero}{#key game.owning.tag}<div class="noprint"><Owning tag={game.owning.tag} /></div>{/key}{/if}
 	<div class="noprint"><Over /></div>
 </div>
 

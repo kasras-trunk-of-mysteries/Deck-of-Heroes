@@ -3,12 +3,14 @@ import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {
 	ABILITIES, ABILITY_NAME, cap, DM, modOf, num, sum,
-	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Part, type Resource, type Src, type Step, signed,
+	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Own, type Part, type Resource, type Src, type Step, signed,
 } from "../model.ts";
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain} from "../text.ts";
 import type {Sidekick} from "./companions.ts";
 import type {World} from "./worlds.ts";
+import {gainAll} from "./gains.ts";
+import {nameOfOwn, optionId} from "../own.ts";
 import {readDcs, readFree, readUses} from "./autonumbers.ts";
 import {inField, readable} from "./readers.ts";
 
@@ -162,6 +164,9 @@ export class Build {
 	/** Spell slots beyond what the classes give. */
 	slotMore: {level: number; value: number; src: Src}[] = [];
 	attuneMax: Num = num(3, "Three at a time");
+	/** Gear and money something homemade brings along. Copper pieces. */
+	gearMore: {id: string; uid: string; qty: number; from: string}[] = [];
+	coinsMore = 0;
 	priceCut: {percent: number; src: Src} | null = null;
 	/** Spells added to what a class can choose from, by a patron, a dragonmark or a guild. */
 	expanded: {uid?: string; filter?: SpellFilter; slot: number; cls?: string; from: Src}[] = [];
@@ -250,8 +255,11 @@ export class Build {
 	pick (r: PickRequest): string[] {
 		const saved = this.char.picks[r.id] ?? r.fallback ?? [];
 		const allow = this.char.dm?.allow?.filter(x => x.startsWith(`${r.id}>`)).map(x => x.slice(r.id.length + 1));
-		const options = allow?.length ? r.options.map(o => (o.blocked && allow.includes(o.id) ? {...o, blocked: undefined, allowed: o.blocked} : o)) : r.options;
+		let options = allow?.length ? r.options.map(o => (o.blocked && allow.includes(o.id) ? {...o, blocked: undefined, allowed: o.blocked} : o)) : r.options;
 		const count = Math.max(0, r.count + (this.char.dm?.num?.[`count:${r.id}`] ?? 0));
+		// One more answer, made at this table
+		const mine = (this.char.own ?? []).filter(x => x.kind === "choice" && x.f.at === r.id);
+		if (mine.length) options = [...options, ...mine.map((x): Option => ({id: optionId(x), label: nameOfOwn(x), kind: "charoption", uid: `${x.tag}|own`, group: "Made by you"}))];
 		const byId = new Map(options.map(o => [o.id, o]));
 		const picked: string[] = [];
 		const lost: Choice["lost"] = [];
@@ -269,7 +277,17 @@ export class Build {
 			swap: r.swap, step: r.step ?? r.owner.step, level: r.owner.level, from: r.owner.src,
 		});
 		if (r.again) this.again.push([this.choices.at(-1)!, r.again]);
-		return picked;
+		if (!mine.length) return picked;
+		for (const x of mine) if (picked.includes(optionId(x))) this.gainOwn(x, r);
+		return picked.filter(p => !p.startsWith("own:"));
+	}
+	/** An answer made at this table does what its own form says, since no rule of the book knows it. */
+	private gainOwn (x: Own, r: PickRequest): void {
+		const e = this.db.get("charoption", `${x.tag}|own`);
+		if (!e) return;
+		const o: Owner = {...r.owner, id: `${r.id}>${optionId(x)}`, ent: e, src: {label: e.name, kind: "charoption", uid: e._uid}, step: r.step ?? r.owner.step};
+		if (e.entries.length) this.feature({uid: e._uid, kind: "charoption", name: e.name, ent: e, from: r.title, level: r.owner.level, entries: e.entries});
+		gainAll(this, e._gains, o);
 	}
 
 	/** If too few options are free, options the hero already has are allowed again, so nobody can get stuck. */
@@ -349,8 +367,8 @@ export class Build {
 	toolList (type?: string): Ent[] {
 		const src = this.coreSource.toUpperCase();
 		// Holy symbols, druidic and arcane focuses
-		if (type?.startsWith("SCF:")) return this.db.all("item").filter(i => i.source === src && !i._isGroup && i.scfType === type.slice(4)).sort((a, b) => a.name.localeCompare(b.name));
-		return this.db.all("item").filter(i => i.source === src && !i._isGroup && (type ? i.type?.startsWith(`${type}|`) || i.type === type : /^(AT|INS|GS|T)(\||$)/.test(i.type || ""))).sort((a, b) => a.name.localeCompare(b.name));
+		if (type?.startsWith("SCF:")) return this.db.all("item").filter(i => (i.source === src || i._mine) && !i._isGroup && i.scfType === type.slice(4)).sort((a, b) => a.name.localeCompare(b.name));
+		return this.db.all("item").filter(i => (i.source === src || i._mine) && !i._isGroup && (type ? i.type?.startsWith(`${type}|`) || i.type === type : /^(AT|INS|GS|T)(\||$)/.test(i.type || ""))).sort((a, b) => a.name.localeCompare(b.name));
 	}
 	toolOptions (list: Ent[]): Option[] {
 		return list.map(i => {
@@ -470,7 +488,8 @@ export class Build {
 	/** Asks for skills or tools after everything fixed at this level is known, so nothing the hero already has is offered. */
 	askProf (id: string, kind: "skill" | "tool", from: string[], count: number, o: Owner, extra: Partial<PickRequest> = {}): void {
 		this.defer(kind === "skill" ? 20 : 21, () => {
-			const options = kind === "skill" ? this.skillOptions(from) : this.toolOptions(from.flatMap(n => this.db.get("item", this.toolUid(n)) ?? this.db.get("item", `${n}|phb`) ?? []));
+			// A skill made at this table is on no class's list, so it is offered everywhere
+			const options = kind === "skill" ? this.skillOptions([...from, ...this.db.all("skill").flatMap(s => (s._mine && !from.includes(s.name.toLowerCase()) ? [s.name.toLowerCase()] : []))]) : this.toolOptions(from.flatMap(n => this.db.get("item", this.toolUid(n)) ?? this.db.get("item", `${n}|phb`) ?? []));
 			const noun = kind === "skill" ? (count === 1 ? "skill" : "skills") : (count === 1 ? "tool" : "tools");
 			for (const s of this.pick({id, kind, title: `${o.src.label}: ${noun}`, ask: `Choose ${count} ${noun} to be proficient in.`, count, options: this.free(options, count), owner: o, again: kind === "skill" ? this.hasSkill : this.hasTool, ...extra})) {
 				kind === "skill" ? this.trainSkill(s, o.src) : this.trainTool(this.toolUid(s), o.src);
@@ -509,7 +528,7 @@ export class Build {
 			const src = this.coreSource.toUpperCase();
 			// "With your DM's permission, you can instead choose a language from the Exotic Languages table or a secret language": shown, but closed until the DM allows it
 			const askDm = !only && types.length === 1 && types[0] === "standard";
-			const ours = this.db.all("language").filter(l => l.source === src && (askDm ? l.type : types.includes(l.type)) && (!only || only.includes(l.name.toLowerCase())));
+			const ours = this.db.all("language").filter(l => l._mine || l.source === src && (askDm ? l.type : types.includes(l.type)) && (!only || only.includes(l.name.toLowerCase())));
 			const options = (askDm ? [...ours.filter(l => l.type === "standard"), ...ours.filter(l => l.type !== "standard")] : ours).map(l => {
 				const have = this.languages.get(l.name.toLowerCase());
 				const closed = askDm && l.type !== "standard" ? (this.edition === "2014" ? "Only with your DM's permission" : "A rare language, only with your DM's permission") : undefined;
@@ -603,7 +622,7 @@ export class Build {
 		const f = Object.fromEntries(filter.split("|").map(p => { const [k, v] = p.split("="); return [k.trim().toLowerCase(), v.toLowerCase().split(";").map(x => x.trim())]; })) as Record<string, string[]>;
 		const src = this.coreSource.toUpperCase();
 		const props = (f.property ?? []).map(p => p[0].toUpperCase());
-		return this.db.all("item").filter(i => i._isBase && i.weapon && i.source === src
+		return this.db.all("item").filter(i => i._isBase && i.weapon && (i.source === src || i._mine)
 			&& (!f.type || f.type.filter(t => /simple|martial/.test(t)).every(t => t.startsWith(i.weaponCategory)))
 			&& (!f.type?.some(t => t.startsWith("melee")) || String(i.type).startsWith("M")) && (!f.type?.some(t => t.startsWith("ranged")) || String(i.type).startsWith("R"))
 			&& (!props.length || props.some(p => (i.property || []).some((x: any) => String(x.uid ?? x).split("|")[0] === p))));
@@ -781,7 +800,7 @@ export class Build {
 			const src = "XPHB";
 			// A Barbarian's mastery covers melee weapons only
 			const melee = /Melee weapons of your choice/.test(JSON.stringify(o.ent.classFeatures ? this.features.filter(f => f.name === "Weapon Mastery" && f.ent.className === o.ent.name).map(f => f.entries) : ""));
-			const options: Option[] = this.db.all("item").filter(i => i._isBase && i.source === src && i.weapon && i.mastery?.length && (!melee || String(i.type).startsWith("M"))).map(i => ({
+			const options: Option[] = this.db.all("item").filter(i => i._isBase && (i.source === src || i._mine) && i.weapon && i.mastery?.length && (!melee || String(i.type).startsWith("M"))).map(i => ({
 				id: i._uid, label: i.name, kind: "item" as Kind, uid: i._uid, note: i.mastery.map((m: string) => m.split("|")[0]).join(", "),
 				blocked: this.masteries.includes(i._uid) ? "You already chose this weapon" : this.knowsWeapon(i) ? undefined : "You need proficiency with it first",
 			}));
@@ -814,6 +833,11 @@ export class Build {
 
 	/** Applies the sentences of an entry that this app understands, except where a data field or a hand-written rule already does. */
 	read (o: Owner, e: Ent, entries: any, rule?: Rule): {gain: () => void} {
+		if (e._mine) {
+			// Something homemade says itself what it changes. Only what it took over from a book is read like the book
+			const base = e._like && !String(e._uid).includes("#") ? this.db.get(e._kind, e._like) : undefined, read = base && this.read(o, base, base.entries, rule);
+			return {gain: () => { read?.gain(); gainAll(this, e._gains, o); }};
+		}
 		const at = o.cls ? this.finalLevel(o.cls) : this.level;
 		const mine = readable(e, entries, this).filter(r => r.s.from <= at && !r.fields.some(f => inField(e, f, r.s.full))
 			&& !rule?.quotes.some(q => r.s.full.includes(q) || q.includes(r.s.full)));
@@ -825,7 +849,7 @@ export class Build {
 	finishOwner (o: Owner, rule?: Rule): void {
 		const f = this.features.find(x => x.uid === o.ent._uid && x.kind === o.ent._kind) ?? this.features.find(x => x.uid === o.ent._uid);
 		rule?.finish?.(this, o);
-		if (!f) return;
+		if (!f || o.ent._mine && !o.ent._like) return;
 		const open = this.openIn(o.ent, f.entries);
 		if (open.length) f.open = open;
 		for (const n of readDcs(this, o, f.entries)) if (!f.numbers.some(x => x.label === n.label)) f.numbers.push(n);

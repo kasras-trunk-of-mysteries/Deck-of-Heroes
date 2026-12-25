@@ -15,7 +15,9 @@
 	let {kind, uid, part, mine = false, small = false, bare = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean; /** Without its name and facts, which already stand beside it. */ bare?: boolean} = $props();
 	const db = game.db!;
 	setContext("reading", () => uid);
-	const e = $derived(kind === "item" ? game.item(uid) : db.need(kind, uid));
+	/** Something homemade changes while it is written, though its key stays. Taken away again, its last words stay until the page is closed. */
+	let last: Ent | undefined;
+	const e = $derived.by(() => { const mine = uid.endsWith("|own") && game.hero, now = mine ? kind === "item" ? game.sheet?.gear.find(g => g.key === uid)?.ent ?? db.get(kind, uid) : db.get(kind, uid) : kind === "item" ? game.item(uid) : db.need(kind, uid); return (last = now ?? last ?? db.need(kind, uid)); });
 	/** What the Dungeon Master says about a changed item stands apart from the book's own text. */
 	const said = $derived<string[]>(e._said ?? []);
 	const own = $derived(said.length ? e.entries.slice(said.length) : e.entries);
@@ -24,7 +26,7 @@
 	const fluff = $derived(db.fluff.get(`${kind}:${e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid}`));
 	const list = $derived(facts(db, e));
 	/** The introduction usually sits inside a section that repeats the name. */
-	const intro = $derived((fluff?.entries ?? []).flatMap((x: any) => (x?.type === "section" && x.name === e.name ? x.entries : [x])));
+	const intro = $derived(e._mine ? (kind === "class" || kind === "subclass" ? e.entries : []) : (fluff?.entries ?? []).flatMap((x: any) => (x?.type === "section" && x.name === e.name ? x.entries : [x])));
 
 	const classParts = $derived(kind === "class" ? (e.classFeatures as any[]).map(r => db.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature))) : []);
 	/** Each level's opening entry points at the features gained there, which are printed in its place. */
@@ -45,6 +47,7 @@
 	{#if !bare}<header>
 		<h2>{part ?? printed(e)}</h2>
 		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{noun(kind)}</p>{/if}
+		{#if e._mine && game.ownOf(e._mine)}<p class="kind">Made by you{#if !game.owning} <button class="words" onclick={() => game.openOwn(e._mine)}>Change it</button>{/if}</p>{/if}
 		{#if e._made}<p class="kind">{e._called ? `${e.name}, changed by your DM` : "Changed by your DM"}</p>{/if}
 	</header>
 	{/if}{#if !bare && list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt><Term word={LABEL[k] ?? k}>{k}</Term></dt><dd><Rich text={v} /></dd></div>{/each}</dl>{/if}

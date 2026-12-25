@@ -53,7 +53,7 @@
 	const need = $derived(g && sheet.attunement.items.find(a => a.uid === g.key));
 </script>
 
-<svelte:window onkeydown={e => { if (e.key === "Escape" && !game.covered) close(); }} />
+<svelte:window onkeydown={e => { if (e.key === "Escape" && !game.covered && !game.owning) close(); }} />
 
 {#snippet words(k: Words, label: string, hold: string, note = "")}
 	<label class="line"><span>{label}</span><input class={["field", k !== "name" && "short"]} type="text" autocomplete="off" spellcheck="false" maxlength={k === "name" ? 80 : 9} placeholder={hold} value={written(k)} aria-invalid={wrong === k || undefined} oninput={e => type(k, e.currentTarget.value)} onblur={() => (typing = null)}>{#if note}<small>{note}</small>{/if}</label>

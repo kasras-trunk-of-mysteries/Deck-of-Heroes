@@ -1,6 +1,7 @@
 // Turns a character's saved decisions into a finished sheet. Pure: no screen, no files, no clock.
 import type {Db} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
+import {gainAll} from "./gains.ts";
 import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Caster, type Character, type Num, type Part, type Save, type Sheet, type Skill, type Src} from "../model.ts";
 import {plain, sentences, textBits} from "../text.ts";
 import {Build, SKILLS, type Owner, type Rule} from "./build.ts";
@@ -73,6 +74,7 @@ function gainSpecies (b: Build, e: Ent, wait: string[], older: boolean): void {
 	const speed = typeof e.speed === "number" ? e.speed : e.speed?.walk;
 	b.speed.push({label: o.src.label, value: speed, src: o.src});
 	if (typeof e.speed === "object") for (const [k, v] of Object.entries<any>(e.speed)) if (k !== "walk") v === true ? b.moveAs(cap(k), 1, o.src) : b.moveFixed(cap(k), v, o.src);
+	gainAll(b, e._mine ? e._gains : undefined, o);
 	const skip = [...wait, ...(older ? ["ability"] : []), ...(rule?.replaces ?? [])];
 	b.fields(ownOrigin(b, e, o, skip), o, skip);
 	if (e.feats) featField(b, e.feats, o, "sp:feat", [...recommendedIn(e.entries)]);
@@ -83,7 +85,7 @@ function gainSpecies (b: Build, e: Ent, wait: string[], older: boolean): void {
 		const at = traitLevel(t);
 		const uid = `${e._uid}#${t.name.toLowerCase()}`;
 		if (at > b.level) continue;
-		const ent = {...e, _uid: uid, entries: t.entries, name: t.name};
+		const ent = {...e, _uid: uid, entries: t.entries, name: t.name, ...(e._mine ? {_gains: t._gains, _like: t._gains ? undefined : e._like} : {})};
 		const to: Owner = {...o, src: {label: t.name, kind: "species", uid: e._uid}, ent};
 		b.feature({uid, kind: "species", name: t.name, ent, from: o.src.label, level: at, entries: t.entries, quiet: DESCRIBES.test(t.name)});
 		const tr = b.rules.get(`species:${uid}`) ?? (e._versionBase ? b.rules.get(`species:${e._versionBase.name}|${e._versionBase.source}#${t.name}`.toLowerCase()) : undefined);
@@ -98,6 +100,7 @@ function gainSpecies (b: Build, e: Ent, wait: string[], older: boolean): void {
 
 /** "When you reach character level 3, you can transform..." means the trait starts at 3. */
 export function traitLevel (t: any): number {
+	if (t._at) return t._at;
 	const first = sentences(textBits(t.entries)[0]?.text ?? "")[0] ?? "";
 	const m = /^(?:When you reach|Starting at) character level (\d+), you can /.exec(first);
 	return m ? Number(m[1]) : 1;
@@ -146,6 +149,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		// The 2014 backgrounds each have a feature of their own
 		if (other) gainGift(b, "charoption", other, {id: `bg:feature>${other}`, step: "background", level: 1, from: background.name});
 		else for (const t of own) {
+			gainAll(b, t._gains, {...o, id: `bg:${t.name.toLowerCase()}`, src: {...o.src, label: t.name.replace(/^Feature: /, "")}});
 			b.feature({uid: `${background._uid}#${t.name.toLowerCase()}`, kind: "background", name: t.name.replace(/^Feature: /, ""), ent: background, from: background.name, level: 1, entries: t.entries});
 		}
 	}
@@ -186,10 +190,13 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		const fix = b.rules.get(`background:${background._uid}`)?.gear;
 		askPackage(b, bag, bgOwner, byText(db, background, fix ? fix(background.startingEquipment) : background.startingEquipment), "bg:gear");
 	}
+	for (const g of b.gearMore) bag.add(g.uid, g.qty, g.from, g.id);
+	bag.coins += b.coinsMore;
 	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid, tag: g.tag});
 	bag.coins += (char.coins ?? 0) + Math.round((char.dm?.num?.coins ?? 0) * 100) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0);
 
 	wearMagic(b, bag.items);
+	b.settle(true);
 	const attunement = attunements(b, bag.items);
 	b.finish();
 	if (classes.length > 1) b.rules.get(`variantrule:multiclassing-${char.edition}`)?.finish?.(b, {id: "multiclass", src: {label: "Multiclassing"}, ent: {name: "Multiclassing"}, step: "class", level: 1, from: "Multiclassing"});

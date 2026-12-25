@@ -3,10 +3,11 @@
 	import {cap, type Ent} from "../../../engine/index.ts";
 	import {classUid} from "../lib/refs.ts";
 	import {classFacts, tableCell} from "../lib/facts.ts";
+	import {game} from "../lib/game.svelte.ts";
 	import Rich from "./Rich.svelte";
 	let {ent}: {ent: Ent} = $props();
 	const traits = $derived(classFacts(ent));
-	const named = (l: number) => ent.classFeatures.map((r: any) => classUid(typeof r === "string" ? r : r.classFeature).split("|")).filter((x: string[]) => Number(x[3]) === l).map((x: string[]) => cap(x[0]));
+	const named = (l: number) => ent.classFeatures.map((r: any) => game.db!.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature))).filter((f: Ent) => f.level === l).map((f: Ent) => cap(f.name));
 	const pb = (l: number) => `+${Math.floor((l + 7) / 4)}`;
 	const groups = $derived((ent.classTableGroups ?? []) as any[]);
 </script>

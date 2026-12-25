@@ -2,6 +2,7 @@
 import type {Ent} from "../loader/copy.ts";
 import {ABILITIES, ABILITY_NAME, cap, num, signed, sum, type Ability, type GearItem, type Src} from "../model.ts";
 import {plain} from "../text.ts";
+import {gainAll} from "./gains.ts";
 import type {Build, Owner} from "./build.ts";
 
 export const isMagic = (i: Ent | null): boolean => !!i?.rarity && !["none", "unknown"].includes(i.rarity);
@@ -46,7 +47,7 @@ export function wearMagic (b: Build, gear: GearItem[]): void {
 	const done = new Set<string>();
 	for (const g of gear) {
 		const i = g.ent;
-		if (!i || !isMagic(i) && !g.made || done.has(g.key) || !working(b, g)) continue;
+		if (!i || !isMagic(i) && !g.made && !i._gains || done.has(g.key) || !working(b, g)) continue;
 		done.add(g.key);
 		const src: Src = {label: g.name, kind: "item", uid: g.key};
 		const o: Owner = {id: `item:${g.key}`, src, ent: i, step: "gear", level: b.level, from: g.name};
@@ -71,6 +72,7 @@ export function wearMagic (b: Build, gear: GearItem[]): void {
 			if (!n) b.resources.find(r => r.id === `${o.id}:charges`)!.roll = plain(String(i.charges));
 		}
 		if (i.attachedSpells) spells(b, i, src);
+		gainAll(b, i._gains, o);
 	}
 }
 

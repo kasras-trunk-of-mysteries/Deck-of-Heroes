@@ -39,6 +39,7 @@
 	.three { -webkit-line-clamp: 3; line-clamp: 3; }
 	ul { list-style: none; margin: auto 0 0; padding: 6px 0 0; text-align: center; font: 500 clamp(12.5px, calc(var(--h, 433px) * .0255), 14.5px)/1.32 var(--caps); color: var(--brass); }
 	.bare .words-side { flex: 1; min-height: 0; margin: 7px; border-top: 0; border-radius: 8px; justify-content: center; padding: 18px; }
+	.bare .book { text-align: center; }
 	.bare .line { -webkit-line-clamp: 12; line-clamp: 12; margin-top: 12px; }
 	.bare ul { margin-top: 12px; font-size: clamp(14px, calc(var(--h, 433px) * .032), 17px); line-height: 1.5; }
 	.bare .words-side { justify-content: center; }

@@ -5,6 +5,7 @@
 	import {itemLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {about} from "../lib/look.ts";
+	import type {Start} from "../lib/forms.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
 	import Tap from "../text/Tap.svelte";
@@ -32,12 +33,12 @@
 		const m = new Map<string, Ent[]>();
 		if (found) return ([[found.guess ? "Nothing is called that. These come closest" : "Found", found.hits.slice(0, 60)], ["Mentioned in their text", found.also.slice(0, 40)]] as const).filter(([, l]) => l.length);
 		for (const i of all) {
-			if (magic ? !isMagic(i) : i.source !== core || isMagic(i)) continue;
-			const g = magic ? cap(i.rarity) : itemLine(db, i);
+			if (i._mine ? magic : magic ? !isMagic(i) : i.source !== core || isMagic(i)) continue;
+			const g = i._mine ? "Made by you" : magic ? cap(i.rarity) : itemLine(db, i);
 			m.has(g) ? m.get(g)!.push(i) : m.set(g, [i]);
 		}
 		if (magic) return [...m].map(([g, l]) => [g, l.sort((a, b) => a.name.localeCompare(b.name))] as const).sort(([a], [b]) => (RARITY.indexOf(a.toLowerCase()) + 99) % 99 - (RARITY.indexOf(b.toLowerCase()) + 99) % 99);
-		const at = (g: string) => (ORDER.includes(g) ? ORDER.indexOf(g) : 99);
+		const at = (g: string) => (g === "Made by you" ? -1 : ORDER.includes(g) ? ORDER.indexOf(g) : 99);
 		return [...m].map(([g, l]) => [g, l.sort((a, b) => a.name.localeCompare(b.name))] as const).sort(([a], [b]) => at(a) - at(b) || a.localeCompare(b));
 	});
 	const cut = $derived({priceCut: sheet.features.some(f => f.uid === "crafter|xphb") ? {percent: 20, src: {label: "Crafter"}} : null});
@@ -52,6 +53,7 @@
 	const remove = (g: GearItem) => { if (shown === g.key && g.made) shown = g.uid; game.change(c => dropGear(c, g)); };
 	/** One more of its own, laid open to be changed. It never joins a stack, so nothing else changes with it. */
 	const custom = (uid: string) => { game.change(c => { c.gear.push({uid, qty: 1}); }); game.making = `own:${game.hero!.gear.length - 1}`; };
+	const own = (s: Omit<Start, "kind"> = {}) => game.makeOwn({kind: "item", ...s}, tag => { find = ""; shown = `${tag}|own`; add(shown); });
 	const wear = (id: string, on: boolean) => game.change(c => { c.worn = {...c.worn, armor: on ? id : "none"}; });
 	const hold = (id: string, on: boolean) => game.change(c => { c.worn = {...c.worn, shield: on && id}; });
 	const wornArmor = $derived(hero.worn?.armor === "none" ? null : sheet.ac.parts[0]?.src?.kind === "item" ? sheet.ac.parts[0].src.uid : null);
@@ -83,6 +85,7 @@
 			{:else}<p class="none">Nothing yet.</p>{/each}
 			{#if hero.dropped?.length}<button class="words" onclick={() => game.change(c => { delete c.dropped; })}>Take back the starting gear you dropped</button>{/if}
 			<h3>{magic ? "Magic items" : "Price list"} <button class="words" onclick={() => (magic = !magic)}>{magic ? "Show the price list" : "Show magic items"}</button></h3>
+			<button class="words own" onclick={() => own({name: found?.guess ? find : ""})}>{found?.guess ? `Make “${find}” yourself` : "Make your own"}</button>
 			<input class="find" type="text" placeholder="Search {all.length.toLocaleString("en-US")} items" bind:value={find} aria-label="Search all gear">
 			{#each wares as [name, items] (name)}
 				<details open={!!find}><summary>{name} <small>{items.length}</small></summary>
@@ -97,7 +100,8 @@
 			{#if cost != null && !isMagic(see)}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
 			<button class="words" onclick={() => add(see._uid)}>{isMagic(see) ? "Add to the pack" : "Add as a gift"}</button>
 			<button class="words" onclick={compare}>Compare</button>
-			{#if mine}<button class="words quiet" title="Give it another name, other dice, a bonus" onclick={() => (game.making = mine.id.replace("*", ""))}>DM override</button>
+			{#if see._mine}<button class="words quiet" onclick={() => game.openOwn(see._mine)}>Change it</button>
+			{:else if mine}<button class="words quiet" title="Give it another name, other dice, a bonus" onclick={() => (game.making = mine.id.replace("*", ""))}>DM override</button>
 			{:else}<button class="words quiet" title="Add one with another name, other dice, a bonus" onclick={() => custom(see._uid)}>Add a custom one</button>{/if}
 		</div>{/if}
 	</div>
@@ -131,6 +135,7 @@
 	.ware { padding-left: 18px; }
 	.higher { font-size: 15.5px; line-height: 1.35; padding: 8px 12px; margin-bottom: 10px; border-left: 3px solid var(--brass); }
 	.quiet { opacity: .8; }
+	.own { padding-left: 0; }
 	.buy { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; padding-top: 8px; border-top: 1px solid rgb(122 90 34 / .4); margin: 0 30px; }
 	.none { color: var(--ink-soft); font-style: italic; }
 	.say { font-style: italic; color: #f0b48a; }
