@@ -17,6 +17,8 @@
 		"@fontsource/alegreya-sc": "^5.3.1",
 		"@fontsource/almendra": "^5.3.1",
 		"@fontsource/almendra-sc": "^5.3.1",
+		"@fontsource/im-fell-english": "^6.0.0",
+		"@fontsource/im-fell-english-sc": "^6.0.0",
 		"@playwright/test": "1.66.1",
 		"@sveltejs/ts-content-mapper": "^0.2.2",
 		"@sveltejs/vite-plugin-svelte": "7.4.0",

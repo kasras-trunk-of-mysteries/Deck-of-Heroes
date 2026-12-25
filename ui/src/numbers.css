@@ -1,0 +1,5 @@
+/* The old type of the Grimoire has a 1 that looks like an I. Numbers matter too much for that, so they come from Alegreya */
+@font-face { font-family: "Clear Numbers"; font-style: normal; font-weight: 400; font-display: block; src: url("@fontsource/alegreya/files/alegreya-latin-400-normal.woff2") format("woff2"); unicode-range: U+2B, U+30-39, U+D7, U+2212; }
+@font-face { font-family: "Clear Numbers"; font-style: italic; font-weight: 400; font-display: block; src: url("@fontsource/alegreya/files/alegreya-latin-400-italic.woff2") format("woff2"); unicode-range: U+2B, U+30-39, U+D7, U+2212; }
+@font-face { font-family: "Clear Numbers"; font-style: normal; font-weight: 700; font-display: block; src: url("@fontsource/alegreya/files/alegreya-latin-700-normal.woff2") format("woff2"); unicode-range: U+2B, U+30-39, U+D7, U+2212; }
+@font-face { font-family: "Clear Numbers"; font-style: italic; font-weight: 700; font-display: block; src: url("@fontsource/alegreya/files/alegreya-latin-700-italic.woff2") format("woff2"); unicode-range: U+2B, U+30-39, U+D7, U+2212; }

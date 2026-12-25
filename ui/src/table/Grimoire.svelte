@@ -6,6 +6,7 @@
 	import Chapter from "../text/Chapter.svelte";
 	import Reading from "../text/Reading.svelte";
 	import {game} from "../lib/game.svelte.ts";
+	import Device from "./Device.svelte";
 	import Tabs from "./Tabs.svelte";
 
 	let field = $state<HTMLInputElement>(), leaf = $state<HTMLElement>(), left = $state<HTMLElement>();
@@ -29,6 +30,59 @@
 	const word = $derived(GROUPS.find(x => x[0] === g.group)?.[1] ?? "");
 	const now = $derived(g.now);
 	$effect(() => { void now; void tick().then(() => leaf?.scrollTo({top: 0})); });
+
+	// ------------------------------------------------------------ the book itself
+	let tome = $state<HTMLElement>(), recto = $state<HTMLElement>();
+	/** How far into the book the open page lies: the leaves on the left grow as those on the right get fewer. */
+	const part = $derived(!now ? -1 : now.kind === "page" ? GROUPS.findIndex(x => x[0] === (g.tome(now.id.split("/")[0])?.story ? "story" : "book")) : GROUPS.findIndex(x => x[2].includes(now.kind as any)));
+	const deep = $derived(part < 0 ? .06 : .12 + .8 * part / (GROUPS.length - 1));
+	const head = $derived(!now ? "" : now.kind === "page" ? g.tome(now.id.split("/")[0])?.name ?? "" : part < 0 ? "" : `Of ${GROUPS[part][1]}`);
+
+	/** Turns a leaf over the spine: the old page lifts, the new one lies under it. Going back, the leaf returns. */
+	let length = 0, going: HTMLElement | undefined;
+	const copy = (): HTMLElement => {
+		const c = recto!.cloneNode(true) as HTMLElement;
+		c.classList.remove("right"); c.classList.add("face");
+		for (const e of c.querySelectorAll("[id]")) e.removeAttribute("id");
+		return c;
+	};
+	function lay (sheet: HTMLElement, at: number): void {
+		Object.assign(sheet.style, {left: `${recto!.offsetLeft}px`, top: `${recto!.offsetTop}px`, width: `${recto!.offsetWidth}px`, height: `${recto!.offsetHeight}px`});
+		sheet.inert = true; sheet.setAttribute("aria-hidden", "true");
+		tome!.append(sheet);
+		sheet.querySelector(".in")?.scrollTo({top: at});
+	}
+	$effect.pre(() => {
+		void now;
+		const back = g.trail.length < length, first = !length;
+		length = g.trail.length;
+		if (!tome || !recto || game.still || first && back) return;
+		going?.dispatchEvent(new Event("animationend"));
+		const old = copy(), at = leaf?.scrollTop ?? 0, sheet = document.createElement("div"), blank = document.createElement("div");
+		sheet.className = `turning${back ? " back" : ""}`; blank.className = "face blank-side";
+		const end = () => { sheet.remove(); under?.remove(); if (going === sheet) going = undefined; };
+		let under: HTMLElement | undefined;
+		sheet.addEventListener("animationend", end, {once: true});
+		going = sheet;
+		if (back) {
+			under = document.createElement("div"); under.className = "turning under"; under.append(old); lay(under, at);
+			sheet.append(blank); lay(sheet, 0);
+			void tick().then(() => { if (going === sheet) sheet.append(copy()); });
+		} else { sheet.append(old, blank); lay(sheet, at); }
+	});
+
+	/** The first long paragraph of a page begins with a painted letter. */
+	function paint (box: HTMLElement): {destroy: () => void} {
+		const look = () => {
+			const all = [...box.querySelectorAll<HTMLElement>("article p")].filter(p => !p.closest("table, .inset, .aloud, header, li, blockquote, details, .statblock") && !p.matches(".way, .on, .hint, .kind, .run"));
+			const p = all.slice(0, 2).find(x => (x.textContent?.trim().length ?? 0) > 190 && /^["“]?[A-Z]/.test(x.textContent!.trim()) && !x.firstElementChild?.matches(".run:first-child, b:first-child") || false);
+			for (const x of box.querySelectorAll(".painted")) if (x !== p) x.classList.remove("painted");
+			p?.classList.add("painted");
+		};
+		const o = new MutationObserver(look);
+		o.observe(box, {childList: true, subtree: true}); look();
+		return {destroy: () => o.disconnect()};
+	}
 	setContext("places", (p: Place["place"]) => void g.go(p));
 
 	const n = (x: number) => x.toLocaleString("en-US");
@@ -59,8 +113,10 @@
 
 <div class="table">
 	<header><span></span><Tabs /><button class="words" onclick={() => (game.drawer = true)}>Table rules</button></header>
-	<div class="book">
-		<div class="leaf paper">
+	<div class="tome" bind:this={tome} style:--deep-in={deep}>
+		<i class="cover"></i><i class="band"></i><i class="band low"></i><i class="stack"></i><i class="stack far"></i>
+		<div class="leaf paper verso">
+			<p class="head">Omniscient Grimoire</p>
 			<div class="top">
 				<input bind:this={field} type="text" placeholder="Search everything" aria-label="Search everything" bind:value={typed} oninput={type} onfocus={e => e.currentTarget.select()} spellcheck="false">
 				{#if g.group || g.within}<p class="only">Only {g.within ? g.within.name : word}. <button class="words" onclick={() => pick(null)}>Search everything</button></p>{/if}
@@ -97,48 +153,96 @@
 			</div>
 			{#if g.state === "open" && g.read < 1}<p class="reading">Opening the books… {Math.round(g.read * 100)}%</p>{/if}
 		</div>
-		<div class="leaf paper right">
+		<div class="leaf paper recto right" bind:this={recto}>
+			<p class="head">{head}</p>
 			{#if g.trail.length > 1}<button class="words back" onclick={() => g.back()}>‹ Back</button>{/if}
-			<div class="scroll in" bind:this={leaf}>
+			<div class="scroll in" bind:this={leaf} use:paint>
 				{#if !now}
-					<div class="blank"><h2>Omniscient Grimoire</h2><p>Every spell, creature, item and rule, {g.shelf.length ? `${n(total)} entries, with the full text of ${books.length} books and ${stories.length} adventures` : "every book and every adventure"}.</p><p>Type a name, half a word, or anything you remember from a text.</p></div>
+					<div class="blank"><Device kind="eye" /><h2>Omniscient Grimoire</h2><Device kind="vine" /><p>Every spell, creature, item and rule, {g.shelf.length ? `${n(total)} entries, with the full text of ${books.length} books and ${stories.length} adventures` : "every book and every adventure"}.</p><p>Type a name, half a word, or anything you remember from a text.</p></div>
 				{:else}
-					{#key now}{#if now.kind === "page"}<Chapter id={now.id} onsearch={t => { typed = ""; look(); g.within = t; field?.focus(); }} />{:else}<Reading kind={now.kind} uid={now.id} />{/if}{/key}
+					{#key now}{#if now.kind === "page"}<Chapter id={now.id} onsearch={t => { typed = ""; look(); g.within = t; field?.focus(); }} />{:else}<Reading kind={now.kind} uid={now.id} />{/if}<div class="tail"><Device kind="vine" /></div>{/key}
 				{/if}
 			</div>
 		</div>
+		<i class="fold"></i><i class="ribbon"></i>
 	</div>
 </div>
 
 <style>
-	.table { height: 100%; display: flex; flex-direction: column; padding: 20px 54px 22px; }
-	header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+	.table { height: 100%; display: flex; flex-direction: column; padding: 18px 34px 16px; }
+	header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 20px; }
 	header > :last-child { justify-self: end; }
-	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.25fr; width: 100%; max-width: 1180px; margin: 14px auto 0; filter: drop-shadow(0 22px 28px rgb(0 0 0 / .6)); }
-	.leaf { position: relative; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 22px 0 14px; border-radius: 5px 0 0 5px; box-shadow: inset -28px 0 32px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
-	.right { border-radius: 0 5px 5px 0; box-shadow: inset 28px 0 32px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
-	.top { padding: 0 34px 8px; }
-	input { width: 100%; padding: 6px 4px 8px; border: 0; border-bottom: 2px solid var(--brass-dark); background: none; color: var(--ink); font: 500 24px/1.2 var(--text); user-select: text; }
-	input::placeholder { color: var(--ink-soft); opacity: .75; font-style: italic; font-weight: 400; }
+
+	/* An old book, lying open: tooled leather below, then the cut edges of all its leaves, then the two that are read */
+	.tome {
+		--text: "Clear Numbers", "IM Fell English", "Alegreya", serif; --caps: "Clear Numbers", "IM Fell English SC", "Alegreya SC", serif;
+		--ink: #26170b; --ink-soft: #654526; --line: rgb(96 60 22 / .34);
+		position: relative; isolation: isolate; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; max-width: 1250px; margin: 10px auto 0; padding: 17px 31px 23px;
+		font-family: var(--text); font-size: 18px; perspective: 2400px; filter: drop-shadow(0 24px 26px rgb(0 0 0 / .65));
+	}
+	.cover { position: absolute; inset: 0; z-index: -3; border-radius: 7px; border: 26px solid transparent; border-image: url("/tex/cover.webp") 60 fill / 26px stretch; box-shadow: inset 0 0 0 1px rgb(20 4 2 / .8), inset 0 0 22px rgb(20 4 2 / .75); }
+	.cover::after { content: ""; position: absolute; inset: -26px; border-radius: 7px; background: linear-gradient(90deg, transparent calc(50% - 34px), rgb(12 2 1 / .75) calc(50% - 16px), rgb(88 30 24 / .5) 50%, rgb(12 2 1 / .75) calc(50% + 16px), transparent calc(50% + 34px)), radial-gradient(ellipse at 45% 20%, rgb(255 214 140 / .14), rgb(16 4 2 / .38) 90%); }
+	/* The striped silk sewn over the ends of the spine */
+	.band { position: absolute; left: calc(50% - 25px); top: 11px; width: 50px; height: 9px; z-index: -1; border-radius: 50% 50% 0 0 / 80% 80% 0 0; background: linear-gradient(rgb(255 240 200 / .25), rgb(30 8 2 / .55)), repeating-linear-gradient(97deg, #7a1d18 0 4px, #dcc07c 4px 8px); }
+	.low { top: auto; bottom: 14px; border-radius: 0 0 50% 50% / 0 0 80% 80%; }
+	.stack { position: absolute; z-index: -2; top: 23px; bottom: 15px; left: calc(29px - 11px * var(--deep-in)); right: 50%; border-radius: 3px 0 0 5px; background: linear-gradient(90deg, rgb(60 32 8 / .5), transparent 16px), linear-gradient(0deg, rgb(60 32 8 / .55), transparent 9px), repeating-linear-gradient(0deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px) bottom / 100% 10px no-repeat, repeating-linear-gradient(90deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px); box-shadow: 0 2px 5px rgb(10 2 0 / .7); }
+	.far { left: 50%; right: calc(18px + 11px * var(--deep-in)); border-radius: 0 3px 5px 0; background: linear-gradient(270deg, rgb(60 32 8 / .5), transparent 16px), linear-gradient(0deg, rgb(60 32 8 / .55), transparent 9px), repeating-linear-gradient(0deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px) bottom / 100% 10px no-repeat, repeating-linear-gradient(90deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px); }
+
+	.leaf { position: relative; isolation: isolate; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 17px 0 24px; background: none; box-shadow: none; text-shadow: 0 0 .7px rgb(60 30 8 / .45); }
+	.leaf::before { content: ""; position: absolute; inset: 0; z-index: -1; -webkit-mask: var(--cut) center / 100% 100% no-repeat; mask: var(--cut) center / 100% 100% no-repeat; }
+	.verso { --cut: url("/tex/cut-left.svg"); }
+	.recto { --cut: url("/tex/cut-right.svg"); }
+	/* The paper swells beside the fold and darkens where hands and air have reached it */
+	.verso::before, :global(.turning .blank-side)::before { background: linear-gradient(270deg, rgb(48 24 5 / .72), rgb(66 36 9 / .36) 3.5%, rgb(90 54 18 / .13) 9%, transparent 15%, rgb(255 248 224 / .34) 23%, transparent 42%), radial-gradient(ellipse 74% 70% at 54% 48%, transparent 62%, rgb(110 62 16 / .34) 100%), linear-gradient(90deg, rgb(92 50 12 / .42), transparent 7%), url("/tex/leaf-left.webp") center / 100% 100%; }
+	.recto::before { background: linear-gradient(90deg, rgb(48 24 5 / .72), rgb(66 36 9 / .36) 3.5%, rgb(90 54 18 / .13) 9%, transparent 15%, rgb(255 248 224 / .34) 23%, transparent 42%), radial-gradient(ellipse 74% 70% at 46% 48%, transparent 62%, rgb(110 62 16 / .34) 100%), linear-gradient(270deg, rgb(92 50 12 / .42), transparent 7%), url("/tex/leaf-right.webp") center / 100% 100%; }
+	/* The thread that holds the leaves, and the dark between them */
+	.fold { position: absolute; z-index: 2; pointer-events: none; left: calc(50% - 3px); top: 25px; bottom: 29px; width: 6px; background: linear-gradient(90deg, transparent, rgb(26 10 2 / .8), transparent); }
+	.fold::after { content: ""; position: absolute; left: 2px; width: 2px; top: 9%; bottom: 9%; background: repeating-linear-gradient(0deg, #d9c593 0 26px, transparent 26px 33.3%); opacity: .75; }
+	.ribbon { position: absolute; z-index: 3; pointer-events: none; left: calc(50% + 9px); bottom: -9px; width: 11px; height: 92px; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 190 160 / .16) 45%, rgb(0 0 0 / .3)), #7d1a17; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%); -webkit-mask: linear-gradient(transparent, #000 46%); mask: linear-gradient(transparent, #000 46%); }
+
+	.head { flex: none; height: 22px; padding: 0 34px; font: 400 15.5px/20px var(--caps); letter-spacing: .05em; text-align: center; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.top { padding: 2px 44px 6px 36px; }
+	input { width: 100%; padding: 3px 4px 7px; border: 0; border-bottom: 1.5px solid var(--ink-soft); background: none; color: var(--ink); font: 400 25px/1.2 var(--text); user-select: text; }
+	input::placeholder { color: var(--ink-soft); opacity: .85; font-style: italic; }
 	input:focus { outline: none; border-color: var(--deep); }
-	.only { font-size: 16px; margin-top: 6px; color: var(--ink-soft); }
-	.in { flex: 1; min-height: 0; padding: 4px 34px 16px; }
-	.right .in { padding-left: 42px; }
-	.kinds { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 -6px 2px; font-size: 16px; }
-	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin: 14px 0 3px; }
-	small { font: italic 14.5px/1.25 var(--text); color: var(--ink-soft); }
-	.row { display: block; width: 100%; padding: 5px 0 6px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); line-height: 1.25; overflow-wrap: anywhere; }
-	.row b { font-weight: 500; font-size: 18px; }
-	.row:hover b, .here b { color: var(--deep); }
-	.here b { font-weight: 700; }
-	.group { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0 8px; }
-	.group b { font-size: 19.5px; }
-	.said { display: block; font-size: 15.5px; line-height: 1.32; color: var(--ink-soft); margin-top: 1px; }
-	mark { background: none; color: var(--ink); font-weight: 700; }
+	.only { font-size: 16.5px; margin-top: 6px; color: var(--ink-soft); }
+	.in { flex: 1; min-height: 0; padding: 4px 44px 10px 36px; scrollbar-color: rgb(110 70 28 / .5) transparent; }
+	.recto .in { padding: 4px 34px 10px 48px; }
+	.kinds { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 -6px 2px; font-size: 16.5px; }
+	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin: 13px 0 3px; }
+	small { font: italic 15.5px/1.25 var(--text); color: var(--ink-soft); }
+	/* A list as the old indexes have it: the first letter touched in red, what follows set in */
+	.row { display: block; width: 100%; padding: 3.5px 0 3.5px 18px; text-indent: -18px; color: var(--ink); line-height: 1.24; overflow-wrap: anywhere; }
+	.row b { display: inline-block; text-indent: 0; font-weight: 400; font-size: 19px; }
+	.row b::first-letter { color: #97231b; }
+	.row:hover b, .here b { color: #97231b; }
+	.here b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	.group { display: flex; align-items: baseline; gap: 8px; padding: 6px 0 7px; text-indent: 0; }
+	.group::after { content: ""; order: 1; flex: 1; height: 2px; background: radial-gradient(circle, var(--ink-soft) 1px, transparent 1.2px) 0 0 / 8px 2px; opacity: .8; }
+	.group b { font-size: 21px; }
+	.group small { order: 2; font: 400 18px/1 var(--text); }
+	.said { display: block; text-indent: 0; font-size: 16px; line-height: 1.3; color: var(--ink-soft); margin-top: 1px; }
+	mark { background: none; color: #97231b; }
 	.more { margin: 5px 0 0 -6px; }
 	.hint { font-style: italic; color: var(--ink-soft); margin: 8px 0; }
-	.reading { padding: 6px 34px 0; font: italic 14.5px/1.2 var(--text); color: var(--ink-soft); }
-	.back { align-self: flex-start; margin: -10px 0 2px 36px; }
-	.blank { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; padding: 0 40px; color: var(--ink-soft); font-size: 18px; }
-	.blank h2 { font: 700 40px/1.05 var(--title); color: var(--deep); }
+	.reading { padding: 4px 36px 0; font: italic 15px/1.2 var(--text); color: var(--ink-soft); }
+	.back { align-self: flex-start; margin: -24px 0 0 40px; }
+	.tail { padding: 22px 0 8px; color: var(--ink-soft); opacity: .8; }
+	.blank { min-height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; padding: 0 22px; color: var(--ink-soft); font-size: 19px; }
+	.blank h2 { font: 700 44px/1.02 var(--title); color: var(--deep); }
+
+	/* The text of the page */
+	.recto :global(.entry) { font-size: 18.5px; line-height: 1.36; }
+	.recto :global(.entry table) { font-size: 1em; }
+	.recto :global(.painted::first-letter) { float: left; font: 700 54px/58px "Almendra", serif; padding: 4px 12px 4px 13px; margin: 5px 11px 0 0; color: #f6e7bd; background: url("/tex/initial.svg") center / 100% 100%; text-shadow: 0 1px 3px #2a0603; }
+
+	/* A leaf on its way over */
+	:global(.turning) { position: absolute; z-index: 4; transform-origin: 0 50%; transform-style: preserve-3d; pointer-events: none; animation: over .46s cubic-bezier(.45, .05, .5, 1) forwards; }
+	:global(.turning.back) { animation-name: home; }
+	:global(.turning.under) { z-index: 1; animation: none; }
+	:global(.turning > .face) { position: absolute !important; inset: 0; backface-visibility: hidden; }
+	:global(.turning > .blank-side) { transform: rotateY(180deg); isolation: isolate; --cut: url("/tex/cut-left.svg"); }
+	:global(.turning > .blank-side)::before { content: ""; position: absolute; inset: 0; -webkit-mask: var(--cut) center / 100% 100% no-repeat; mask: var(--cut) center / 100% 100% no-repeat; }
+	@keyframes -global-over { from { transform: rotateY(0); } 82% { opacity: 1; } to { transform: rotateY(-180deg); opacity: 0; } }
+	@keyframes -global-home { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
 </style>

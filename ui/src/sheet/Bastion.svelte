@@ -89,7 +89,7 @@
 	details { border-bottom: 1px solid rgb(122 90 34 / .28); }
 	summary { display: flex; align-items: baseline; gap: 12px; list-style: none; cursor: pointer; padding: 5px 0 6px; }
 	summary span { flex: 1; min-width: 0; font-weight: 500; font-size: 17px; }
-	summary small { display: block; font: italic 400 14.5px/1.3 var(--text); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	summary small { font: italic 400 14.5px/1.3 var(--text); color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	summary:hover span, details[open] summary span { color: var(--deep); }
 	em { font-size: 15px; color: var(--ink-soft); white-space: nowrap; }
 	.entry { padding: 2px 0 12px 14px; font-size: 16px; }

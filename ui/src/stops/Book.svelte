@@ -169,7 +169,7 @@
 </Foot>
 
 <style>
-	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 5fr) 6fr; filter: drop-shadow(0 20px 26px rgb(0 0 0 / .55)); max-width: 1020px; width: 100%; margin: 0 auto; }
+	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); filter: drop-shadow(0 20px 26px rgb(0 0 0 / .55)); max-width: 1020px; width: 100%; margin: 0 auto; }
 	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 18px 0 12px; border-radius: 5px 0 0 5px; box-shadow: inset -26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
 	.right { border-radius: 0 5px 5px 0; box-shadow: inset 26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
 	.scroll { flex: 1; min-height: 0; }

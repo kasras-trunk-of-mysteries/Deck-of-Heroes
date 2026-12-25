@@ -53,7 +53,7 @@
 				{:else if e.colLabelRows}<thead>{#each e.colLabelRows as r}<tr>{#each r as c}<th colspan={c?.width}><Rich text={String(c?.entry ?? c)} /></th>{/each}</tr>{/each}</thead>{/if}
 				<tbody>
 					{#each e.rows as r}
-						<tr>{#each Array.isArray(r) ? r : r.row as c}{@const v = cell(c)}<td colspan={c?.width}>{#if isFlat(v)}<Rich text={String(v)} {mine} />{:else}<Self entries={v} depth={3} {mine} {refs} />{/if}</td>{/each}</tr>
+						<tr>{#each Array.isArray(r) ? r : r.row as c}{@const v = cell(c)}<td colspan={c?.width} class:range={!!c?.roll || typeof v === "string" && /^\d+\s?[–-]\s?\d+$/.test(v)}>{#if isFlat(v)}<Rich text={String(v)} {mine} />{:else}<Self entries={v} depth={3} {mine} {refs} />{/if}</td>{/each}</tr>
 					{/each}
 				</tbody>
 			</table>
