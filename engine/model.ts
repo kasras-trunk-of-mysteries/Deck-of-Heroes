@@ -253,6 +253,17 @@ export interface Attack {
 
 export interface Defense { kind: "immune" | "vulnerable" | "condition"; type: string; from: Src; when?: string }
 
+/** `pool` is the id of a resource. `label` reads "With Consult the Spirits" or "For 2 Ki Points". */
+export interface Pay { pool: string; n: number; label: string; phase?: string }
+/** Something the hero is in for a while and may change, such as the phase of a Lunar sorcerer's moon. It decides what else works. */
+export interface Phase {
+	id: string; name: string; from: Src;
+	options: {id: string; label: string; /** What it brings, one line each. */ gives: string[]}[];
+	/** Until when a choice holds, as it is kept with the other uses: "Long Rest". */
+	back: string;
+	/** Changing it before that: what it costs, and the feature that allows it. */
+	change?: {pool: string; n: number; label: string; when: string};
+}
 export interface GrantedSpell {
 	uid: string;
 	ent: Ent;
@@ -260,11 +271,17 @@ export interface GrantedSpell {
 	ability: Ability | null;
 	/** Always prepared, a cantrip known, or one picked for a class list. */
 	how: "cantrip" | "always" | "prepared" | "ritual" | "innate" | "book";
-	/** Free castings without a slot. */
-	free?: {max: Num; back: string};
+	/** Castings of its own without a slot, counted. `slot`: counted, but it still takes a Warlock's slot. `phase`: only while the hero is in it. */
+	free?: {max: Num; back: string; slot?: boolean; phase?: string};
+	/** Castings paid from something else: a feature's uses, Ki, charges. */
+	pay?: Pay[];
+	/** Known through a feature only, but the text allows ordinary spell slots too: "You can also cast the spell using any spell slots you have". */
+	slots?: boolean;
+	/** What the data says it costs, until the hero's pool of it is known. */
+	cost?: {n: number; name: string};
 	/** A save DC the text gives as a number of its own, whoever casts it. */
 	dc?: number;
-	/** Any other way it may be cast: "At will", "Costs 2 Ki Points". */
+	/** Any other way it may be cast: "At will", "Right after you...". Nothing is counted for it. */
 	use?: string;
 	caster?: string;
 }
@@ -388,6 +405,7 @@ export interface Sheet {
 	rules: string[];
 	features: Feature[];
 	resources: Resource[];
+	phases: Phase[];
 	/** Companions, familiars, animal shapes, and creatures the hero's spells can call. */
 	companions: Companion[];
 	/** For a sidekick: the creature it was before it took a class. */

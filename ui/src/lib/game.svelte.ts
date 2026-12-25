@@ -50,7 +50,7 @@ class Game {
 	/** The rest being taken: first which one, then what it brings. */
 	resting = $state<"which" | "short" | "long" | "days" | null>(null);
 	/** The spell being cast, while the slot for it is chosen. */
-	casting = $state.raw<SpellMove | null>(null);
+	casting = $state.raw<{spell: SpellMove["spell"]} | null>(null);
 	/** The search for a word of the game. */
 	words = $state(false);
 	/** Where a finished change leads back to. */

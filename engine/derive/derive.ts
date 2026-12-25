@@ -297,7 +297,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		unfinished: b.unfinished, classNumbers: classNumbers(classes),
 		attacks: hits([...sideAttacks, ...b.naturals.map(a => ({...a, hit: b.tuned(`hit:${a.id}`, a.hit)})), ...attacks(b, bag.items, hooks)]), attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
 		casters: casters.map(c => ({...c, attack: dice(c.attack)})), casting: casting.map(c => ({...c, attack: dice(c.attack)})), spells: b.spells, ...magic, points, extra: extraScores(b), rules: char.table?.rules ?? [], companions: pets, sidekick: b.side?.ent ?? null, groups, bastion, pointed: pointedAt(b),
-		features: b.features.filter(f => !f.quiet), resources: b.resources,
+		features: b.features.filter(f => !f.quiet), resources: b.resources, phases: b.phases,
 		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),
 		warnings: b.warnings,

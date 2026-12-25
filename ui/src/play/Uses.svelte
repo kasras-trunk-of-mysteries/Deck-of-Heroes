@@ -6,6 +6,7 @@
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
+	import Moon from "./Moon.svelte";
 	import Pips from "./Pips.svelte";
 	const s = $derived(game.sheet!), p = $derived(game.play!);
 	const all = $derived(pools(s, p));
@@ -25,6 +26,7 @@
 	const spell = (x: Pool) => s.spells.find(y => freeKey(y) === x.id)?.uid;
 </script>
 
+{#each s.phases as f (f.id)}<Moon {f} />{/each}
 {#if slots.length}<h3><Term word="Spell Slot">Spell slots</Term></h3>
 	{#each slots as x (x.id)}<div class="row"><span>{x.name}</span><Pips name={x.name} max={x.max} spent={x.spent} onset={n => set(x, n)} /></div>{/each}{/if}
 {#if rest.length || unrolled.length}<h3>Limited uses</h3>

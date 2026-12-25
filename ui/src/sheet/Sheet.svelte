@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
-	import {ABILITY_NAME, coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
+	import {ABILITY_NAME, coins, extraName, freeWords, plain, signed, type Feature} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {faithOf, spellLine, spellsOnce} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
@@ -116,7 +116,7 @@
 					{#each byLevel as l}
 						<h2>{l ? `Level ${l}` : "Cantrips"}</h2>
 						{#each spells.filter(p => p.ent.level === l) as p (p.uid + p.from.label)}
-							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.dc ? `save DC ${p.dc}` : "", p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
+							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], ...freeWords(p), p.dc ? `save DC ${p.dc}` : "", p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
 						{/each}
 					{/each}
 				{:else if page === "Companions"}<Companions />

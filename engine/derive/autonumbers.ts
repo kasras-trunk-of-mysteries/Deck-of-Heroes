@@ -3,6 +3,7 @@
 import {ABILITIES, ABILITY_NAME, num, sum, type Ability, type FeatureNumber, type Num, type Src} from "../model.ts";
 import {sentences, textBits} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
+import {castsOf} from "./free.ts";
 
 const DC_NEW = /DC(?: equals)? 8 plus (?:your |the )([^.;]*?modifier[^.;]*?)(?: \(your choice\))? and (?:your )?Proficiency Bonus/g;
 const DC_OLD = /(?:DC (?:for this saving throw )?(?:is |equals |equal to |of |= ?)?|\()8 \+ (?:your proficiency bonus \+ (?:your |the )([^.;)]*?modifier[^.;)]*?)|(?:your |the )([^.;)]*?modifier) \+ your proficiency bonus)(?=[.;,)]| \(| or | and |$)/g;
@@ -47,7 +48,7 @@ function dcAbility (b: Build, o: Owner, phrase: string): Ability | null {
 	return named.reduce((best, a) => (b.mod(a) > b.mod(best) ? a : best));
 }
 
-export interface Uses { name: string; max: Num; back: string }
+export interface Uses { name: string; max: Num; back: string; /** The spells whose casting is limited by it. */ spells?: string[]; alone?: boolean }
 
 /** Save DCs stated in the text, worked out for this character. */
 export function readDcs (b: Build, o: Owner, entries: any[]): FeatureNumber[] {
@@ -69,7 +70,7 @@ const title = (rest: string): string => (rest.toLowerCase() === "rest" ? "Short 
 const later = (text: string, o: Owner): boolean => { const m = LATER.exec(text); return !!m && Number(/\d+/.exec(m[0])?.[0]) !== (o.ent.level ?? 0); };
 
 /** Limited uses stated in the text. */
-export function readUses (b: Build, o: Owner, entries: any[], src: Src): Uses[] {
+export function readUses (b: Build, o: Owner, entries: any[], src: Src, spells: string[] = []): Uses[] {
 	const out: Uses[] = [];
 	const bits = textBits(entries);
 	for (const [i, bit] of bits.entries()) {
@@ -84,19 +85,21 @@ export function readUses (b: Build, o: Owner, entries: any[], src: Src): Uses[] 
 			if (n[4] && !a) continue;
 			const max = a ? (least && b.mod(a) < 1 ? num(1, "At least one", src) : sum([b.modPart(a)]))
 				: n[1] ? num(/half/i.test(n[1]) ? Math.floor(b.pb / 2) : b.pb * 2, `${/half/i.test(n[1]) ? "Half" : "Twice"} your Proficiency Bonus`, src) : b.pbNum();
-			out.push({name, max, back: title(back)});
+			out.push({name, max, back: title(back), ...castsOf(bits, i, spells)});
 			continue;
 		}
 		const fixed = TIMES.exec(bit.text);
-		if (fixed && back && !later(bit.text, o)) { out.push({name, max: num(WORD[fixed[1].toLowerCase()], "Uses", src), back: title(back)}); continue; }
+		if (fixed && back && !later(bit.text, o)) { out.push({name, max: num(WORD[fixed[1].toLowerCase()], "Uses", src), back: title(back), ...castsOf(bits, i, spells)}); continue; }
 		for (const s of sentences(bit.text)) {
 			const m = ONCE.exec(s) ?? MUST.exec(s) ?? AGAIN.exec(s) ?? MUST_IT.exec(s);
 			if (/\bcast\b/.test(s) && FREE.test(s) && !ALL_OF_IT.test(s)) continue;
 			// "can't cast that spell in this way again" is a free casting, already counted with the spell
 			if (!m || m.length > 2 && /cast (?:that|it|the) ?(?:spell)?|do so in this way/.test(m[1])) continue;
 			if (later(bit.text, o)) continue;
+			// The arcanum is a spell of its own, and that spell carries the count
+			if (/\byour arcanum spell once\b/.test(bit.text)) continue;
 			const rest = title(m.at(-1)!);
-			if (!out.some(x => x.name === name)) out.push({name, max: num(1, "Uses", src), back: /roll Initiative/i.test(s) ? `roll of Initiative, or ${rest}` : rest});
+			if (!out.some(x => x.name === name)) out.push({name, max: num(1, "Uses", src), back: /roll Initiative/i.test(s) ? `roll of Initiative, or ${rest}` : rest, ...(!/\bmodif(?:y|ied)\b/i.test(s) && castsOf(bits, i, spells))});
 		}
 	}
 	return out;

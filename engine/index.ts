@@ -17,6 +17,7 @@ import {ODD} from "./rules/odd.ts";
 import {MULTICLASS} from "./rules/multiclass.ts";
 import {CREATURES} from "./rules/creatures.ts";
 import {GIFTS} from "./rules/gifts.ts";
+import {FREECASTS} from "./rules/freecasts.ts";
 import {PETS} from "./rules/pets.ts";
 import {WORLD_RULES} from "./derive/worlds.ts";
 import {TRINKET_RULES} from "./derive/trinkets.ts";
@@ -65,7 +66,7 @@ export * from "./days.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
-export const RULES: Rule[] = [...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
+export const RULES: Rule[] = [...FREECASTS, ...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;
@@ -75,8 +76,9 @@ for (const r of RULES) {
 
 /** Whether an entry belongs to an edition: the 2024 rulebooks, or everything before them. */
 export function editionOf (db: Db, source: string): "2014" | "2024" {
-	if (["XPHB", "XDMG", "XMM"].includes(source)) return "2024";
-	const published = db.books.get(source)?.published ?? "";
+	if (["XPHB", "XDMG", "XMM"].includes(source.toUpperCase())) return "2024";
+	// Ids are written small, the books' own names aren't
+	const published = (db.books.get(source) ?? [...db.books].find(([k]) => k.toLowerCase() === source.toLowerCase())?.[1])?.published ?? "";
 	return published >= "2024-09-17" ? "2024" : "2014";
 }
 

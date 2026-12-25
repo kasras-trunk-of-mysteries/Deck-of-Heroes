@@ -63,6 +63,8 @@ export interface Play {
 	/** Spent Hit Dice, by their size. */
 	dice: Record<string, number>;
 	conditions: string[];
+	/** Which phase the hero is in, by the id of the phase: the moon of a Lunar sorcerer. None: still to be chosen after a rest. */
+	phase?: Record<string, string>;
 	/** Exhaustion level. */
 	tired: number;
 	/** The spell or effect being concentrated on. */
@@ -99,15 +101,59 @@ export function pools (s: Sheet, p: Play): Pool[] {
 		// Every caster's text gives the slots back on a Long Rest, the Warlock's on either rest
 		...s.slotNums.filter(x => x.num.value > 0).map(x => ({id: slotKey(x), name: x.pact ? `Pact Magic, level ${x.level}` : `Level ${x.level}`, max: x.num.value, back: x.pact ? "Short or Long Rest" : "Long Rest", spent: cap(p.slots[slotKey(x)] ?? 0, x.num.value), kind: "slot" as const})),
 		...s.resources.filter(r => r.max.value > 0 && r.max.value < 99).map(r => ({id: r.id, name: r.name, max: r.max.value, die: r.die, back: r.back, spent: cap(p.uses[r.id] ?? 0, r.max.value), kind: "use" as const})),
-		...s.spells.filter(x => x.free && x.free.max.value > 0 && x.free.max.value < 99).map(x => ({id: freeKey(x), name: `${x.ent.name} without a slot`, max: x.free!.max.value, back: x.free!.back, spent: cap(p.uses[freeKey(x)] ?? 0, x.free!.max.value), kind: "free" as const})),
+		...s.spells.filter(x => x.free && x.free.max.value > 0 && x.free.max.value < 99).map(x => ({id: freeKey(x), name: `${x.ent.name} ${x.free!.slot ? "with a Warlock slot" : "without a slot"}`, max: x.free!.max.value, back: x.free!.back, spent: cap(p.uses[freeKey(x)] ?? 0, x.free!.max.value), kind: "free" as const})),
 	];
 }
+
+/** One way to cast a spell without an ordinary slot, with what is left of it. `not`: why it can't be used right now. */
+export interface Way { id: string; label: string; left?: number; max?: number; /** What it takes from which pool. */ spend: Record<string, number>; /** The Warlock slot it takes as well. */ slot?: string; not?: string }
+export function waysToCast (s: Sheet, p: Play, x: Sheet["spells"][number]): Way[] {
+	const all = pools(s, p), out: Way[] = [];
+	/** A casting tied to a phase works only while the hero is in it. */
+	const barred = (id?: string): string | undefined => {
+		if (!id) return undefined;
+		const f = s.phases.find(y => y.options.some(o => o.id === id)), now = f && p.phase?.[f.id];
+		return !f || now === id ? undefined : now ? `only in the ${f.options.find(o => o.id === id)!.label}` : `choose your ${f.name.toLowerCase()} first`;
+	};
+	if (x.use) out.push({id: "use", label: x.use, spend: {}});
+	if (x.free) {
+		const y = all.find(z => z.id === freeKey(x));
+		// "You can cast it once using a warlock spell slot": the slot of Pact Magic goes too
+		const pact = x.free.slot ? all.find(z => z.kind === "slot" && z.id.startsWith("p") && z.spent < z.max) : undefined;
+		if (y) out.push({id: y.id, label: x.free.slot ? "With a Warlock spell slot" : "Without a spell slot", left: y.max - y.spent, max: y.max, spend: {[y.id]: 1}, slot: pact?.id, not: y.spent >= y.max ? "used up" : x.free.slot && !pact ? "no Warlock spell slot left" : barred(x.free.phase)});
+	}
+	for (const q of x.pay ?? []) {
+		const y = all.find(z => z.id === q.pool), dice = !y && s.resources.find(r => r.id === q.pool)?.roll;
+		if (dice) out.push({id: `${q.pool}|${q.n}`, label: q.label, spend: {}, not: `roll ${dice} first to know how many`});
+		if (y) out.push({id: `${q.pool}|${q.n}`, label: q.label, left: y.max - y.spent, max: y.max, spend: {[y.id]: q.n}, not: y.max - y.spent < q.n ? (y.spent >= y.max ? "used up" : "not enough left") : barred(q.phase)});
+	}
+	return out;
+}
+/** What casting it this way leaves behind. */
+export const castThis = (p: Play, w: Way): Pick<Play, "slots" | "uses"> => ({
+	uses: {...p.uses, ...Object.fromEntries(Object.entries(w.spend).map(([id, n]) => [id, (p.uses[id] ?? 0) + n]))}, slots: w.slot ? {...p.slots, [w.slot]: (p.slots[w.slot] ?? 0) + 1} : p.slots,
+});
+/** Changes a phase. After a rest the choice is free, later it costs what the feature says. `allow`: the Dungeon Master lets it happen for nothing. */
+export function turnPhase (s: Sheet, p: Play, id: string, to: string, allow = false): Told {
+	const f = s.phases.find(x => x.id === id)!, was = p.phase?.[id], name = f.options.find(o => o.id === to)!.label, next = {...p.phase, [id]: to};
+	if (was === to) return {play: p, say: []};
+	if (!was || allow || !f.change) return {play: touch(p, {phase: next}), say: [`${f.name}: ${name}.`]};
+	const y = pools(s, p).find(z => z.id === f.change!.pool);
+	if (!y || y.max - y.spent < f.change.n) return {play: p, say: [`Changing it costs ${f.change.label}, and none is left.`]};
+	return {play: touch(p, {phase: next, uses: {...p.uses, [y.id]: y.spent + f.change.n}}), say: [`${f.name}: ${name}, for ${f.change.label}.`]};
+}
+/** The same ways in a few words, for a sheet that isn't being played. */
+export const freeWords = (x: Sheet["spells"][number]): string[] => [
+	...(x.free ? [`${x.free.max.value} ${x.free.slot ? "with a Warlock slot" : "free"}, ${x.free.back === "never" ? "then gone" : x.free.back}`] : []), ...(x.pay ?? []).map(q => q.label), ...(x.use ? [x.use] : []),
+];
 
 /** What a rest gives back to a pool. "all", a number, or nothing. `null`: the wording isn't one a rest answers. */
 export function comesBack (back: string, rest: "short" | "long", home = false): "all" | number | null {
 	const b = back.replace(/^roll of Initiative, or /, "");
 	if (b === "Short or Long Rest") return "all";
 	if (b === "Long Rest") return rest === "long" ? "all" : 0;
+	// "until you finish a short rest" and nothing about a long one
+	if (b === "Short Rest") return rest === "short" ? "all" : 0;
 	if (b === "Long Rest, one on a Short Rest") return rest === "long" ? "all" : 1;
 	// Gaining a level, and carrying out an order, are no rest
 	if (b === "new level" || b === "new order to the room") return 0;
@@ -117,6 +163,7 @@ export function comesBack (back: string, rest: "short" | "long", home = false): 
 
 /** Charges that return at an hour of the day: all of them, or as many as the dice say. */
 export function atHour (back: string): {hour: string; all: boolean; n: number; faces: number; plus: number} | null {
+	if (back === "On a new day") return {hour: "a new day", all: true, n: 0, faces: 0, plus: 0};
 	const m = /^(?:(\d+)(?:d(\d+))?(?: ([+-]) (\d+))? at|At) (dawn|dusk|midnight)$/.exec(back);
 	return m && {hour: m[5], all: !m[1], n: Number(m[1] ?? 0), faces: Number(m[2] ?? 0), plus: Number(m[4] ?? 0) * (m[3] === "-" ? -1 : 1)};
 }
@@ -127,6 +174,7 @@ export function backWords (back: string): string {
 	if (back === "new level") return "back when you gain a level";
 	if (back === "new order to the room") return "back once the room gets a new order";
 	const h = atHour(back);
+	if (back === "On a new day") return "back on a new day";
 	if (h) return h.all ? `all back at ${h.hour}` : back.replace(" at ", " back at ");
 	return `back after ${/^\d/.test(back) ? "" : "a "}${back}`;
 }
@@ -253,6 +301,8 @@ export function longRest (s: Sheet, p: Play, edition: Edition, fed = true, /** S
 	if (p.hurt && !slow) out.back.push({name: "Hit Points", count: "all"});
 	if (!slow) play.hurt = 0;
 	play.temp = 0;
+	// The phase may be chosen anew after a rest, so it is asked for again
+	if (play.phase) play.phase = Object.fromEntries(Object.entries(play.phase).filter(([k]) => !s.phases.some(x => x.id === k && comesBack(x.back, "long") === "all")));
 	if (edition === "2024") play.drained = 0;
 	const total = s.hitDice.reduce((n, h) => n + h.count, 0), spent = s.hitDice.reduce((n, h) => n + Math.min(h.count, p.dice[h.faces] ?? 0), 0);
 	// 2014 gives back half of them

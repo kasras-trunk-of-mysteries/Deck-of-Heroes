@@ -425,11 +425,11 @@ export const READERS: Reader[] = [
 	// ---- spells named in a class feature
 	{
 		re: /^(?:You can also cast the spell|You can (?:also )?cast it) (once|twice|three times) without expending a spell slot(?:,? and you regain (?:the ability to do so|the ability to cast it in this way|all expended uses(?: of this ability)?) when you finish a (Short or Long|Long) Rest| or preparing the spell, and you regain .+)?\.$/i, when: "finish", always: true,
-		read: m => (b, o) => { for (const u of namedSpells(b, o)) b.freeCast(u, num({once: 1, twice: 2, "three times": 3}[m[1].toLowerCase()]!, "Uses", o.src), `${m[2] ?? "Long"} Rest`); },
+		read: m => (b, o) => { for (const n of namedSpells(b, o)) b.freeCast(o, n, num({once: 1, twice: 2, "three times": 3}[m[1].toLowerCase()]!, "Uses", o.src), `${m[2] ?? "Long"} Rest`); },
 	},
 	{
 		re: /^You can cast (?:it|this spell|either spell|the spell) without expending a spell slot(?: and without (?:Material|spell) components)?, but you must finish a (Short or Long|Long) Rest before you can (?:cast it in this way|do so) again\.$/i, when: "finish", always: true,
-		read: m => (b, o) => { for (const u of namedSpells(b, o)) b.freeCast(u, num(1, "Uses", o.src), `${m[1]} Rest`); },
+		read: m => (b, o) => { for (const n of namedSpells(b, o)) b.freeCast(o, n, num(1, "Uses", o.src), `${m[1]} Rest`); },
 	},
 	{
 		re: new RegExp(`^You (?:also )?always have the ${SPELLS} spells? prepared\\.$`), fields: ["additionalSpells"], always: true,

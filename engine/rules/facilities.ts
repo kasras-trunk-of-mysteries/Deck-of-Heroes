@@ -37,7 +37,8 @@ function gift (b: Build, o: Owner, uid: string, back = HOME): void {
 	gainGift(b, "reward", uid, {id: `${o.id}:${uid}`, step: o.step, level: o.level, from: here(o).name});
 	const e = b.db.need("reward", uid);
 	b.resource(`${o.id}:${uid}`, e.name, num(1, here(o).name, o.src), back, {label: e.name, kind: "reward", uid});
-	b.onFinish(() => { for (const s of b.spells) if (s.from.uid === uid) s.use = "Spends the charm"; });
+	// The room gives the charm again after it is spent, so the count is the room's and not the charm's own
+	b.onFinish(() => { for (const s of b.spells) if (s.from.uid === uid) { delete s.free; delete s.use; s.pay = [{pool: `${o.id}:${uid}`, n: 1, label: `With ${e.name}`}]; } b.resources = b.resources.filter(r => !r.id.startsWith(`${o.id}:${uid}:`) || r.back !== "never"); });
 }
 /** The charms a room's text names. */
 const gifts = (b: Build, entries: any): Option[] => [...JSON.stringify(entries).matchAll(/\{@reward ([^|}]+)\|([^|}]+)/g)].map(m => `${m[1]}|${m[2]}`.toLowerCase()).map(u => { const e = b.db.need("reward", u); return {id: u, label: e.name, kind: "reward" as const, uid: u}; });

@@ -77,12 +77,6 @@ export const SUBCLASSES: Rule[] = [
 	sub("ranger|phb", "gloom stalker|xge", 3, "dread ambusher", ["You can give yourself a bonus to your initiative rolls equal to your Wisdom modifier."], {gain: (b, o) => b.onFinish(() => b.initiative.push({...b.modPart("wis"), src: o.src}))}),
 	sub("rogue|phb", "scout|xge", 13, "ambush master", ["You have advantage on initiative rolls."], {gain: (b, o) => b.note("initiative", "Advantage", o.src)}),
 	sub("paladin|xphb", "glory|xphb", 7, "aura of alacrity", ["Your Speed increases by 10 feet."], {gain: (b, o) => b.moreSpeed(10, o.src)}),
-	sub("sorcerer|phb", "lunar|dsotdq", 1, "lunar embodiment", ["While in the chosen phase, you can cast one 1st-level spell of the associated phase in the Lunar Spells table once without expending a spell slot."], {
-		uses: (b, o) => (level(b, o) < 6 ? [{name: "Moon phase spell without a slot", max: num(1, "Uses", o.src), back: LONG}] : []),
-	}),
-	sub("sorcerer|phb", "lunar|dsotdq", 6, "waxing and waning", ["You can now cast one 1st-level spell from each lunar phase of the Lunar Spells table once without expending a spell slot, provided your current phase is the same as the lunar phase spell."], {
-		uses: () => [], finish: (b, o) => { for (const s of ["shield|phb", "ray of sickness|phb", "color spray|phb"]) b.freeCast(s, num(1, "Uses", o.src), LONG); },
-	}),
 	sub("sorcerer|phb", "lunar|dsotdq", 14, "lunar empowerment", ["You have advantage on Dexterity (Stealth) checks.", "You have resistance to necrotic and radiant damage."], {
 		gain: (b, o) => { b.note("skill:stealth", "Advantage in the New Moon phase", o.src); for (const t of ["Necrotic", "Radiant"]) b.addResist(t, o.src, "in the Crescent Moon phase"); },
 	}),
@@ -175,9 +169,9 @@ export const SUBCLASSES: Rule[] = [
 	sub("druid|xphb", "land|xphb", 10, "nature's ward", ["You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature's Ward table."], {
 		gain: (b, o) => { b.addDefense("condition", "Poisoned", o.src); const land = (b.char.picks[`${o.cls}:land|druid|xphb|xphb:spells`] ?? [])[0] ?? ""; for (const [name, type] of table(o.ent.entries, "Land Type")) if (land.includes(name.toLowerCase())) b.addResist(type, o.src); },
 	}),
-	...(["phb", "xphb"] as const).map(s => sub(`druid|${s}`, `land|${s}`, s === "phb" ? 2 : 6, "natural recovery", [s === "phb" ? "The spell slots can have a combined level that is equal to or less than half your druid level (rounded up), and none of the slots can be 6th level or higher." : "The spell slots can have a combined level that is equal to or less than half your Druid level (round up), and none of them can be level 6+."], {
+	sub("druid|phb", "land|phb", 2, "natural recovery", ["The spell slots can have a combined level that is equal to or less than half your druid level (rounded up), and none of the slots can be 6th level or higher."], {
 		uses: (_b, o) => [{max: num(1, "Uses", o.src), back: LONG}], finish: (b, o) => b.show(o, {label: "Combined slot levels", num: num(Math.ceil(level(b, o) / 2), "Half your Druid level, rounded up")}),
-	})),
+	}),
 	sub("druid|phb", "moon|phb", 2, "circle forms", ["you can use your Wild Shape to transform into a beast with a challenge rating as high as 1", "you can transform into a beast with a challenge rating as high as your druid level divided by 3, rounded down."], {finish: (b, o) => b.show(o, {label: "Highest Challenge Rating", num: num(level(b, o) >= 6 ? Math.floor(level(b, o) / 3) : 1, level(b, o) >= 6 ? "Druid level ÷ 3" : "Below level 6")})}),
 	sub("druid|xphb", "moon|xphb", 3, "circle forms", ["The maximum Challenge Rating for the form equals your Druid level divided by 3 (round down).", "your AC equals 13 plus your Wisdom modifier if that total is higher than the Beast's AC.", "You gain a number of Temporary Hit Points equal to three times your Druid level."], {
 		finish: (b, o) => { b.show(o, {label: "Highest Challenge Rating", num: num(Math.floor(level(b, o) / 3), "Druid level ÷ 3")}); b.show(o, {label: "AC in a form", num: sum([{label: "Base", value: 13}, b.modPart("wis")])}); b.show(o, {label: "Temporary Hit Points", num: sum([levelPart(b, o, 3)])}); },

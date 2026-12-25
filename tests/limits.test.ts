@@ -13,7 +13,7 @@ const hero = (cls: string, n: number, more: Partial<Character> = {}): Sheet => {
 };
 const sub = (cls: string, n: number, s: string) => hero(cls, n, {picks: {[`${cls}:subclass`]: [s]}});
 const uses = (s: Sheet, name: string) => s.resources.filter(r => r.name === name).map(r => `${r.max.value} per ${r.back}`);
-const free = (s: Sheet, uid: string, from: string) => s.spells.filter(x => x.uid === uid && x.from.label === from).map(x => (x.free ? `${x.free.max.value} per ${x.free.back}` : x.use ?? "slots only"));
+const free = (s: Sheet, uid: string, from: string) => s.spells.filter(x => x.uid === uid && x.from.label === from).map(x => (x.free ? `${x.free.max.value} per ${x.free.back}${x.free.slot ? ", with a Warlock slot" : ""}` : x.use ?? "slots only"));
 
 describe("limited uses", () => {
 	it("reads limits however the books word them", () => {
@@ -44,7 +44,7 @@ describe("spells without a slot", () => {
 	});
 	it("tells a free casting from one that still costs a slot", () => {
 		const s = hero("warlock|phb", 7, {extras: ["optionalfeature:bewitching whispers|phb"]});
-		expect(free(s, "compulsion|phb", "Bewitching Whispers")).toEqual(["Once per Long Rest, with a Warlock spell slot"]);
+		expect(free(s, "compulsion|phb", "Bewitching Whispers")).toEqual(["1 per Long Rest, with a Warlock slot"]);
 	});
 });
 

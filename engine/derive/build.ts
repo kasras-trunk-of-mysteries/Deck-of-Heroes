@@ -4,7 +4,7 @@ import type {Ent} from "../loader/copy.ts";
 import type {Attack} from "../model.ts";
 import {
 	ABILITIES, ABILITY_NAME, cap, DM, modOf, num, sum,
-	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Own, type Part, type Resource, type Src, type Step, signed,
+	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Own, type Part, type Phase, type Resource, type Src, type Step, signed,
 } from "../model.ts";
 import {parseSpellFilter, spellsFor, type SpellFilter} from "./spellfilter.ts";
 import {plain, said} from "../text.ts";
@@ -12,7 +12,8 @@ import type {Sidekick} from "./companions.ts";
 import {tonguesOf, type Tongue, type World} from "./worlds.ts";
 import {gainAll} from "./gains.ts";
 import {nameOfOwn, optionId} from "../own.ts";
-import {readDcs, readFree, readUses} from "./autonumbers.ts";
+import {readDcs, readFree, readUses, type Uses} from "./autonumbers.ts";
+import {limitCasting, mergeSame, namedIn, rootOf, sameRoot, settleCosts, settleFree} from "./free.ts";
 import {inField, readable} from "./readers.ts";
 import {stranger} from "./beyond.ts";
 
@@ -59,6 +60,8 @@ export interface Rule {
 	swaps?: Record<string, NonNullable<Choice["swap"]>>;
 	/** Limited uses, when the plain reading of the text would miss a table or a later increase. */
 	uses?: (b: Build, o: Owner) => {name?: string; max: Num; back: string; die?: string}[];
+	/** This rule says itself how its spells are cast without a slot, so their wording isn't read again. */
+	casts?: boolean;
 }
 
 export interface PickRequest {
@@ -147,6 +150,7 @@ export class Build {
 	flags = new Map<string, Src>();
 	features: Feature[] = [];
 	resources: Resource[] = [];
+	phases: Phase[] = [];
 	companions: Companion[] = [];
 	petBonus: PetBonus[] = [];
 	/** The creature a sidekick started as, and the magic its role gives. */
@@ -248,7 +252,7 @@ export class Build {
 		}
 	}
 	onFinish (run: () => void): void { this.finishers.push(run); }
-	finish (): void { for (const f of this.finishers) f(); this.crossCheck(); }
+	finish (): void { for (const f of this.finishers) f(); mergeSame(this); settleCosts(this); this.crossCheck(); }
 	/** Marks what a later choice already brought, so picking it here too can't quietly undo that choice. */
 	private crossCheck (): void {
 		for (const [c, again] of this.again) {
@@ -737,7 +741,7 @@ export class Build {
 			return (got[0] as Ability) ?? null;
 		};
 		const ability = abilityOf();
-		type Use = Pick<GrantedSpell, "free" | "use">;
+		type Use = Pick<GrantedSpell, "free" | "use" | "pay" | "cost">;
 		const atWill = /\bat will\b/i.test(JSON.stringify(o.ent.entries ?? ""));
 		const add = (uid: string, how: GrantedSpell["how"], use: Use = {}) => {
 			const id = this.spellUid(uid);
@@ -749,7 +753,7 @@ export class Build {
 				if (!this.spells.some(s => s.uid === id)) return this.addSpell({uid: id, how: "cantrip", ability, from: o.src});
 				this.askSpells(`${o.id}:instead`, [parseSpellFilter(`level=0|class=${other}`)], 1, true, o, x => this.addSpell({uid: x, how: "cantrip", ability, from: o.src}));
 			});
-			else this.addSpell({uid: id, how: cantrip && !use.free ? "cantrip" : how, ability, from: o.src, ...use});
+			else this.addSpell({uid: id, how: cantrip && !use.free ? "cantrip" : how, ability, from: o.src, ...use, ...(use.pay && {pay: [...use.pay]}), ...(use.free && {free: use.free})});
 		};
 		let asked = 0;
 		const times = (key: string, back: string): Use => {
@@ -786,8 +790,16 @@ export class Build {
 				if (sort === "_") each(inner, how);
 				else if (sort === "daily") for (const [key, l] of Object.entries<any>(inner)) each(l, how === "innate" ? "always" : how, times(key, "Long Rest"));
 				else if (sort === "rest") for (const [key, l] of Object.entries<any>(inner)) each(l, how === "innate" ? "always" : how, times(key, "Short or Long Rest"));
-				else if (sort === "limited") for (const [key, l] of Object.entries<any>(inner)) each(l, "innate", {use: `${key.replace("e", "")} ${key === "1" || key === "1e" ? "use" : "uses"}, then the gift is spent`});
-				else if (sort === "resource") for (const [key, l] of Object.entries<any>(inner)) each(l, "innate", {use: `Costs ${key} ${g.resourceName}${Number(key) === 1 || /s$/.test(g.resourceName) ? "" : "s"}`});
+				else if (sort === "limited") for (const [key, l] of Object.entries<any>(inner)) {
+					const max = num(parseInt(key, 10), "Uses", o.src);
+					// "You can cast hold person, command, or counterspell. The charm vanishes after you activate it": one use for all of them
+					if (!/e$/.test(key) && [l].flat().length > 1) {
+						const pool = `${o.id}:${o.src.label.toLowerCase()}`;
+						this.resource(pool, o.src.label, max, "never", o.src);
+						each(l, "innate", {pay: [{pool, n: 1, label: `With ${o.src.label}`}]});
+					} else each(l, "innate", {free: {max, back: "never"}});
+				}
+				else if (sort === "resource") for (const [key, l] of Object.entries<any>(inner)) each(l, "innate", {cost: {n: Number(key), name: g.resourceName}});
 				else if (sort === "will") each(inner, "innate", {use: "At will"});
 				else if (sort === "ritual") each(inner, "ritual");
 				else this.byHand(o, `Spells: ${sort}`);
@@ -891,13 +903,16 @@ export class Build {
 		const open = this.openIn(o.ent, f.entries);
 		if (open.length) f.open = open;
 		for (const n of readDcs(this, o, f.entries)) if (!f.numbers.some(x => x.label === n.label)) f.numbers.push(n);
-		const uses = rule?.uses ? rule.uses(this, o).map(u => ({name: o.src.label, ...u})) : readUses(this, o, f.entries, o.src);
+		const names = namedIn(f.entries);
+		const uses: (Uses & {die?: string})[] = rule?.uses ? rule.uses(this, o).map(u => ({name: o.src.label, ...u})) : readUses(this, o, f.entries, o.src, [...names.keys()]);
 		for (const u of uses) {
-			this.resource(`${o.id}:${u.name.toLowerCase()}`, u.name, u.max, u.back, o.src, "die" in u ? u.die as string : undefined);
+			const pool = `${o.id}:${u.name.toLowerCase()}`;
+			// A limit on casting one spell stands with that spell, and isn't counted a second time here
+			if (!u.spells?.length || !limitCasting(this, o, {...u, spells: u.spells, alone: !!u.alone}, pool, names)) this.resource(pool, u.name, u.max, u.back, o.src, u.die);
 			f.numbers.push({label: uses.length > 1 ? u.name : "Uses", num: u.max, note: `per ${u.back}`});
 		}
 		// Once a day, but it still costs a slot. The data marks these as if they were free
-		if (/\bonce using a warlock spell slot\b/.test(plain(JSON.stringify(f.entries)))) for (const s of this.spells) if (s.from.uid === o.src.uid && s.free) { s.use = `Once per ${s.free.back}, with a Warlock spell slot`; delete s.free; }
+		if (/\bonce using a warlock spell slot\b/.test(plain(JSON.stringify(f.entries)))) for (const s of this.spells) if (s.from.uid === o.src.uid && s.free) s.free.slot = true;
 		// Free castings the data doesn't mark, only the text does
 		const back = rule?.uses || uses.length ? null : readFree(f.entries);
 		if (back) {
@@ -906,7 +921,8 @@ export class Build {
 			const mine = cast.filter(s => s.from.uid === o.src.uid);
 			// Often the subclass gives the spell and the feature only names it
 			const named = new Map([...JSON.stringify(f.entries).matchAll(/\{@spell ([^|}]+)(?:\|([^|}]*))?/g)].map(m => [m[1].toLowerCase(), `${m[1]}|${m[2] || "PHB"}`.toLowerCase()]));
-			const theirs = cast.filter(s => named.has(s.uid.split("|")[0]) && s.how !== "prepared");
+			// The hero may know the same spell from somewhere else as well. That one stays as it is
+			const near = cast.filter(s => named.has(s.uid.split("|")[0]) && s.how !== "prepared"), theirs = near.some(s => sameRoot(o, s)) ? near.filter(s => sameRoot(o, s)) : near;
 			if (mine.length) { if (!mine.some(s => s.free || s.use)) for (const s of mine) s.free = {max: once(), back}; }
 			else if (theirs.length) { for (const s of theirs) s.free ??= {max: once(), back}; }
 			// Named only in the text, with no field that knows about lineages and levels: the hero can cast it this way and no other
@@ -916,15 +932,30 @@ export class Build {
 				f.numbers.push({label: "Uses", num: once(), note: `per ${back}`});
 			}
 		}
+		if (!rule?.casts) settleFree(this, o, f.entries);
 	}
 	/** Adds a number to a feature's card. */
 	show (o: Owner, n: FeatureNumber): void { this.features.find(x => x.uid === o.ent._uid)?.numbers.push(n); }
 
-	/** Marks a spell the hero has as castable without a slot. */
-	freeCast (uid: string, max: Num, back: string): void { for (const s of this.spells) if (s.uid === uid && s.how !== "book") s.free = {max, back}; }
+	/** Marks a spell the hero has as castable without a slot. By name, because a table that mixes editions may use the other printing. */
+	freeCast (o: Owner, name: string, max: Num, back: string, phase?: string): void { 
+		const all = this.spells.filter(s => s.uid.split("|")[0] === name.split("|")[0] && s.how !== "book"), own = all.filter(s => sameRoot(o, s));
+		const free = {max, back, ...(phase && {phase})};
+		for (const s of own.length ? own : all) s.free = free;
+	}
 	addSpell (s: Omit<GrantedSpell, "ent">): void {
 		// The same spell from the same feature is one spell, whether a field or a sentence names it. Lying in the book and being prepared are two things
 		if (this.spells.some(x => x.uid === s.uid.toLowerCase() && (x.how === "book") === (s.how === "book") && (x.from.uid === s.from.uid && x.from.label === s.from.label || s.how === "cantrip" && x.how === "cantrip" && x.ability === s.ability && !s.free && !x.free && x.from.kind !== "feat"))) return;
+		// "You always have Hunter's Mark prepared" stands in the feature and in the class's own field. That is one spell, with one count
+		const root = ["always", "innate"].includes(s.how) ? rootOf(s.from) : undefined, had = root && this.spells.find(x => x.uid === s.uid.toLowerCase() && ["always", "innate"].includes(x.how) && rootOf(x.from) === root);
+		if (had) {
+			if (s.how === "always") had.how = "always";
+			had.free ??= s.free;
+			had.cost ??= s.cost;
+			had.use = [had.use, s.use].filter(Boolean).join(". ") || undefined;
+			if (s.pay) had.pay = [...had.pay ?? [], ...s.pay];
+			return;
+		}
 		this.spells.push({...s, uid: s.uid.toLowerCase(), ent: this.db.need("spell", s.uid)});
 	}
 }

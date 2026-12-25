@@ -38,7 +38,7 @@ export const GIFTS: Rule[] = [
 		gain: (b, o) => oneSpell(b, o, "Choose the spell you can now cast as a bonus action.", s => s.level >= 1 && s.level <= 3 && s.time?.[0]?.unit === "action", uid => b.note("spells", `${b.db.need("spell", uid).name} takes a bonus action to cast`, o.src)),
 	}),
 	gift("boon of spell mastery|dmg", ["Choose one 1st-level sorcerer, warlock, or wizard spell that you can cast.", "You can now cast that spell at its lowest level without expending a spell slot."], {
-		gain: (b, o) => oneSpell(b, o, "Choose the spell you can now cast without a spell slot.", s => s.level === 1 && matches(s, {classes: ["sorcerer", "warlock", "wizard"]}, b.edition), uid => b.note("spells", `${b.db.need("spell", uid).name} can be cast at level 1 without a spell slot`, o.src)),
+		gain: (b, o) => oneSpell(b, o, "Choose the spell you can now cast without a spell slot.", s => s.level === 1 && matches(s, {classes: ["sorcerer", "warlock", "wizard"]}, b.edition), uid => b.onFinish(() => { for (const s of b.spells) if (s.uid === uid && s.how !== "book") s.use = "At will, at level 1"; })),
 	}),
 	past("blessing of health|dmg", "con", 2, "Your Constitution score increases by 2, up to a maximum of 22."),
 	past("blessing of health|xdmg", "con", 2, "Your Constitution score increases by 2, up to a maximum of 22."),

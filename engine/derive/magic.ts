@@ -1,7 +1,7 @@
 // What magic items do for whoever carries, wears or is attuned to them. All of it comes from the item's own data fields.
 import type {Ent} from "../loader/copy.ts";
-import {ABILITIES, ABILITY_NAME, cap, num, signed, sum, type Ability, type GearItem, type Src} from "../model.ts";
-import {plain} from "../text.ts";
+import {ABILITIES, ABILITY_NAME, cap, num, signed, sum, type Ability, type GearItem, type GrantedSpell, type Src} from "../model.ts";
+import {plain, sentences, textBits} from "../text.ts";
 import {gainAll} from "./gains.ts";
 import type {Build, Owner} from "./build.ts";
 
@@ -72,7 +72,7 @@ export function wearMagic (b: Build, gear: GearItem[]): void {
 			// The Nine Lives Stealer has as many charges as the dice say when it is found
 			if (!n) b.resources.find(r => r.id === `${o.id}:charges`)!.roll = plain(String(i.charges));
 		}
-		if (i.attachedSpells) spells(b, i, src);
+		if (i.attachedSpells) spells(b, i, src, o.id);
 		gainAll(b, i._gains, o);
 	}
 }
@@ -102,14 +102,50 @@ function speed (b: Build, m: any, src: Src): void {
 	for (const [k, v] of Object.entries<any>(m.bonus ?? {})) if (k === "walk" || k === "*") b.moreSpeed(v, src);
 }
 
-function spells (b: Build, i: Ent, src: Src): void {
-	const add = (list: any, use: string) => { for (const s of [list].flat()) { if (typeof s !== "string") continue; const uid = b.spellUid(s); if (b.db.get("spell", uid)) b.addSpell({uid, how: "innate", ability: i.attachedSpells.ability ?? null, from: src, use}); } };
+/** When a spell of an item works again, in the item's own words: the sentence that follows the spell's name, or the only one there is. */
+function returns (i: Ent, spell: string): string {
+	const all = textBits(i.entries).filter(x => !x.table).flatMap(x => sentences(x.text)), until = /(?:next|expended \w+ (?:daily )?at) (dawn|dusk|midnight|sunset|sunrise)|(short or long|long|short) rest|\b(once per day)\b/i;
+	const limits = all.filter(s => /\b(?:can't|cannot|shouldn't|must finish|once per day|regains?|before the next)\b/i.test(s) && until.test(s));
+	const at = all.findIndex(s => s.toLowerCase().includes(spell)), m = until.exec((at < 0 ? undefined : all.slice(at).find(s => limits.includes(s))) ?? limits[0] ?? "");
+	return m?.[1] ? `At ${m[1].toLowerCase().replace("sunset", "dusk").replace("sunrise", "dawn")}` : m?.[2] ? `${m[2].replace(/\b(?!or\b)\w/g, c => c.toUpperCase())} Rest` : "On a new day";
+}
+
+function spells (b: Build, i: Ent, src: Src, id: string): void {
+	const add = (list: any, how: Partial<GrantedSpell>) => { for (const s of [list].flat()) { if (typeof s !== "string") continue; const uid = b.spellUid(s); if (b.db.get("spell", uid)) b.addSpell({uid, how: "innate", ability: i.attachedSpells.ability ?? null, from: src, ...how}); } };
 	const a = i.attachedSpells;
-	if (Array.isArray(a)) return add(a, "From the item");
-	for (const s of [a.will ?? []].flat()) add(s, "At will");
-	for (const [n, l] of Object.entries<any>(a.charges ?? {})) add(l, `${n.replace("e", "")} ${parseInt(n, 10) === 1 ? "charge" : "charges"}`);
-	for (const kind of ["daily", "rest", "limited"]) for (const [n, l] of Object.entries<any>(a[kind] ?? {})) add(l, `${n.replace("e", "")} per ${kind === "daily" ? "day" : kind === "rest" ? "rest" : "item"}`);
-	for (const s of [a.ritual ?? []].flat()) add(s, "As a ritual");
-	for (const s of [a.other ?? []].flat()) add(s, "From the item");
+	if (Array.isArray(a)) return add(a, {use: "From the item"});
+	for (const s of [a.will ?? []].flat()) add(s, {use: "At will"});
+	for (const [n, l] of Object.entries<any>(a.charges ?? {})) {
+		const price = parseInt(n, 10), words = `${price} ${price === 1 ? "charge" : "charges"}`;
+		add(l, !price ? {use: "Costs no charges"} : i.charges ? {pay: [{pool: `${id}:charges`, n: price, label: `For ${words}`}]} : {use: words});
+	}
+	for (const kind of ["daily", "rest", "limited"]) for (const [n, list] of Object.entries<any>(a[kind] ?? {})) {
+		const l = [list].flat().filter(s => typeof s === "string"), max = num(parseInt(n, 10), "Uses", src), back = (s: string) => (kind === "limited" ? "never" : returns(i, s.split("|")[0].replace(/#\w$/, "").toLowerCase()));
+		// "This property can't be used again" is one use for all its spells, "that spell can't be cast again" is one for each
+		const said = textBits(i.entries).map(x => x.text).join(" "), charges = `${id}:charges`;
+		// "Expend 1 charge to cast it", or as many castings as there are charges: then the charges are what is counted
+		if (i.charges && (kind === "limited" && max.value === Number(i.charges) || kind === "daily" && l.length === 1 && new RegExp(`expend (?:1|one) charge to cast (?:the )?${l[0].split("|")[0]}`, "i").test(said))) { add(l, {pay: [{pool: charges, n: 1, label: "For 1 charge"}]}); continue; }
+		// "Set with 1d10 diamonds": the data gives the most there can be, the dice say how many this one has
+		const dice = kind === "limited" ? [...said.matchAll(/(\d+)d(\d+)(?: \+ (\d+))?/g)].find(m => Number(m[1]) * Number(m[2]) + Number(m[3] ?? 0) === max.value && max.value > 3)?.[0] : undefined;
+		if (dice) {
+			for (const s of l) {
+				const e = b.db.get("spell", b.spellUid(s)), pool = `${id}:${e?.name.toLowerCase()}`;
+				if (!e) continue;
+				b.resource(pool, `${src.label}: ${e.name}`, num(0, `Roll ${dice} once and enter the result`, src), "never", src);
+				b.resources.find(r => r.id === pool)!.roll = dice;
+				add(s, {pay: [{pool, n: 1, label: `With ${src.label}`}]});
+			}
+			continue;
+		}
+		const each = l.length < 2 || /e$/.test(n) || /\bthat spell\b/i.test(said);
+		if (each) for (const s of l) add(s, {free: {max, back: back(s)}});
+		else {
+			const pool = `${id}:${kind}`;
+			b.resource(pool, `${src.label}: a spell`, max, back(l[0]), src);
+			add(l, {pay: [{pool, n: 1, label: `With ${src.label}`}]});
+		}
+	}
+	for (const s of [a.ritual ?? []].flat()) add(s, {use: "As a ritual"});
+	for (const s of [a.other ?? []].flat()) add(s, {use: "From the item"});
 }
 export {sum};
