@@ -32,6 +32,7 @@
 		return f.kind === "classFeature" || f.kind === "optionalfeature" || f.kind === "psionic" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "background" ? "Background" : f.kind === "feat" ? "Feats" : "Other";
 	}
 	const changed = $derived(Object.entries(hero.dm?.num ?? {}));
+	const made = $derived(s.gear.filter(g => g.made && g.ent));
 	const allowed = $derived((hero.dm?.allow ?? []).filter(k => !k.startsWith("class>")));
 	/** Nobody has to choose these, so they are only mentioned. */
 	const maybe = $derived(s.choices.filter(c => c.optional && c.swap?.when !== "rest"));
@@ -90,7 +91,8 @@
 				{:else if page === "My turn"}<Turn />
 				{:else if page === "Features"}
 					{#each from as g}<h2>{g}</h2>{#each [...top, ...orphans].filter(f => sort(f) === g) as f (f.uid + (f.parent ?? ""))}{@render feature(f)}{/each}{/each}
-					{#if changed.length || allowed.length}<h2>Changed by your DM</h2>
+					{#if changed.length || allowed.length || made.length}<h2>Changed by your DM</h2>
+						{#each made as g (g.id)}<p class="line"><button class="link" onclick={() => game.read_("item", g.key)}>{g.name}</button>{g.name === g.ent!.name ? "" : ` (${g.ent!.name})`}. <button class="link" onclick={() => (game.making = g.id.replace("*", ""))}>Change it</button></p>{/each}
 						{#each changed as [id, by]}<p class="line">{labelOf(s, id)}: {signed(by)}. <button class="link" onclick={() => game.tune(id, 0)}>Back to the rules</button></p>{/each}
 						{#each allowed as key}<p class="line">{allowedLabel(s, key)}: allowed. <button class="link" onclick={() => { const at = key.lastIndexOf(">"); game.allow(key.slice(0, at), key.slice(at + 1)); }}>Back to the rules</button></p>{/each}{/if}
 					{#if hero.extras?.length}<h2>Given by your DM</h2>{#each hero.extras as key}<p class="line">{extraName(game.db!, key)}. <button class="link" onclick={() => game.give(key)}>Take back</button></p>{/each}{/if}
@@ -115,7 +117,8 @@
 				{:else if page === "Companions"}<Companions />
 				{:else if page === "Gear"}
 					<h2>Pack</h2>
-					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class="link" onclick={() => game.read_("item", g.uid)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.uid)}{@const a = s.attunement.items.find(x => x.uid === g.uid)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.uid)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
+					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class={["link", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => game.read_("item", g.key)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.key)}{@const a = s.attunement.items.find(x => x.uid === g.key)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
+					<p class="line hint">Tap something to read about it, or to change it if your DM says so. <button class="link" onclick={() => game.edit("shop")}>Add or drop gear</button></p>
 					<p class="line"><strong>Purse.</strong> {coins(s.coins)}</p>
 					<p class="line"><strong><Term word="Carrying Capacity">Weight</Term>.</strong> {Math.round(s.weight * 100) / 100} lb. of <Tap num={s.carry} title="Carrying capacity" /> lb.</p>
 					{#if s.attunement.items.length}<p class="line"><strong><Term word="Attunement">Attuned</Term>.</strong> {s.attunement.items.filter(a => a.on).length} of {s.attunement.max.value}</p>{/if}
@@ -175,6 +178,7 @@
 	.spell small { grid-column: 1; }
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 	.line { display: block; font-size: 16.5px; line-height: 1.38; margin-top: 6px; }
+	.hint { font-style: italic; color: var(--ink-soft); margin-bottom: 10px; }
 	.pre { white-space: pre-line; }
 	.more { margin-top: 20px; font-style: italic; color: var(--ink-soft); }
 	textarea { width: 100%; margin-top: 4px; resize: none; background: rgb(255 248 230 / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 6px 8px; color: var(--ink); }

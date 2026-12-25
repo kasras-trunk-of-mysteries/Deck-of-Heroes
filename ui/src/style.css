@@ -85,6 +85,8 @@ button:disabled { cursor: default; }
 .link { color: inherit; font: inherit; text-decoration: underline; text-decoration-color: rgb(122 90 34 / .55); text-underline-offset: 2px; text-decoration-thickness: 1px; user-select: text; }
 /* A word of the game the book didn't mark itself: there for whoever wonders, quiet for whoever knows */
 .soft { text-decoration-style: dotted; text-decoration-color: rgb(122 90 34 / .42); }
+/* Gear the Dungeon Master changed, marked like the numbers they changed */
+.dmade { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .link:disabled { text-decoration: none; }
 .link:hover:not(:disabled) { color: var(--deep); text-decoration-color: currentColor; }
 .mine { font-weight: 700; color: var(--deep); white-space: nowrap; }

@@ -23,9 +23,9 @@
 	<tbody>
 		{#each s.attacks as a (a.id)}
 			<tr>
-				<td>{#if a.uid}<button class="link" onclick={() => game.read_("item", a.uid!)}>{a.name}</button>{:else}{a.name}{/if}{#if extra(a)}<small>{extra(a)}</small>{/if}{#if !a.trained}<small>Not proficient</small>{/if}</td>
+				<td>{#if a.uid}<button class={["link", a.uid.includes("#") && "dmade"]} title={a.uid.includes("#") ? "Changed by your DM" : undefined} onclick={() => game.read_("item", a.uid!)}>{a.name}</button>{:else}{a.name}{/if}{#if extra(a)}<small>{extra(a)}</small>{/if}{#if !a.trained}<small>Not proficient</small>{/if}</td>
 				<td class="n"><Tap num={a.hit} title="{a.name}: to hit" plus /></td>
-				<td>{#each lines(a) as d}<span class="dmg">{#if d.bonus.parts.length}<Tap num={d.bonus} title="{a.name}: added damage" text={damageText(d)} />{:else}{damageText(d)}{/if} {d.type}{#if d.label || d.when}<em>{[d.label, d.when].filter(Boolean).join(", ")}</em>{/if}</span>{/each}</td>
+				<td>{#each lines(a) as d}<span class="dmg">{#if d.bonus.parts.length}<Tap num={d.bonus} title="{a.name}: added damage" text={damageText(d)} />{:else}{damageText(d)}{/if} {d.type}{d.more ? ` + ${d.more}` : ""}{#if d.label || d.when}<em>{[d.label, d.when].filter(Boolean).join(", ")}</em>{/if}</span>{/each}</td>
 			</tr>
 		{/each}
 	</tbody>

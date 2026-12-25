@@ -55,7 +55,7 @@
 </div>
 
 <style>
-	.over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 16px; background: rgb(8 4 2 / .78); padding: 30px 36px 22px; }
+	.over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 16px; background: rgb(8 4 2 / .92); padding: 30px 36px 22px; }
 	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 5fr) 6fr; max-width: 1020px; width: 100%; }
 	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 20px 0 12px; border-radius: 5px 0 0 5px; }
 	.right { border-radius: 0 5px 5px 0; }

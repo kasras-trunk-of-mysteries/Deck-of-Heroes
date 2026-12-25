@@ -54,9 +54,9 @@ describe("DM override", () => {
 	});
 	it("a raised score doesn't use up what a feature may raise to 20", () => {
 		const c = {...num({"score:str": 6})};
-		const up = {"fighter|xphb:L4:ability score improvement": ["ability score improvement|xphb"], "fighter|xphb:L4:ability score improvement:ability": ["str", "str"]};
+		const up = {"fighter|xphb:L4:ability score improvement": ["ability score improvement|xphb"], "fighter|xphb:L4:ability score improvement>ability score improvement|xphb:ability": ["str", "str"]};
 		const a = derive(fighter(4, {picks: up}), db), b = derive(fighter(4, {...c, picks: up}), db);
-		expect(b.abilities.str.score.value).toBe(a.abilities.str.score.value + 6);
+		expect([a.abilities.str.score.value, b.abilities.str.score.value]).toEqual([17, 23]); // 15 + 2, and 6 more
 	});
 	it("gives spell slots as numbers that can be changed", () => {
 		const w: Character = {...newCharacter("2024", "w", ""), levels: Array(3).fill({cls: "wizard|xphb"}), abilities: {method: "array", scores: {str: 8, dex: 13, con: 14, int: 15, wis: 12, cha: 10}}, ...num({"slot:2": 1, "slot:3": 1})};
@@ -79,5 +79,56 @@ describe("choices left for later", () => {
 			expect(missing(s)).toBeGreaterThanOrEqual(0);
 			expect(twice(s), c._uid).toEqual([]);
 		}
+	});
+});
+
+describe("scores handed out by the Dungeon Master", () => {
+	const given = {str: 17, dex: 12, con: 16, int: 9, wis: 13, cha: 11};
+	const from = (more: object = {}) => ({method: "dm" as const, scores: given, ...more});
+	const lines = (c: Character) => { const s = derive(c, db); return Object.fromEntries(Object.entries(s.abilities).map(([a, v]) => [a, v.score.parts.map(p => `${p.label} ${p.value}`)])); };
+	const soldier = (more: Partial<Character> = {}) => fighter(1, {background: "soldier|xphb", picks: {"bg:ability": ["str", "str", "con"]}, abilities: from(), ...more});
+	it("shows the DM's number, the bonus and the sum", () => {
+		const s = derive(soldier(), db);
+		expect(lines(soldier()).str).toEqual(["Your DM gave you 17", "Soldier 2"]);
+		expect([s.abilities.str.score.value, s.abilities.str.mod]).toEqual([19, 4]);
+		expect([s.abilities.con.score.value, s.abilities.con.mod]).toEqual([17, 3]);
+		expect(s.abilities.wis.score.value).toBe(13);
+	});
+	it("adds nothing from the background when the numbers are finished, and doesn't ask for it", () => {
+		const c = soldier({abilities: from({final: true})}), s = derive(c, db);
+		expect(s.abilities.str.score.value).toBe(17);
+		expect(s.choices.some(x => x.id === "bg:ability")).toBe(false);
+		// Taken back, the points chosen before are there again
+		expect(derive({...c, abilities: from()}, db).abilities.str.score.value).toBe(19);
+	});
+	it("adds or leaves out what a 2014 species gives", () => {
+		// Mountain dwarf: "Your Constitution score increases by 2." and "Your Strength score increases by 2."
+		const dwarf = (more: object): Character => ({...newCharacter("2014", "d", ""), levels: [{cls: "fighter|phb"}], species: "dwarf (mountain)|phb", abilities: from(more)});
+		expect([derive(dwarf({}), db).abilities.str.score.value, derive(dwarf({}), db).abilities.con.score.value]).toEqual([19, 18]);
+		const s = derive(dwarf({final: true}), db);
+		expect([s.abilities.str.score.value, s.abilities.con.score.value]).toEqual([17, 16]);
+		// "Customizing Your Origin" has no increases to move then, but still the rest
+		const own = (more: object) => derive({...dwarf(more), table: {origin: true}}, db).choices.flatMap(c => c.options.map(o => o.id));
+		expect(own({})).toContain("ability");
+		expect(own({final: true})).not.toContain("ability");
+	});
+	it("asks an older background's three points only when they aren't counted yet", () => {
+		const c = fighter(1, {background: "acolyte|phb", table: {mixed: true}, abilities: from()});
+		expect(derive(c, db).choices.some(x => x.id === "bg:ability")).toBe(true);
+		expect(derive({...c, abilities: from({final: true})}, db).choices.some(x => x.id === "bg:ability")).toBe(false);
+	});
+	it("still counts what later levels and feats give", () => {
+		const up = {"fighter|xphb:L4:ability score improvement": ["ability score improvement|xphb"], "fighter|xphb:L4:ability score improvement>ability score improvement|xphb:ability": ["str", "str"]};
+		expect(derive(fighter(4, {background: "soldier|xphb", picks: up, abilities: from({final: true})}), db).abilities.str.score.value).toBe(19);
+	});
+	it("asks for no more points than there is room for", () => {
+		const at = (str: number, dex: number, con: number) => choice(derive(fighter(1, {background: "soldier|xphb", abilities: {method: "dm", scores: {...given, str, dex, con}}}), db), "bg:ability");
+		expect(at(17, 12, 16).count).toBe(3);
+		expect(at(20, 19, 24).count).toBe(1); // only Dexterity can still rise, by 1
+		expect([at(20, 20, 24).count, at(20, 20, 24).picked]).toEqual([0, []]);
+	});
+	it("keeps a score above 20 as it was given", () => {
+		const s = derive(soldier({abilities: {method: "dm", scores: {...given, str: 24}}}), db);
+		expect(s.abilities.str.score.value).toBe(24); // "None of these increases can raise a score above 20."
 	});
 });

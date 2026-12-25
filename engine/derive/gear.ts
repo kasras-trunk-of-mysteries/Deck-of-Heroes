@@ -2,6 +2,7 @@
 import type {Ent} from "../loader/copy.ts";
 import {cap, num, type GearItem, type Option} from "../model.ts";
 import type {Build, Owner} from "./build.ts";
+import {changed, remake} from "./made.ts";
 
 /** Kinds of gear a package leaves open: a tool type, or a filter for weapons. */
 const GEAR_GROUP: Record<string, [string, string, string?]> = {
@@ -17,8 +18,7 @@ export class Bag {
 	b: Build;
 	constructor (b: Build) { this.b = b; }
 
-	add (uid: string, qty: number, from: string, id: string, extra: {name?: string; paid?: number} = {}): void {
-		if (this.b.char.dropped?.includes(id)) return;
+	add (uid: string, qty: number, from: string, id: string, extra: {name?: string; paid?: number; tag?: string} = {}): void {
 		const ent = this.b.db.need("item", uid);
 		const contents = ent.packContents?.map((c: any) => {
 			const uid = typeof c === "string" ? c : c.item;
@@ -27,12 +27,19 @@ export class Bag {
 			return {name: i?.name ?? c.special ?? cap(String(uid).split("|")[0]), qty: c.quantity ?? 1, uid: i?._uid ?? ""};
 		});
 		// "Any simple weapon" and the like may name the same thing twice
-		this.items.push({id, uid: ent._uid, ent, name: extra.name ?? ent.name, qty, from, paid: extra.paid, weight: (ent.weight ?? 0) * qty, contents});
+		const tag = extra.tag ?? id, said = this.b.char.made?.[tag], made = changed(said) ? said : undefined;
+		const put = (id: string, n: number, m?: typeof made) => {
+			if (this.b.char.dropped?.includes(id)) return;
+			const key = m ? `${ent._uid}#${tag}` : ent._uid, e = m ? remake(ent, m, key) : ent;
+			this.items.push({id, uid: ent._uid, key, tag, made: m, ent: e, name: e._called ?? extra.name ?? ent.name, qty: n, from, paid: extra.paid == null ? undefined : extra.paid * n / qty, weight: (e.weight ?? 0) * n, contents});
+		};
+		// "My DM blessed one of these eight javelins"
+		if (made?.one && qty > 1) { put(id, qty - 1); put(`${id}*`, 1, made); } else put(id, qty, made);
 	}
 	/** Something with no entry of its own, such as a letter from a dead colleague. */
 	addPlain (name: string, qty: number, from: string, id: string): void {
 		if (this.b.char.dropped?.includes(id)) return;
-		this.items.push({id, uid: "", ent: null, name: name[0].toUpperCase() + name.slice(1), qty, from, weight: 0});
+		this.items.push({id, uid: "", key: id, tag: id, ent: null, name: name[0].toUpperCase() + name.slice(1), qty, from, weight: 0});
 	}
 }
 

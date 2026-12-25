@@ -3,7 +3,7 @@ import type {Ent} from "../loader/copy.ts";
 import {ABILITY_NAME, num, signed, sum, type Ability, type Attack, type Damage, type FeatureNumber, type GearItem, type Note, type Num, type Part, type Src} from "../model.ts";
 import {plain, textBits} from "../text.ts";
 import type {Build} from "./build.ts";
-import {plusOf} from "./magic.ts";
+import {attunedTo, keyOf, plusOf} from "./magic.ts";
 
 const typeOf = (i: Ent): string => String(i.type || "").split("|")[0];
 const ARMOR_KIND: Record<string, string> = {LA: "light", MA: "medium", HA: "heavy"};
@@ -11,13 +11,16 @@ export const DAMAGE: Record<string, string> = {A: "Acid", B: "Bludgeoning", C: "
 export const isArmor = (i: Ent): boolean => typeOf(i) in ARMOR_KIND;
 export const isShield = (i: Ent): boolean => typeOf(i) === "S";
 export const armorKind = (i: Ent): string => ARMOR_KIND[typeOf(i)];
-const srcOf = (i: Ent): Src => ({label: i.name, kind: "item", uid: i._uid});
+/** The name on the sheet. Rules ask for `i.name`, which stays the book's own. */
+const called = (i: Ent): string => i._called ?? i.name;
+const srcOf = (i: Ent): Src => ({label: called(i), kind: "item", uid: keyOf(i)});
+const bonusName = (i: Ent): string => (i._made ? "Its own bonus" : "Its magic");
 
 function armorAc (b: Build, i: Ent): Num {
-	const parts: Part[] = [{label: i.name, value: Number(i.ac) || (/functions as a suit of normal plate armor/.test(JSON.stringify(i.entries ?? "")) ? 18 : 0), src: srcOf(i)}];
+	const parts: Part[] = [{label: called(i), value: Number(i.ac) || (/functions as a suit of normal plate armor/.test(JSON.stringify(i.entries ?? "")) ? 18 : 0), src: srcOf(i)}];
 	const kind = armorKind(i);
 	// The magic in armor that needs attunement only works once attuned
-	if (i.bonusAc && (!i.reqAttune || b.char.attuned?.includes(i._uid))) parts.push({label: "Its magic", value: plusOf(i.bonusAc), src: srcOf(i)});
+	if (plusOf(i.bonusAc) && attunedTo(b, i)) parts.push({label: bonusName(i), value: plusOf(i.bonusAc), src: srcOf(i)});
 	if (kind === "light") parts.push(b.modPart("dex"));
 	if (kind === "medium") {
 		const cap = i.dexterityMax === null ? {value: 99, src: srcOf(i)} : b.mediumDexCap && b.score("dex") >= 16 ? b.mediumDexCap : {value: 2, src: srcOf(i)};
@@ -34,8 +37,9 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 	const shields = gear.filter(g => g.ent && isShield(g.ent));
 	const said = b.char.worn;
 	const best = [...armors].filter(g => b.armor.has(armorKind(g.ent!))).sort((x, y) => armorAc(b, y.ent!).value - armorAc(b, x.ent!).value)[0] ?? null;
-	const armor = said?.armor === "none" || b.flags.has("no armor") ? null : armors.find(g => g.uid === said?.armor) ?? best;
-	const shield = said?.shield === false || !shields.length ? null : said?.shield || b.armor.has("shield") ? shields[0] : null;
+	const armor = said?.armor === "none" || b.flags.has("no armor") ? null : armors.find(g => g.key === said?.armor) ?? best;
+	const guard = (g: GearItem) => Number(g.ent!.ac) + (attunedTo(b, g.ent!) ? plusOf(g.ent!.bonusAc) : 0);
+	const shield = said?.shield === false || !shields.length ? null : said?.shield || b.armor.has("shield") ? shields.find(g => g.key === said?.shield) ?? shields.toSorted((x, y) => guard(y) - guard(x))[0] : null;
 
 	const base: {label: string; num: Num}[] = [];
 	if (armor) base.push({label: armor.name, num: armorAc(b, armor.ent!)});
@@ -46,7 +50,7 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 	const state = {armor: armor?.ent ?? null, shield: !!shield};
 	const add: Part[] = [];
 	if (shield) {
-		if (b.armor.has("shield")) { add.push({label: shield.name, value: shield.ent!.ac, src: srcOf(shield.ent!)}); if (shield.ent!.bonusAc && (!shield.ent!.reqAttune || b.char.attuned?.includes(shield.uid))) add.push({label: "Its magic", value: plusOf(shield.ent!.bonusAc), src: srcOf(shield.ent!)}); }
+		if (b.armor.has("shield")) { add.push({label: shield.name, value: Number(shield.ent!.ac), src: srcOf(shield.ent!)}); if (plusOf(shield.ent!.bonusAc) && attunedTo(b, shield.ent!)) add.push({label: bonusName(shield.ent!), value: plusOf(shield.ent!.bonusAc), src: srcOf(shield.ent!)}); }
 		else warnings.push({text: "You aren't trained with Shields, so yours adds nothing to your Armor Class.", from: {label: "Armor Training", kind: "variantrule", uid: "armor training|xphb"}});
 	}
 	for (const x of b.acBonus) if (x.when(state)) add.push({label: x.src.label, value: x.value, src: x.src});
@@ -96,8 +100,8 @@ export function attacks (b: Build, gear: GearItem[], hooks: WeaponHooks): Attack
 	const lights = gear.filter(g => g.ent?.weapon && props(g.ent).includes("L")).reduce((n, g) => n + g.qty, 0);
 	for (const g of [...hooks.extra.map(ent => ({ent, qty: 1})), ...gear]) {
 		const i = g.ent;
-		if (!i?.weapon || seen.has(i._uid)) continue;
-		seen.add(i._uid);
+		if (!i?.weapon || seen.has(keyOf(i))) continue;
+		seen.add(keyOf(i));
 		out.push(weapon(b, i, hooks, lights));
 	}
 	out.push(unarmed(b, hooks));
@@ -119,11 +123,12 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	const hit: Part[] = [b.modPart(ability)];
 	if (trained) hit.push({label: "Proficiency Bonus", value: b.pb});
 	for (const h of hooks.hit) { const x = h(i); if (x) hit.push(x); }
-	const tuned = !i.reqAttune || !!b.char.attuned?.includes(i._uid);
+	const tuned = attunedTo(b, i);
 	const magicHit = tuned ? plusOf(i.bonusWeapon ?? i.bonusWeaponAttack) : 0, magicDamage = tuned ? plusOf(i.bonusWeapon ?? i.bonusWeaponDamage) : 0;
-	if (magicHit) hit.push({label: "Its magic", value: magicHit, src: srcOf(i)});
+	if (magicHit) hit.push({label: bonusName(i), value: magicHit, src: srcOf(i)});
 
 	const type = DAMAGE[i.dmgType];
+	const more = i._more && tuned ? [i._more.dice, DAMAGE[i._more.type]].filter(Boolean).join(" ") : undefined;
 	const damage: Damage[] = [];
 	const size = (d: string) => Number(/d(\d+)/.exec(d)?.[1] ?? 0) * Number(/^(\d+)d/.exec(d)?.[1] ?? 1);
 	const bigger = hooks.die.map(h => h(i)).filter(x => x != null).sort((x, y) => size(y.dice) - size(x.dice))[0];
@@ -135,7 +140,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 		const mod = b.modPart(ability);
 		// "you don't add your ability modifier to a fixed damage amount that doesn't use a roll"
 		if (roll && (how !== "offhand" || mod.value < 0 || hooks.offhandMod.some(h => h(i)))) parts.push(mod);
-		if (magicDamage) parts.push({label: "Its magic", value: magicDamage, src: srcOf(i)});
+		if (magicDamage) parts.push({label: bonusName(i), value: magicDamage, src: srcOf(i)});
 		const later: {when: string; parts: Part[]}[] = [];
 		for (const h of hooks.damage) {
 			const x = h(i, how);
@@ -143,8 +148,8 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 			if (x.when) later.push({when: x.when, parts: [x]});
 			else parts.push(x);
 		}
-		damage.push({label, dice, bonus: sum(parts), type, ...(only && {when: only})});
-		for (const l of later) damage.push({label, dice, bonus: sum([...parts, ...l.parts]), type, when: [only, l.when].filter(Boolean).join(", ")});
+		damage.push({label, dice, bonus: sum(parts), type, more, ...(only && {when: only})});
+		for (const l of later) damage.push({label, dice, bonus: sum([...parts, ...l.parts]), type, more, when: [only, l.when].filter(Boolean).join(", ")});
 	};
 	if (ranged) line(p.includes("T") ? "Thrown" : "Shot", i.dmg1, p.includes("T") ? "thrown" : "ranged");
 	else {
@@ -163,7 +168,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 		if (b.score(a) < 13) notes.push({on: "attack", text: `Disadvantage: Heavy needs ${a === "dex" ? "Dexterity" : "Strength"} 13`, from: {label: "Heavy", kind: "itemProperty", uid: "h|xphb"}});
 	}
 	if (!trained) notes.push({on: "attack", text: "You aren't proficient with this weapon", from: srcOf(i)});
-	if (!tuned) notes.push({on: "attack", text: "Attune to it to use its magic", from: srcOf(i)});
+	if (!tuned) notes.push({on: "attack", text: i._made ? "Attune to it to use its powers" : "Attune to it to use its magic", from: srcOf(i)});
 	if (i.critThreshold && tuned) notes.push({on: "attack", text: `Critical Hit on a roll of ${i.critThreshold} to 20`, from: srcOf(i)});
 	for (const h of hooks.notes) { const x = h(i); if (x) notes.push(x); }
 	for (const x of others) if (x.when && b.mod(x.use) > b.mod(ability)) notes.push({on: "attack", text: `${ABILITY_NAME[x.use]} instead ${x.when}: ${signed(sum(hit).value - b.mod(ability) + b.mod(x.use))} to hit, and ${signed(b.mod(x.use) - b.mod(ability))} damage`, from: x.src});
@@ -182,7 +187,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 		mastery = {name: rule.name, known: b.masteries.includes(baseOf(i)) || !!twin && b.masteries.includes(twin._uid), text, num: n};
 	}
 	return {
-		id: i._uid, name: i.name, uid: i._uid, kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),
+		id: keyOf(i), name: called(i), uid: keyOf(i), kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),
 		range: i.range, hit: sum(hit), damage, properties: (i.property || []).map((x: any) => `${propName(b, String(x.uid ?? x).split("|")[0])}${x.note ? ` (${x.note})` : ""}`), mastery, notes, trained,
 	};
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The hero's pack and purse, and the book's price list.
-	import {cap, closed, coins, isArmor, isMagic, isShield, price, type Ent} from "../../../engine/index.ts";
+	import {cap, closed, coins, dropGear, isArmor, isMagic, isShield, price, type Ent, type GearItem} from "../../../engine/index.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {itemLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -17,6 +17,10 @@
 	let find = $state("");
 	let shown = $state<string | null>(null);
 	const see = $derived(shown ? db.get("item", shown) : undefined);
+	// While an item is being changed it gets a key of its own, and the page beneath follows
+	$effect(() => { const g = game.making ? game.gearAt(game.making) : undefined; if (g) shown = g.key; });
+	/** The one in the pack, when that is what lies open on the right. */
+	const mine = $derived(shown ? sheet.gear.find(g => g.ent && g.key === shown) : undefined);
 	const core = $derived(hero.edition === "2024" ? "XPHB" : "PHB");
 	const ORDER = ["Simple Melee Weapon", "Simple Ranged Weapon", "Martial Melee Weapon", "Martial Ranged Weapon", "Light Armor", "Medium Armor", "Heavy Armor", "Shield"];
 	/** Everything this hero could own: the price list, plain gear from other books, and magic items. */
@@ -39,21 +43,19 @@
 	const cut = $derived({priceCut: sheet.features.some(f => f.uid === "crafter|xphb") ? {percent: 20, src: {label: "Crafter"}} : null});
 	const cost = $derived(see ? price(cut, see) : null);
 	const add = (uid: string, paid?: number) => game.change(c => {
-		const had = c.gear.find(g => g.uid === uid && (g.paid == null) === (paid == null));
+		const had = c.gear.find(g => g.uid === uid && !g.tag && (g.paid == null) === (paid == null));
 		if (had) { had.qty++; if (paid != null) had.paid = (had.paid ?? 0) + paid; } else c.gear.push(paid == null ? {uid, qty: 1} : {uid, qty: 1, paid});
 	});
 	/** Laid beside any other thing on the list. */
 	const compare = () => { game.versus = {list: all.map(i => ({kind: "item", uid: i._uid, title: i.name, note: isMagic(i) ? cap(i.rarity) : itemLine(db, i)})), a: see!._uid, b: null, go: uid => { shown = uid; }}; };
 	/** Bought things are handed back for what they cost. Starting gear is simply left behind. */
-	const remove = (id: string) => game.change(c => {
-		if (!id.startsWith("own:")) { c.dropped = [...(c.dropped ?? []), id]; return; }
-		const g = c.gear[Number(id.slice(4))];
-		if (g.qty > 1) { if (g.paid != null) g.paid -= g.paid / g.qty; g.qty--; } else c.gear.splice(Number(id.slice(4)), 1);
-	});
+	const remove = (g: GearItem) => { if (shown === g.key && g.made) shown = g.uid; game.change(c => dropGear(c, g)); };
+	/** One more of its own, laid open to be changed. It never joins a stack, so nothing else changes with it. */
+	const custom = (uid: string) => { game.change(c => { c.gear.push({uid, qty: 1}); }); game.making = `own:${game.hero!.gear.length - 1}`; };
 	const wear = (id: string, on: boolean) => game.change(c => { c.worn = {...c.worn, armor: on ? id : "none"}; });
-	const hold = (on: boolean) => game.change(c => { c.worn = {...c.worn, shield: on}; });
+	const hold = (id: string, on: boolean) => game.change(c => { c.worn = {...c.worn, shield: on && id}; });
 	const wornArmor = $derived(hero.worn?.armor === "none" ? null : sheet.ac.parts[0]?.src?.kind === "item" ? sheet.ac.parts[0].src.uid : null);
-	const holding = $derived(sheet.ac.parts.some((p, i) => i > 0 && p.src?.kind === "item" && isShield(db.need("item", p.src.uid!))));
+	const holding = $derived(sheet.ac.parts.find((p, i) => i > 0 && p.src?.kind === "item" && isShield(db.need("item", p.src.uid!)))?.src!.uid);
 
 	// "The DM decides whether your character starts with more than the standard equipment"
 	const start = $derived(sheet.level > 1 && !sheet.sidekick ? game.book!.higher.find(h => sheet.level >= h.from && sheet.level <= h.to) : undefined);
@@ -71,12 +73,12 @@
 					{#if purse}<button class="words" onclick={higher}>{hero.coins ? `Rolled ${coins(hero.coins)}. Roll again` : "Roll and add the money"}</button>{#if hero.coins}<button class="words" onclick={() => game.change(c => { delete c.coins; })}>Take it away</button>{/if}{/if}</div>
 			{/if}
 			{#each sheet.gear as g (g.id)}
-				<div class="row" class:see={shown === g.uid}>
-					<button class="name" onclick={() => (shown = g.uid)}>{g.qty > 1 ? `${g.qty} × ` : ""}{g.name}</button>
-					{#if g.ent && isArmor(g.ent)}<button class="words" onclick={() => wear(g.uid, wornArmor !== g.uid)}>{wornArmor === g.uid ? "worn" : "wear"}</button>
-					{:else if g.ent && isShield(g.ent)}<button class="words" onclick={() => hold(!holding)}>{holding ? "in hand" : "hold"}</button>{/if}
-					{#if sheet.attunement.items.some(a => a.uid === g.uid)}{@const a = sheet.attunement.items.find(x => x.uid === g.uid)!}<button class="words" disabled={!!a.blocked && !a.on} title={a.blocked} onclick={() => game.attune(g.uid)}>{a.on ? "attuned" : "attune"}</button>{/if}
-					<button class="words off" aria-label="Remove {g.name}" onclick={() => remove(g.id)}>{g.paid != null ? "return" : "drop"}</button>
+				<div class="row" class:see={shown === g.key}>
+					<button class={["name", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => (shown = g.key)}>{g.qty > 1 ? `${g.qty} × ` : ""}{g.name}</button>
+					{#if g.ent && isArmor(g.ent)}<button class="words" onclick={() => wear(g.key, wornArmor !== g.key)}>{wornArmor === g.key ? "worn" : "wear"}</button>
+					{:else if g.ent && isShield(g.ent)}<button class="words" onclick={() => hold(g.key, holding !== g.key)}>{holding === g.key ? "in hand" : "hold"}</button>{/if}
+					{#if sheet.attunement.items.some(a => a.uid === g.key)}{@const a = sheet.attunement.items.find(x => x.uid === g.key)!}<button class="words" disabled={!!a.blocked && !a.on} title={a.blocked} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : "attune"}</button>{/if}
+					<button class="words off" aria-label="Remove {g.name}" onclick={() => remove(g)}>{g.paid != null ? "return" : "drop"}</button>
 				</div>
 			{:else}<p class="none">Nothing yet.</p>{/each}
 			{#if hero.dropped?.length}<button class="words" onclick={() => game.change(c => { delete c.dropped; })}>Take back the starting gear you dropped</button>{/if}
@@ -90,11 +92,13 @@
 		</div>
 	</div>
 	<div class="leaf paper right">
-		<div class="scroll text">{#if see}<Reading kind="item" uid={see._uid} small mine />{:else}<p class="none">Tap anything to read about it.</p>{/if}</div>
+		<div class="scroll text">{#if see}<Reading kind="item" uid={mine?.key ?? see._uid} small mine />{:else}<p class="none">Tap anything to read about it.</p>{/if}</div>
 		{#if see}<div class="buy">
 			{#if cost != null && !isMagic(see)}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
 			<button class="words" onclick={() => add(see._uid)}>{isMagic(see) ? "Add to the pack" : "Add as a gift"}</button>
 			<button class="words" onclick={compare}>Compare</button>
+			{#if mine}<button class="words quiet" title="Give it another name, other dice, a bonus" onclick={() => (game.making = mine.id.replace("*", ""))}>DM override</button>
+			{:else}<button class="words quiet" title="Add one with another name, other dice, a bonus" onclick={() => custom(see._uid)}>Add a custom one</button>{/if}
 		</div>{/if}
 	</div>
 </div>
@@ -126,7 +130,8 @@
 	summary small { color: var(--ink-faint); }
 	.ware { padding-left: 18px; }
 	.higher { font-size: 15.5px; line-height: 1.35; padding: 8px 12px; margin-bottom: 10px; border-left: 3px solid var(--brass); }
-	.buy { display: flex; justify-content: center; gap: 24px; padding-top: 8px; border-top: 1px solid rgb(122 90 34 / .4); margin: 0 30px; }
+	.quiet { opacity: .8; }
+	.buy { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; padding-top: 8px; border-top: 1px solid rgb(122 90 34 / .4); margin: 0 30px; }
 	.none { color: var(--ink-soft); font-style: italic; }
 	.say { font-style: italic; color: #f0b48a; }
 </style>

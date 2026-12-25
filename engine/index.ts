@@ -23,6 +23,7 @@ import {Ledger} from "./ledger/open.ts";
 export * from "./model.ts";
 export {missing, SIZE, lineageName, speciesName, traitLevel} from "./derive/derive.ts";
 export {coins, price} from "./derive/gear.ts";
+export {bookOf, changed, diceOf, dropGear, setMade} from "./derive/made.ts";
 export {printed} from "./derive/feats.ts";
 export {damageText, isArmor, isShield, armorKind, DAMAGE} from "./derive/combat.ts";
 export {SKILLS} from "./derive/build.ts";

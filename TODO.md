@@ -1,6 +1,9 @@
 # TODO
 
-All rules of both editions, search, "Decide later", DM override, creatures, gifts, pictures, backups, game words, levels 1 to 20, comparing, "My turn", play mode and the PDF are done (2026-12-24). The program is one exe with the rules inside.
+All rules for the hero itself in both editions, search, "Decide later", DM override, creatures, gifts, pictures, backups, game words, levels 1 to 20, comparing, "My turn", play mode, the PDF and scores handed out by the DM are done (2026-12-24). The program is one exe with the rules inside.
+
+## Next, not started
+- [ ] The rest of 5etools: Bastions, renown, optional table rules, group patrons, life story, crafting, a library. The steps are in [PLAN.md](PLAN.md). Start only when asked
 
 ## Not tested yet
 - [ ] A person who doesn't know D&D builds a hero without help

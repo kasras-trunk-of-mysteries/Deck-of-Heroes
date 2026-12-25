@@ -21,17 +21,21 @@ export interface Character {
 	levels: {cls: string; hp?: number}[];
 	species?: string;
 	background?: string;
-	/** `auto`: still the suggested spread, so it follows the class until the player moves something. */
-	abilities: {method: "array" | "points" | "dice"; scores: Scores; dice?: number[][]; auto?: boolean};
+	/** `auto`: still the suggested spread, so it follows the class until the player moves something.
+	 * "dm": six numbers handed out by the Dungeon Master. `final`: what species and background add is already in them. */
+	abilities: {method: "array" | "points" | "dice" | "dm"; scores: Scores; dice?: number[][]; auto?: boolean; final?: boolean};
 	/** Every other decision, by choice id. */
 	picks: Record<string, string[]>;
 	/** Gear added by hand. `paid` is what it cost in copper; a gift has none. */
-	gear: {uid: string; qty: number; paid?: number}[];
+	gear: {uid: string; qty: number; paid?: number; /** Set once the Dungeon Master changed it: its name in `made`. */ tag?: string}[];
+	/** What the Dungeon Master changed about a piece of gear, by its tag: the id of starting gear, or the tag of gear added by hand. */
+	made?: Record<string, Made>;
 	/** Starting gear given up, by the same id the sheet shows. */
 	dropped?: string[];
 	coins?: number;
-	worn?: {armor?: string; shield?: boolean};
-	/** Magic items the hero is attuned to. */
+	/** By key. A shield can also be just on or off. */
+	worn?: {armor?: string; shield?: boolean | string};
+	/** Magic items the hero is attuned to, by key. */
 	attuned?: string[];
 	/** "faith" is the uid of a deity. */
 	details: {alignment?: string; faith?: string; player?: string; looks?: string; story?: string; trinket?: string; notes?: string; portrait?: string};
@@ -46,6 +50,39 @@ export interface Character {
 	table?: {mixed?: boolean; books?: string[]; origin?: boolean};
 	/** Which steps the player has confirmed, for the wax seals. */
 	sealed?: string[];
+}
+
+/** One item as the Dungeon Master made it. Only what differs from the book is written down. */
+export interface Made {
+	name?: string;
+	/** What the Dungeon Master says about it. */
+	text?: string;
+	/** Of several in one stack, only one is changed. */
+	one?: boolean;
+	/** Damage dice, those in two hands, and the kind of damage as the letter the data uses. */
+	dice?: string;
+	two?: string;
+	type?: string;
+	/** Damage on top, such as "1d6" fire. */
+	more?: string;
+	moreType?: string;
+	/** Added to attack and damage rolls. Stands in for the book's own bonus. */
+	hit?: number;
+	damage?: number;
+	/** The lowest roll that is a Critical Hit. */
+	crit?: number;
+	/** All its properties, by the letters the data uses. */
+	props?: string[];
+	range?: string;
+	ac?: number;
+	/** The Strength heavy armor asks for. 0 for none. */
+	strength?: number;
+	/** Disadvantage on Stealth checks. */
+	stealth?: boolean;
+	attune?: boolean;
+	weight?: number;
+	/** What it adds for whoever uses it. */
+	gives?: {ac?: number; saves?: number; checks?: number; spellAttack?: number; spellDc?: number; speed?: number};
 }
 
 export function newCharacter (edition: Edition, id: string, now: string): Character {
@@ -138,7 +175,7 @@ export interface Note { on: string; text: string; from: Src }
 export interface Skill { name: string; ability: Ability; num: Num; trained: Src | null; expert: Src | null; notes: Note[] }
 export interface Save { ability: Ability; num: Num; trained: Src | null; notes: Note[] }
 
-export interface Damage { label: string; dice: string; bonus: Num; type: string; when?: string }
+export interface Damage { label: string; dice: string; bonus: Num; type: string; /** Dice of another kind on top, such as "1d6 Fire". */ more?: string; when?: string }
 export interface Attack {
 	id: string;
 	name: string;
@@ -234,7 +271,8 @@ export interface PetBonus {
 	note?: string;
 }
 
-export interface GearItem { id: string; uid: string; ent: Ent | null; name: string; qty: number; from: string; paid?: number; weight: number; contents?: {name: string; qty: number; uid: string}[] }
+/** `key` is the uid, with a mark behind it once the Dungeon Master changed the item. `tag` is where its changes are written down. */
+export interface GearItem { id: string; uid: string; key: string; tag: string; made?: Made; ent: Ent | null; name: string; qty: number; from: string; paid?: number; weight: number; contents?: {name: string; qty: number; uid: string}[] }
 
 export interface Sheet {
 	level: number;

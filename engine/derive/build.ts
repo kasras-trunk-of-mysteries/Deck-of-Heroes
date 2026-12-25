@@ -206,10 +206,14 @@ export class Build {
 
 	/** Raises a score, never past the limit the rule states. */
 	raise (a: Ability, by: number, max: number, src: Src): void {
+		if (this.counted(src)) return;
 		const now = this.plainScore(a);
 		const gain = Math.max(0, Math.min(by, max - now));
 		if (gain) this.scores[a].push({label: src.label, value: gain, src});
 	}
+
+	/** The Dungeon Master handed out finished scores, so what species and background add is in them already. A feat they give still counts. */
+	counted (src: Src): boolean { return !!this.char.abilities.final && (src.kind === "species" || src.kind === "background"); }
 
 	// ------------------------------------------------------------ order of work
 
@@ -395,11 +399,16 @@ export class Build {
 	}
 
 	abilityField (list: any[], o: Owner): void {
+		if (this.counted(o.src)) return;
 		const spread = (from: Ability[], points: number, each: number, max: number, ask: string, by = 1, id = `${o.id}:ability`): string[] => {
-			const options: Option[] = from.map(a => ({id: a, label: ABILITY_NAME[a], note: `${this.score(a) || "–"}`, max, blocked: this.score(a) >= max ? `Already ${max}, the most this can give` : undefined}));
+			// What the Dungeon Master added to a finished number doesn't use up what the rules give
+			const options: Option[] = from.map(a => ({id: a, label: ABILITY_NAME[a], note: `${this.score(a) || "–"}`, max, blocked: this.plainScore(a) >= max ? `Already ${max}, the most this can give` : undefined}));
 			// A second point in the same score must still fit under the limit
-			const got = this.pick({id, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: points, each, options, owner: o});
-			for (const a of got) this.raise(a as Ability, by, max, o.src);
+			// High scores can leave room for fewer points than the rules give. Asking for the rest would never end
+			const room = from.reduce((n, a) => n + Math.max(0, Math.min(each, Math.floor((max - this.plainScore(a)) / by))), 0);
+			const got = this.pick({id, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: Math.min(points, room), each, options, owner: o});
+			// Two points in one score are one line of the sum
+			for (const a of new Set(got)) this.raise(a as Ability, by * got.filter(x => x === a).length, max, o.src);
 			o.ability ??= got[0] as Ability | undefined;
 			return got;
 		};

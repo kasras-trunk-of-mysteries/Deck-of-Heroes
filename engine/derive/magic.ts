@@ -1,6 +1,6 @@
 // What magic items do for whoever carries, wears or is attuned to them. All of it comes from the item's own data fields.
 import type {Ent} from "../loader/copy.ts";
-import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type GearItem, type Src} from "../model.ts";
+import {ABILITIES, ABILITY_NAME, cap, num, signed, sum, type Ability, type GearItem, type Src} from "../model.ts";
 import {plain} from "../text.ts";
 import type {Build, Owner} from "./build.ts";
 
@@ -12,8 +12,11 @@ const inHand = (i: Ent): boolean => ["LA", "MA", "HA", "S"].includes(kindOf(i));
 
 export interface Attunement { id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string }
 
+/** What an item is known by: one the Dungeon Master changed isn't the book's own any more. */
+export const keyOf = (i: Ent): string => i._key ?? i._uid;
+export const attunedTo = (b: Build, i: Ent): boolean => !i.reqAttune || !!b.char.attuned?.includes(keyOf(i));
 /** Whether this item works for the hero right now. */
-export const working = (b: Build, g: GearItem): boolean => !!g.ent && (!g.ent.reqAttune || !!b.char.attuned?.includes(g.uid));
+export const working = (b: Build, g: GearItem): boolean => !!g.ent && attunedTo(b, g.ent);
 
 function whoMay (b: Build, i: Ent): string | undefined {
 	const tags: any[] = i.reqAttuneTags ?? [];
@@ -34,8 +37,8 @@ function whoMay (b: Build, i: Ent): string | undefined {
 
 export function attunements (b: Build, gear: GearItem[]): Attunement[] {
 	const seen = new Set<string>();
-	return gear.filter(g => g.ent?.reqAttune && !seen.has(g.uid) && seen.add(g.uid)).map(g => ({
-		id: g.id, name: g.name, uid: g.uid, needs: g.ent!.reqAttune === true ? "" : plain(String(g.ent!.reqAttune)), on: working(b, g), blocked: whoMay(b, g.ent!),
+	return gear.filter(g => g.ent?.reqAttune && !seen.has(g.key) && seen.add(g.key)).map(g => ({
+		id: g.id, name: g.name, uid: g.key, needs: g.ent!.reqAttune === true ? "" : plain(String(g.ent!.reqAttune)), on: working(b, g), blocked: whoMay(b, g.ent!),
 	}));
 }
 
@@ -43,17 +46,17 @@ export function wearMagic (b: Build, gear: GearItem[]): void {
 	const done = new Set<string>();
 	for (const g of gear) {
 		const i = g.ent;
-		if (!i || !isMagic(i) || done.has(g.uid) || !working(b, g)) continue;
-		done.add(g.uid);
-		const src: Src = {label: g.name, kind: "item", uid: g.uid};
-		const o: Owner = {id: `item:${g.uid}`, src, ent: i, step: "gear", level: b.level, from: g.name};
+		if (!i || !isMagic(i) && !g.made || done.has(g.key) || !working(b, g)) continue;
+		done.add(g.key);
+		const src: Src = {label: g.name, kind: "item", uid: g.key};
+		const o: Owner = {id: `item:${g.key}`, src, ent: i, step: "gear", level: b.level, from: g.name};
 		if (i.ability) scores(b, i, o);
-		if (i.bonusAc && !inHand(i)) b.acBonus.push({value: plusOf(i.bonusAc), src, when: () => true});
-		if (i.bonusSavingThrow) b.saveBonus.push({on: "all", part: () => ({label: g.name, value: plusOf(i.bonusSavingThrow), src})});
+		if (plusOf(i.bonusAc) && !inHand(i)) b.acBonus.push({value: plusOf(i.bonusAc), src, when: () => true});
+		if (plusOf(i.bonusSavingThrow)) b.saveBonus.push({on: "all", part: () => ({label: g.name, value: plusOf(i.bonusSavingThrow), src})});
 		if (i.bonusSavingThrowConcentration) b.note("save:con", `${i.bonusSavingThrowConcentration} to keep Concentration`, src);
-		if (i.bonusAbilityCheck) { b.skillBonus.push({on: () => true, part: () => ({label: g.name, value: plusOf(i.bonusAbilityCheck), src})}); b.initiative.push({label: g.name, value: plusOf(i.bonusAbilityCheck), src}); b.note("checks", `${i.bonusAbilityCheck} to every ability check`, src); }
-		if (i.bonusSpellAttack) b.spellAttack.push({label: g.name, value: plusOf(i.bonusSpellAttack), src});
-		if (i.bonusSpellSaveDc) b.spellDc.push({label: g.name, value: plusOf(i.bonusSpellSaveDc), src});
+		if (plusOf(i.bonusAbilityCheck)) { b.skillBonus.push({on: () => true, part: () => ({label: g.name, value: plusOf(i.bonusAbilityCheck), src})}); b.initiative.push({label: g.name, value: plusOf(i.bonusAbilityCheck), src}); b.note("checks", `${signed(plusOf(i.bonusAbilityCheck))} to every ability check`, src); }
+		if (plusOf(i.bonusSpellAttack)) b.spellAttack.push({label: g.name, value: plusOf(i.bonusSpellAttack), src});
+		if (plusOf(i.bonusSpellSaveDc)) b.spellDc.push({label: g.name, value: plusOf(i.bonusSpellSaveDc), src});
 		if (i.bonusSpellDamage) b.note("spells", `${i.bonusSpellDamage} to spell damage`, src);
 		if (i.bonusProficiencyBonus) b.pbMore.push({label: g.name, value: plusOf(i.bonusProficiencyBonus), src});
 		for (const r of [i.resist ?? []].flat()) if (typeof r === "string") b.addResist(cap(r), src);

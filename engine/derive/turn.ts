@@ -95,12 +95,12 @@ export function turnOf (s: Sheet, db: Db, edition: Edition): Turn {
 	}
 	for (const g of s.gear) {
 		if (!g.ent?.entries) continue;
-		const a = s.attunement.items.find(x => x.uid === g.uid);
-		if (a && !a.on) { rest.push({name: g.name, kind: "item", uid: g.uid, why: "not attuned"}); continue; }
+		const a = s.attunement.items.find(x => x.uid === g.key);
+		if (a && !a.on) { rest.push({name: g.name, kind: "item", uid: g.key, why: "not attuned"}); continue; }
 		const before = moves.length;
-		add(g.name, "item", g.uid, g.ent.entries, {item: true, uses: s.resources.filter(r => r.from.uid === g.uid)});
+		add(g.name, "item", g.key, g.ent.entries, {item: true, uses: s.resources.filter(r => r.from.uid === g.key)});
 		// Plain gear that says nothing about a turn needn't be named
-		if (moves.length === before && rest.at(-1)?.uid === g.uid && (!g.ent.rarity || g.ent.rarity === "none")) rest.pop();
+		if (moves.length === before && rest.at(-1)?.uid === g.key && !g.made && (!g.ent.rarity || g.ent.rarity === "none")) rest.pop();
 	}
 
 	// A second weapon in the other hand

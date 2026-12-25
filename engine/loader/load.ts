@@ -58,7 +58,8 @@ export class Db {
 	all (kind: Kind): Ent[] { return this.lists.get(kind) || []; }
 	kinds (): Kind[] { return [...this.lists.keys()]; }
 	/** Looks up by full identity, e.g. `get("feat", "alert|xphb")`. */
-	get (kind: Kind, uid: string): Ent | undefined { return this.index.get(`${kind}:${uid.toLowerCase()}`); }
+	/** An item changed by the Dungeon Master has a mark behind its uid. Here it is the book's own. */
+	get (kind: Kind, uid: string): Ent | undefined { return this.index.get(`${kind}:${(kind === "item" ? uid.split("#")[0] : uid).toLowerCase()}`); }
 	need (kind: Kind, uid: string): Ent {
 		const e = this.get(kind, uid);
 		if (!e) throw new Error(`${kind} "${uid}" is not in the rules data`);

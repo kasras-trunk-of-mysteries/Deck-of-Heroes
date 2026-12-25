@@ -119,7 +119,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		const v = char.abilities.scores[a];
 		if (v == null) continue;
 		set.add(a);
-		b.scores[a].push({label: "Starting score", value: v});
+		b.scores[a].push({label: char.abilities.method === "dm" ? "Your DM gave you" : "Starting score", value: v});
 	}
 
 	// Level 1: origin first, so class choices can see what the hero already has
@@ -179,7 +179,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		const fix = b.rules.get(`background:${background._uid}`)?.gear;
 		askPackage(b, bag, bgOwner, byText(db, background, fix ? fix(background.startingEquipment) : background.startingEquipment), "bg:gear");
 	}
-	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid});
+	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid, tag: g.tag});
 	bag.coins += (char.coins ?? 0) + Math.round((char.dm?.num?.coins ?? 0) * 100) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0);
 
 	wearMagic(b, bag.items);

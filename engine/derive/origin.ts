@@ -18,7 +18,7 @@ export function ownOrigin (b: Build, e: Ent, o: Owner, skip: string[]): Ent {
 	// "take any ability score increase you gain in your race or subrace and apply it to an ability score of your choice. If you gain more than one increase, you can't apply those increases to the same ability score"
 	const rises = (a: any): number[] => [...ABILITIES.filter(k => a[k] > 0).map(k => a[k]), ...(a.choose?.weighted?.weights ?? (a.choose ? Array(a.choose.count ?? 1).fill(a.choose.amount ?? 1) : []))].sort((x, y) => y - x);
 	const bound = (a: any): boolean => ABILITIES.some(k => a[k] > 0) || (a.choose && !free(a.choose.weighted?.from ?? a.choose.from, ABILITIES.length));
-	if (e.ability.some(bound)) {
+	if (e.ability.some(bound) && !b.counted(o.src)) {
 		const now = e.ability.length === 1 ? ABILITIES.filter(k => e.ability[0][k] > 0).map(k => `${ABILITY_NAME[k]} ${signed(e.ability[0][k])}`).join(", ") : "";
 		offer("ability", "Ability score increases", now, () => {
 			const lists = e.ability.map((a: any) => ({...Object.fromEntries(ABILITIES.filter(k => a[k] < 0).map(k => [k, a[k]])), choose: {weighted: {from: [...ABILITIES], weights: rises(a)}}}));

@@ -8,6 +8,7 @@
 	import Heroes from "./table/Heroes.svelte";
 	import Opening from "./table/Opening.svelte";
 	import Gifts from "./table/Gifts.svelte";
+	import Making from "./table/Making.svelte";
 	import Over from "./table/Over.svelte";
 
 	/** One deep colour per class, used for ink accents and card fronts. */
@@ -43,6 +44,7 @@
 		</div>
 	{/key}
 	{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
+	{#if game.making && game.hero}{#key game.making}<div class="noprint"><Making id={game.making} /></div>{/key}{/if}
 	<div class="noprint"><Over /></div>
 </div>
 

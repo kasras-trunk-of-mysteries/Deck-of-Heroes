@@ -1,16 +1,18 @@
 <script lang="ts">
 	// The same hero on paper: one page of numbers, then a turn at a glance, every rule in full, and a card for each spell. Two columns, so that a phone can show one at a time.
 	import {coins, plain, signed, type Feature} from "../../../engine/index.ts";
-	import {faithOf, spellDuration, spellLine, spellParts, spellRange, spellsOnce, spellTime} from "../lib/facts.ts";
+	import {facts, faithOf, spellDuration, spellLine, spellParts, spellRange, spellsOnce, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
+	import Rich from "../text/Rich.svelte";
 	import Fight from "./Fight.svelte";
 	import Statblock from "../text/Statblock.svelte";
 	import Stats from "./Stats.svelte";
 	import Turn from "./Turn.svelte";
 	let {who, features}: {who: string; features: Feature[]} = $props();
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
+	const made = $derived(s.gear.filter(g => g.made && g.ent));
 	const names = (l: {name: string}[]) => l.map(x => x.name).join(", ");
 </script>
 
@@ -32,6 +34,10 @@
 		<h2>Features</h2>
 		{#each features as f (f.uid + (f.parent ?? ""))}<article class="entry"><h3>{f.name} <small>{f.from}</small></h3>{#if f.numbers.length}<p class="nums">{f.numbers.map(n => `${n.label} ${n.plus && n.num.value >= 0 ? "+" : ""}${n.num.value}${n.unit ?? ""}`).join(", ")}</p>{/if}<Entries entries={f.entries} depth={2} mine refs="skip" /></article>{/each}
 	</div>
+	{#if made.length}<div class="rules">
+		<h2>Gear from your DM</h2>
+		{#each made as g (g.id)}<article class="entry"><h3>{g.name} <small>{g.name === g.ent!.name ? "" : g.ent!.name}</small></h3><p class="nums">{#each facts(game.db!, g.ent!).filter(f => f[0]) as [k, v], i}{i ? "; " : ""}{k} <Rich text={v} />{/each}</p><Entries entries={g.ent!.entries ?? []} depth={2} mine /></article>{/each}
+	</div>{/if}
 	{#if s.spells.length}
 		<div class="rules cards"><h2>Spells</h2>{#each spellsOnce(s).toSorted((a, b) => a.ent.level - b.ent.level || a.ent.name.localeCompare(b.ent.name)) as p (p.uid + p.from.label)}
 			<article class="entry"><h3>{p.ent.name}</h3><p class="kind">{[spellLine(p.ent), p.how === "book" ? "In your spellbook, not prepared" : "", p.free ? `${p.free.max.value} free, ${p.free.back}` : "", p.use, p.dc ? `Save DC ${p.dc}` : "", p.from.label].filter(Boolean).join(". ")}</p>

@@ -15,7 +15,10 @@
 	let {kind, uid, part, mine = false, small = false, bare = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean; /** Without its name and facts, which already stand beside it. */ bare?: boolean} = $props();
 	const db = game.db!;
 	setContext("reading", () => uid);
-	const e = $derived(db.need(kind, uid));
+	const e = $derived(kind === "item" ? game.item(uid) : db.need(kind, uid));
+	/** What the Dungeon Master says about a changed item stands apart from the book's own text. */
+	const said = $derived<string[]>(e._said ?? []);
+	const own = $derived(said.length ? e.entries.slice(said.length) : e.entries);
 	/** Facts whose rule goes by another name. */
 	const LABEL: Record<string, string> = {Range: "Spell Range", Mastery: "Weapon Mastery"};
 	const fluff = $derived(db.fluff.get(`${kind}:${e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid}`));
@@ -42,6 +45,7 @@
 	{#if !bare}<header>
 		<h2>{part ?? printed(e)}</h2>
 		{#if list[0]?.[0] === ""}<p class="kind">{list[0][1]}</p>{:else}<p class="kind">{noun(kind)}</p>{/if}
+		{#if e._made}<p class="kind">{e._called ? `${e.name}, changed by your DM` : "Changed by your DM"}</p>{/if}
 	</header>
 	{/if}{#if !bare && list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt><Term word={LABEL[k] ?? k}>{k}</Term></dt><dd><Rich text={v} /></dd></div>{/each}</dl>{/if}
 
@@ -65,7 +69,8 @@
 		<Entries entries={e.entries} depth={1} {mine} />
 		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}
 	{:else}
-		{#if e.entries}<Entries entries={kind === "itemProperty" ? e.entries.flatMap((x: any) => (x.name === printed(e) ? x.entries : [x])) : e.entries} depth={1} {mine} />{/if}
+		{#each said as x}<p class="said">{x}</p>{/each}
+		{#if own?.length}<Entries entries={kind === "itemProperty" ? own.flatMap((x: any) => (x.name === printed(e) ? x.entries : [x])) : own} depth={1} {mine} />{/if}
 		{#each masteries as m}<p><span class="run">{m.name}.</span> <Rich text={m.entries[0]} {mine} /></p>{/each}
 		{#if e.entriesHigherLevel}<Entries entries={e.entriesHigherLevel} depth={2} {mine} />{/if}
 		{#if e.packContents}<p><span class="run">Holds</span> {e.packContents.map((c: any) => { const uid = typeof c === "string" ? c : c.item; return `${c.quantity ? `${c.quantity} ` : ""}${uid ? db.get("item", uid)?.name ?? uid.split("|")[0] : c.special}`; }).join(", ")}.</p>{/if}
@@ -81,6 +86,7 @@
 	dt { font-weight: 700; white-space: nowrap; }
 	dd { margin: 0; }
 	hr { border: 0; border-top: 1px solid rgb(122 90 34 / .5); margin: 20px 0 14px; }
+	.said { font-style: italic; margin: 0 0 8px; }
 	.small h2 { font-size: 28px; }
 	.small { font-size: 16.5px; }
 </style>

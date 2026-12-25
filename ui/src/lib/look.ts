@@ -24,7 +24,7 @@ export function apart (then: Character, now: Character): string {
 	if (JSON.stringify(then.abilities.scores) !== JSON.stringify(now.abilities.scores)) out.push("other ability scores");
 	const picks = [...new Set([...Object.keys(then.picks), ...Object.keys(now.picks)])].filter(k => JSON.stringify([...then.picks[k] ?? []].sort()) !== JSON.stringify([...now.picks[k] ?? []].sort())).length;
 	if (picks) out.push(`${picks} ${picks === 1 ? "choice" : "choices"} different`);
-	if (JSON.stringify([then.gear, then.dropped ?? [], then.coins, then.worn, then.attuned ?? []]) !== JSON.stringify([now.gear, now.dropped ?? [], now.coins, now.worn, now.attuned ?? []])) out.push("other gear");
+	if (JSON.stringify([then.gear, then.made, then.dropped ?? [], then.coins, then.worn, then.attuned ?? []]) !== JSON.stringify([now.gear, now.made, now.dropped ?? [], now.coins, now.worn, now.attuned ?? []])) out.push("other gear");
 	if (JSON.stringify([then.dm, then.extras ?? []]) !== JSON.stringify([now.dm, now.extras ?? []])) out.push("other DM changes");
 	const {portrait: a, ...was} = then.details, {portrait: b, ...is} = now.details;
 	if (a !== b) out.push("another picture");

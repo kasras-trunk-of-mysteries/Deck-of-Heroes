@@ -13,6 +13,10 @@
 	import Versus from "./Versus.svelte";
 	import Words from "./Words.svelte";
 	const note = $derived(game.notes.at(-1));
+	/** The item being read, if the hero carries it: then the Dungeon Master may change it. While one is being changed, its paper is open already. */
+	const mine = $derived(note?.kind === "item" && !game.making ? game.sheet?.gear.find(g => g.ent && g.key === note.uid) : undefined);
+	/** The weapon behind an attack's number. */
+	const weapon = $derived.by(() => { const m = /^(?:hit|damage):(.+)$/.exec(game.sum?.num.id ?? ""); return m && !game.making ? game.sheet?.gear.find(g => g.ent && g.key === m[1]) : undefined; });
 	const go = $derived({y: 22, duration: game.still ? 0 : 200});
 	let credits = $state(false);
 	/** Set while the Dungeon Master's number is being typed. */
@@ -98,6 +102,7 @@
 	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.notes = []; }}>
 		{#key note}<div class="sheet paper" in:fly={go} role="dialog" aria-label="Rule">
 			<div class="scroll in"><Reading kind={note.kind} uid={note.uid} small mine /></div>
+			{#if mine}<button class="words quiet" onclick={() => { game.making = mine.id.replace("*", ""); game.notes = []; }}>DM override</button>{/if}
 			<div class="ends">{#if game.notes.length > 1}<button class="words" onclick={() => (game.notes = game.notes.slice(0, -1))}>Back</button>{/if}<button class="words" onclick={() => (game.notes = [])}>Close</button></div>
 		</div>{/key}
 	</div>
@@ -125,6 +130,7 @@
 						{#if by}<button class="link" onclick={() => tune(rules)}>Back to {s.plus ? signed(rules) : rules}</button>{/if}
 					</div>
 				{:else}<button class="words quiet" onclick={() => (tuning = true)}>DM override</button>{/if}
+				{#if weapon}<button class="words quiet" onclick={() => { game.making = weapon.id.replace("*", ""); game.sum = null; }}>Change the weapon itself: its name, dice and more</button>{/if}
 			{/if}
 			<div class="ends"><button class="words" onclick={() => (game.sum = null)}>Close</button></div>
 		</div>

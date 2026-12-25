@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, cap, coins, creatureLine, DAMAGE, plain, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
+import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isShield, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -78,6 +78,15 @@ export const tableCell = (v: any): string => (v && typeof v === "object" ? (v.ty
 /** A mastery is written as "Vex|XPHB", or with a note beside it. */
 export const masteryUid = (m: any): string => String(m.uid ?? m);
 
+/** What a changed item adds, which no text of the book mentions. */
+function madeFacts (e: Ent): Fact[] {
+	const m = bookOf(e), plus = (n = 0) => (n ? signed(n) : ""), out: Fact[] = [];
+	if (e.weapon) out.push(["To hit", plus(m.hit)], ["Added damage", plus(m.damage)], ["Critical Hit", m.crit! < 20 ? `${m.crit} to 20` : ""]);
+	const g = m.gives!;
+	out.push([isArmor(e) || isShield(e) ? "Bonus to Armor Class" : "Armor Class", plus(g.ac)], ["Saving throws", plus(g.saves)], ["Ability checks", plus(g.checks)], ["Spell attack", plus(g.spellAttack)], ["Spell save DC", plus(g.spellDc)], ["Speed", e._made.gives?.speed ? `${signed(e._made.gives.speed)} feet` : ""], ["Attunement", e.reqAttune ? "Needed" : ""]);
+	return out;
+}
+
 export function properties (db: Db, i: Ent): string {
 	return (i.property || []).map((p: any) => {
 		const uid = String(p.uid ?? p);
@@ -104,7 +113,9 @@ export function facts (db: Db, e: Ent): Fact[] {
 		case "feat": add("", FEAT_KIND[e.category] ?? "Feat"); add("Prerequisite", prerequisite(e)); add("Raises", increase(e)); break;
 		case "item": {
 			add("", itemLine(db, e));
-			if (e.dmg1) add("Damage", `${e.dmg1} ${DAMAGE[e.dmgType] ?? ""}`);
+			if (e.dmg1) add("Damage", `${e.dmg1} ${DAMAGE[e.dmgType] ?? ""}${e._more ? ` + ${e._more.dice} ${DAMAGE[e._more.type] ?? ""}` : ""}`);
+			// Magic items explain their bonus in the text. For an item the DM changed nobody else says it
+			if (e._made) for (const [k, v] of madeFacts(e)) add(k, v);
 			if (e.ac) add("Armor Class", /^S/.test(e.type) ? `+${e.ac}` : /^LA/.test(e.type) ? `${e.ac} + Dexterity modifier` : /^MA/.test(e.type) ? `${e.ac} + Dexterity modifier (max 2)` : e.ac);
 			add("Strength", e.strength && `${e.strength} or your Speed drops by 10 feet`);
 			add("Stealth", e.stealth && "Disadvantage");

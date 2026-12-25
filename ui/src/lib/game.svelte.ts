@@ -1,5 +1,5 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, loadRules, newCharacter, plain, type Ability, type Character, type Choice, type Db, type Edition, type Kind, newPlay, type Num, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, loadRules, newCharacter, plain, setMade, type Ability, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Made, newPlay, type Num, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
 import {bridge} from "./bridge.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
 
@@ -30,6 +30,8 @@ class Game {
 
 	/** The list of things a Dungeon Master can give. */
 	gifts = $state(false);
+	/** The piece of gear the Dungeon Master is changing, by its id. */
+	making = $state<string | null>(null);
 	/** What happens to the hero at the table. Kept in a file of its own, with its own undo. */
 	play = $state.raw<Play | null>(null);
 	playPast = $state.raw<Play[]>([]);
@@ -163,11 +165,14 @@ class Game {
 
 	// ------------------------------------------------------------ changes
 
-	change (f: (c: Character) => void): void {
+	/** The last change made with a tag. Digits typed one after another carry the same one and are undone together. */
+	private typing = "";
+	change (f: (c: Character) => void, tag = ""): void {
 		const c = structuredClone(this.hero!);
 		f(c);
 		c.updated = new Date().toISOString();
-		this.past = [...this.past.slice(-199), {hero: this.hero!, at: this.at}];
+		if (!tag || tag !== this.typing || !this.past.length) this.past = [...this.past.slice(-199), {hero: this.hero!, at: this.at}];
+		this.typing = tag;
 		this.future = [];
 		this.set(c);
 	}
@@ -188,6 +193,7 @@ class Game {
 	undo (): void {
 		const p = this.past.at(-1);
 		if (!p || !this.hero) return;
+		this.typing = "";
 		this.future = [{hero: this.hero, at: this.at}, ...this.future];
 		this.past = this.past.slice(0, -1);
 		this.at = p.at;
@@ -231,6 +237,15 @@ class Game {
 	allow (choice: string, option: string): void { const key = `${choice}>${option}`; this.change(c => { const a = c.dm?.allow ?? []; c.dm = {...c.dm, allow: a.includes(key) ? a.filter(x => x !== key) : [...a, key]}; }); }
 	/** Adds something the Dungeon Master gave beyond the rules, or takes it back. */
 	give (key: string): void { this.change(c => { const e = c.extras ?? []; c.extras = e.includes(key) ? e.filter(k => k !== key) : [...e, key]; }); }
+	/** The piece of gear behind an id. Of a stack with one changed item, that one. */
+	gearAt (id: string): GearItem | undefined { const l = this.sheet?.gear ?? []; return l.find(g => g.id === `${id}*`) ?? l.find(g => g.id === id); }
+	/** Changes a piece of gear by the Dungeon Master's word. Words typed in one field are one step back. */
+	remake (id: string, f: (m: Made) => void, tag = ""): void {
+		const g = this.gearAt(id), sheet = this.sheet!;
+		if (g?.ent) this.change(c => { const m = structuredClone(g.made ?? {}); f(m); setMade(c, sheet.gear, g, m, this.db!.need("item", g.uid)); }, tag && `made:${id}:${tag}`);
+	}
+	/** An item as this hero has it: the Dungeon Master's version, or the book's. */
+	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? this.db!.need("item", uid); }
 	/** Attunes to a magic item, or lets go of it. */
 	attune (uid: string): void { this.change(c => { c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid]; }); }
 	points (choice: Choice, picked: string[]): void { this.change(c => { c.picks[choice.id] = picked; }); }
@@ -238,7 +253,7 @@ class Game {
 
 	// ------------------------------------------------------------ moving along the path
 
-	go (id: string): void { this.at = id; }
+	go (id: string): void { this.at = id; this.typing = ""; }
 	/** Still undecided, and not put off for later. Something optional waits until it was seen once, but not in a finished hero. */
 	private waits (p: Stop): boolean {
 		const c = this.hero;
