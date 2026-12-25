@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
-	import {ABILITY_NAME, coins, extraName, plain, signed, worldOf, type Feature} from "../../../engine/index.ts";
+	import {ABILITY_NAME, coins, extraName, plain, signed, type Feature} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {faithOf, spellLine, spellsOnce} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
@@ -11,6 +11,7 @@
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
 	import {kin} from "../lib/look.ts";
+	import Campaign from "./Campaign.svelte";
 	import Companions from "./Companions.svelte";
 	import Fight from "./Fight.svelte";
 	import Print from "./Print.svelte";
@@ -18,12 +19,13 @@
 	import Turn from "./Turn.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!);
 	const who = $derived([kin(s), s.classes.map(c => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass.name})` : ""}`).join(", ")].filter(Boolean).join(" "));
-	type Page = "Combat" | "My turn" | "Features" | "Spells" | "Companions" | "Gear" | "Story";
-	const pages = $derived<Page[]>(["Combat", "My turn", "Features", ...(s.spells.length ? ["Spells" as Page] : []), ...(s.companions.length ? ["Companions" as Page] : []), "Gear", "Story"]);
+	type Page = "Combat" | "My turn" | "Features" | "Spells" | "Companions" | "Gear" | "Campaign" | "Story";
+	const pages = $derived<Page[]>(["Combat", "My turn", "Features", ...(s.spells.length ? ["Spells" as Page] : []), ...(s.companions.length ? ["Companions" as Page] : []), "Gear", ...(s.sidekick ? [] : ["Campaign" as Page]), "Story"]);
 	let page = $state<Page>("Combat");
 	const ORDER = ["Class", "Subclass", "Species", "Background", "Feats", "Other"];
 	const features = $derived(s.features.filter(f => !f.quiet).toSorted((a, b) => ORDER.indexOf(sort(a)) - ORDER.indexOf(sort(b))));
-	const top = $derived(features.filter(f => !f.parent));
+	/** What a group gives stands on the page of the campaign, and again on paper. */
+	const top = $derived(features.filter(f => !f.parent && f.kind !== "group"));
 	const under = (f: Feature) => features.filter(x => x.parent === f.uid);
 	const orphans = $derived(features.filter(f => f.parent && !top.some(t => t.uid === f.parent)));
 	const from = $derived(ORDER.filter(g => [...top, ...orphans].some(f => sort(f) === g)));
@@ -117,6 +119,7 @@
 						{/each}
 					{/each}
 				{:else if page === "Companions"}<Companions />
+				{:else if page === "Campaign"}<Campaign />
 				{:else if page === "Gear"}
 					<h2>Pack</h2>
 					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class={["link", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => game.read_("item", g.key)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.key)}{@const a = s.attunement.items.find(x => x.uid === g.key)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
@@ -128,7 +131,7 @@
 					{#each [["Armor", s.armor], ["Weapons", s.weapons], ["Tools", s.tools], ["Languages", s.languages]] as const as [k, l]}{#if l.length}<p class="line"><strong>{k}.</strong> {l.map(x => x.name).join(", ")}</p>{/if}{/each}
 				{:else}
 					<h2>{hero.name || "Unnamed hero"}</h2>
-					{#each [["World", worldOf(hero)?.name], ["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong><Term word={k!}>{k}</Term>.</strong> {v}</p>{/if}{/each}
+					{#each [["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong><Term word={k!}>{k}</Term>.</strong> {v}</p>{/if}{/each}
 					<label class="line"><strong>Notes</strong><textarea rows="8" value={hero.details.notes ?? ""} onchange={e => game.change(c => { c.details.notes = e.currentTarget.value; })}></textarea></label>
 					<p class="line more"><button class="link" onclick={() => (game.history = hero)}>Go back to an earlier version</button></p>
 				{/if}

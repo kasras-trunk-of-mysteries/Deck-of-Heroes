@@ -19,7 +19,7 @@ Good to know:
 - **Your campaign's world**: say whether you play in Dragonlance, Eberron, Ravenloft or one of 24 others, and its people, feats and backgrounds come first. Bonus feats and gifts that world hands out are asked for by themselves.
 - **DM override**: tap any number on the sheet to see how it adds up, and to change it if your Dungeon Master says so. Choices the rules forbid can be allowed the same way.
 - **Your own gear**: tap a weapon, armor or any other item and choose "DM override" to change its name, dice, bonuses and more. "Add a custom one" on the Gear page starts from the closest item in the books. The changed piece counts everywhere: attacks, Armor Class, weight, play mode and the PDF.
-- **Make your own**: if no book has it, every deck, list and the Gear page lets you make it: a class, subclass, species, background, feat, spell, item, creature, language, skill, god or gift, or one more answer to any other question. Start from one in the book or from nothing, write what it says, and pick what it changes from a list of effects. Those effects are counted on the sheet like the book's own.
+- **Make your own**: if no book has it, every deck, list and the Gear page lets you make it: a class, subclass, species, background, feat, spell, item, creature, language, skill, god, gift or group, or one more answer to any other question. Start from one in the book or from nothing, write what it says, and pick what it changes from a list of effects. Those effects are counted on the sheet like the book's own.
 - **Levels 1 to 20** and **Compare** are under every class and subclass card: what each level brings, and two cards side by side with the differences marked. Every other deck has Compare too.
 - **Words of the game** with a dotted line under them open their exact rule when tapped. While playing, "Look up a word" finds any other.
 - **My turn** (sheet) sorts what your hero can do into action, bonus action, reaction and free. What the book doesn't say clearly stands under "Check the text".
@@ -27,11 +27,12 @@ Good to know:
 - **Save as PDF** (sheet) writes the whole sheet with spells and features, for a phone or a printer.
 - **Go back to an earlier version**: the three dots on a hero's card. The version you had until then is kept as well.
 - **Add something your DM gave you** (sheet, Features) gives feats, blessings, spells, skills and more outside the rules of your class.
+- **Campaign** (sheet): who your hero belongs to. Join a faction, guild, house, god, patron, company or student club from any of the books (238 of them) and count renown or piety up and down; what each step brings appears by itself.
 - **Table rules** (top right while building) has the switch that mixes both editions, and for 2014 heroes the one that lets them change what their species brings.
 
 ## What it can build
 
-Everything a player can choose in the books by Wizards of the Coast that 5etools 2.42.0 contains, in both editions: 43 classes counting each edition and setting (25 by name), 367 subclasses, 372 species and lineages, 175 backgrounds, 326 feats, 1038 spells, every item, multiclassing, companions, familiars, Wild Shape, sidekicks, blessings, charms and dark gifts. The World of Warcraft books and the playtest Mystic are included and marked with their book. Books by other publishers aren't in it.
+From the books by Wizards of the Coast that 5etools 2.42.0 contains, in both editions: 43 classes counting each edition and setting (25 by name), 367 subclasses, 372 species and lineages, 175 backgrounds, 326 feats, 1038 spells, every item, multiclassing, companions, familiars, Wild Shape, sidekicks, blessings, charms and dark gifts. The World of Warcraft books and the playtest Mystic are included and marked with their book. Books by other publishers aren't in it.
 
 ## Building it
 

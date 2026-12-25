@@ -31,6 +31,8 @@
 	const wrong = $derived(typing?.v.trim() && fields.some(x => x.t === "words" && x.k === typing!.k && x.fits && !x.fits.test(typing!.v.trim())) ? typing.k : "");
 	function write (x: Field & {t: "words"}, v: string): void { typing = {k: x.k, v}; if (!v.trim() || !x.fits || x.fits.test(v.trim())) set(x.k, v.trim() ? v : null, x.k); }
 
+	/** What the number beside each part counts: a level, or the group's own score. */
+	const counted = $derived(form?.parts?.levels ? (form.parts.by ? form.parts.by(f) : "Level") : null), most = $derived(form?.parts?.max ?? 20), least = $derived(form?.parts?.by ? 0 : 1);
 	let part = $state<string | null>(null);
 	const parts = $derived(o?.parts ?? []);
 	const inPart = (id: string, g: (p: OwnPart) => void, typing = "") => change(x => g(x.parts!.find(p => p.id === id)!), typing && `${id}:${typing}`);
@@ -94,7 +96,7 @@
 							{#if part === p.id}
 								<div class="part">
 									<input class="field big" type="text" maxlength="80" placeholder={form.parts.hold} aria-label="Name of this part" value={p.name} oninput={e => { const v = e.currentTarget.value; inPart(p.id, y => { y.name = v; }, "name"); }}>
-									{#if form.parts.levels}<label class="line"><span>From level</span><input class="num" type="number" min="1" max="20" value={p.at ?? 1} onchange={e => { const v = Math.min(20, Math.max(1, Math.round(e.currentTarget.valueAsNumber) || 1)); e.currentTarget.value = String(v); inPart(p.id, y => { y.at = v; }); }}></label>{/if}
+									{#if counted}<label class="line"><span>From {counted.toLowerCase()}</span><input class="num" type="number" min={least} max={most} value={p.at ?? least} onchange={e => { const v = Math.min(most, Math.max(least, Math.round(e.currentTarget.valueAsNumber) || least)); e.currentTarget.value = String(v); inPart(p.id, y => { y.at = v; }); }}></label>{/if}
 									{#if form.parts.attack}
 										<label class="line"><span>It is a</span><select aria-label="Kind of part" value={p.what ?? "trait"} onchange={e => { const v = e.currentTarget.value as OwnPart["what"]; inPart(p.id, y => { y.what = v; }); }}>{#each WHATS as [v, t]}<option value={v}>{t}</option>{/each}</select></label>
 										{#if (p.what ?? "trait") !== "trait"}<div class="line"><span>As an attack</span><input class="num" type="number" min="-5" max="30" placeholder="+4" aria-label="Attack bonus" value={p.hit ?? ""} onchange={e => { const v = e.currentTarget.valueAsNumber; inPart(p.id, y => { if (Number.isFinite(v)) y.hit = v; else delete y.hit; }); }}><small>to hit</small><input class="num wide" type="text" placeholder="1d6 + 2" aria-label="Damage dice" value={p.dice ?? ""} onchange={e => { const v = e.currentTarget.value.trim(); inPart(p.id, y => { if (/^\d{0,2}d\d+( ?[+-] ?\d+)?$/i.test(v)) y.dice = v; else { delete y.dice; } }); if (!/^\d{0,2}d\d+( ?[+-] ?\d+)?$/i.test(v)) e.currentTarget.value = ""; }}><select aria-label="Kind of damage" value={p.damage ?? "Bludgeoning"} onchange={e => { const v = e.currentTarget.value; inPart(p.id, y => { y.damage = v; }); }}>{#each KINDS as k}<option value={k}>{k}</option>{/each}</select></div>{/if}
@@ -103,7 +105,7 @@
 									{#if !form.parts.attack}<Gains title="What it changes" gains={p.gains ?? []} change={(g, t) => inPart(p.id, y => { y.gains ??= []; g(y.gains); }, t && `gain:${t}`)} />{/if}
 									<p class="ends"><button class="words" onclick={() => { change(x => { x.parts = x.parts!.filter(y => y.id !== p.id); }); part = null; }}>Take it away</button><button class="words" onclick={() => (part = null)}>Fold it up</button></p>
 								</div>
-							{:else}<button class="line row" onclick={() => (part = p.id)}><b>{p.name.trim() || "Without a name"}</b>{#if form.parts.levels}<small>level {p.at ?? 1}</small>{/if}</button>{/if}
+							{:else}<button class="line row" onclick={() => (part = p.id)}><b>{p.name.trim() || "Without a name"}</b>{#if counted}<small>{counted.toLowerCase()} {p.at ?? least}</small>{/if}</button>{/if}
 						{/each}
 						<button class="words add" onclick={addPart}>Add {form.parts.one}</button>
 					{/if}

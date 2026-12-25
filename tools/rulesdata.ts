@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import {CHAPTERS, makeChapters} from "./chapters.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 export const DATA = path.join(root, "rules-dev/data");
@@ -24,5 +25,6 @@ export function layOut (to: string): number {
 	fs.rmSync(to, {recursive: true, force: true});
 	const list = files();
 	for (const f of list) { fs.mkdirSync(path.dirname(path.join(to, f)), {recursive: true}); fs.copyFileSync(path.join(DATA, f), path.join(to, f)); }
-	return list.length;
+	fs.writeFileSync(path.join(to, CHAPTERS), makeChapters(DATA));
+	return list.length + 1;
 }

@@ -26,6 +26,7 @@ export function apart (then: Character, now: Character): string {
 	if (picks) out.push(`${picks} ${picks === 1 ? "choice" : "choices"} different`);
 	if (JSON.stringify([then.gear, then.made, then.dropped ?? [], then.coins, then.worn, then.attuned ?? []]) !== JSON.stringify([now.gear, now.made, now.dropped ?? [], now.coins, now.worn, now.attuned ?? []])) out.push("other gear");
 	if (JSON.stringify([then.dm, then.extras ?? []]) !== JSON.stringify([now.dm, now.extras ?? []])) out.push("other DM changes");
+	if (JSON.stringify(then.groups ?? []) !== JSON.stringify(now.groups ?? [])) out.push("other groups or renown");
 	if (JSON.stringify(then.own ?? []) !== JSON.stringify(now.own ?? [])) out.push("other homemade things");
 	const {portrait: a, ...was} = then.details, {portrait: b, ...is} = now.details;
 	if (a !== b) out.push("another picture");
@@ -42,6 +43,7 @@ export function about (db: Db, kind?: Kind, uid?: string): string {
 	const words = [db.bookName(e.source), SCHOOL[e.school] ?? "", ...(e.damageInflict ?? []), ...(e.conditionInflict ?? []), e.rarity ?? "", e.weaponCategory ?? "", e.typicalSpeakers ?? ""].flat().join(" ");
 	const text: string[] = [];
 	const walk = (x: any): void => { if (typeof x === "string") text.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) if (k !== "type" && k !== "source" && !k.startsWith("_")) walk(v); };
+	if (e._lore) walk(e._lore);
 	walk(e.entries ?? [e.trait, e.action, e.bonus, e.reaction]);
 	const out = tidy(`${words} ${plain(text.join(" "))}`);
 	seen.set(e, out);

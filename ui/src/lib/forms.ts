@@ -26,7 +26,7 @@ export interface Form {
 	/** Whether one of the book's own can be the start. */
 	like?: Kind;
 	gains?: string;
-	parts?: {title: string; one: string; hold: string; levels?: boolean; start?: number; attack?: boolean};
+	parts?: {title: string; one: string; hold: string; levels?: boolean; /** What the number beside a part counts, if that isn't a level. */ by?: (f: Record<string, any>) => string | null; max?: number; start?: number; attack?: boolean};
 }
 
 const byName = (a: Thing, b: Thing) => a.label.localeCompare(b.label);
@@ -64,6 +64,9 @@ export function formOf (kind: OwnKind, db: Db, c: Character): Form {
 			...(newer ? [{t: "pick", k: "category", label: "Kind of feat", of: Object.entries(FEAT_CATEGORY).filter(([k]) => ["O", "G", "FS", "EB", "DG", "D"].includes(k)), start: "G"} as Field] : []), {t: "step", k: "level", label: "From level", start: 1, low: 1, high: 20}, {t: "yes", k: "repeatable", label: "Can be taken more than once"}]};
 		case "optionalfeature": return {a: "a class option", hold: "Mocking Shot", say: "What does it do?", sayHold: "Write it the way your DM told you.", like: "optionalfeature", gains: "What it changes", fields: [{t: "many", k: "types", label: "It is a", of: FEATURE_TYPES}, {t: "step", k: "level", label: "From level", start: 1, low: 1, high: 20}]};
 		case "reward": return {a: "a gift or curse", hold: "Kiss of the Sea", say: "What happened?", sayHold: "You drowned, and the sea gave you back.", like: "reward", gains: "What it changes", fields: [{t: "pick", k: "type", label: "Kind", of: pairs(["Blessing", "Boon", "Charm", "Curse", "Other"]), start: "Blessing"}]};
+		case "group": return {a: "a group", hold: "The Lamplighters", say: "Who are they?", sayHold: "They keep the lights burning in the old town.", gains: "What every member has", parts: {title: "What it brings", one: "a step", hold: "A Bed in Every Town", levels: true, by: f => (f.counts === false ? null : f.word || "Renown"), max: 100, start: 3}, fields: [
+			{t: "pick", k: "sort", label: "It is", of: [["faction", "A faction, guild or house"], ["god", "A god who rewards piety"], ["patron", "A patron of the whole party"]], start: "faction"},
+			{t: "yes", k: "counts", label: "Your standing with it is counted", start: true}, {t: "words", k: "word", label: "What the count is called", hold: "Renown", show: f => f.counts !== false}, {t: "step", k: "start", label: "It starts at", start: 0, low: 0, high: 50, show: f => f.counts !== false}]};
 		case "choice": return {a: "an answer of your own", hold: "Something else entirely", say: "What does it mean?", sayHold: "Write it the way your DM told you.", gains: "What it changes", fields: []};
 		case "language": return {a: "a language", hold: "Old Tidal", say: "What is it like?", sayHold: "It sounds like waves on gravel.", fields: [{t: "words", k: "speakers", label: "Who speaks it", hold: "the drowned"}, {t: "words", k: "script", label: "Script", hold: "Aquan"}]};
 		case "skill": return {a: "a skill", hold: "Piloting", say: "What is it for?", sayHold: "Steering anything that flies.", fields: [{t: "pick", k: "ability", label: "Ability", of: abilities, start: "int"}]};
@@ -104,7 +107,7 @@ export function formOf (kind: OwnKind, db: Db, c: Character): Form {
 	}
 }
 /** Every kind there is a form for, as it stands in lists. An answer of one's own needs a question, so it isn't among them. */
-export const OWN_KINDS: [OwnKind, string][] = [["class", "Class"], ["subclass", "Subclass"], ["species", "Species"], ["background", "Background"], ["feat", "Feat"], ["spell", "Spell"], ["item", "Gear or tool"], ["optionalfeature", "Class option"], ["creature", "Creature"], ["language", "Language"], ["skill", "Skill"], ["deity", "God"], ["reward", "Gift or curse"]];
+export const OWN_KINDS: [OwnKind, string][] = [["class", "Class"], ["subclass", "Subclass"], ["species", "Species"], ["background", "Background"], ["feat", "Feat"], ["spell", "Spell"], ["item", "Gear or tool"], ["optionalfeature", "Class option"], ["creature", "Creature"], ["language", "Language"], ["skill", "Skill"], ["deity", "God"], ["reward", "Gift or curse"], ["group", "Faction, guild or patron"]];
 
 /** What the second field of an effect offers: a short list, or things to search for. */
 export function among (a: Among, db: Db, c: Character): {pairs?: readonly Pair[]; things?: () => Thing[]} {

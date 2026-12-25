@@ -18,6 +18,16 @@
 	const mine = $derived(note?.kind === "item" && !game.making && !note.uid.endsWith("|own") ? game.sheet?.gear.find(g => g.ent && g.key === note.uid) : undefined);
 	/** The weapon behind an attack's number. */
 	const weapon = $derived.by(() => { const m = /^(?:hit|damage):(.+)$/.exec(game.sum?.num.id ?? ""); return m && !game.making ? game.sheet?.gear.find(g => g.ent && g.key === m[1]) : undefined; });
+	/** What the paper is about may be the hero's from now on: found, handed out or promised by a rank. */
+	const gift = $derived.by(() => {
+		const h = game.hero, e = note && h && game.stage !== "table" && !game.owning && !game.making ? game.db!.get(note.kind, note.uid) : undefined;
+		if (!e) return null;
+		if (note!.kind === "item") return mine || e._isGroup || e._isVariant || e.type?.startsWith("$") ? null : {label: "Put it in your pack", act: () => game.pack(note!.uid)};
+		if (!["reward", "charoption", "feat"].includes(note!.kind) || e.optionType?.includes("OWN")) return null;
+		const key = `${note!.kind}:${note!.uid}`;
+		if (h!.extras?.includes(key)) return {label: "Give it back", act: () => game.give(key)};
+		return game.sheet!.features.some(f => f.uid === note!.uid) ? null : {label: "Your DM gave you this", act: () => { game.give(key); game.say(`${e.name}: yours.`, () => game.undo(), "Undo this"); }};
+	});
 	const go = $derived({y: 22, duration: game.still ? 0 : 200});
 	let credits = $state(false);
 	/** Set while the Dungeon Master's number is being typed. */
@@ -106,6 +116,7 @@
 		{#key note}<div class="sheet paper" in:fly={go} role="dialog" aria-label="Rule">
 			<div class="scroll in"><Reading kind={note.kind} uid={note.uid} small mine /></div>
 			{#if mine}<button class="words quiet" onclick={() => { game.making = mine.id.replace("*", ""); game.notes = []; }}>DM override</button>{/if}
+			{#if gift}<button class="words quiet" onclick={() => { gift.act(); game.notes = []; }}>{gift.label}</button>{/if}
 			<div class="ends">{#if game.notes.length > 1}<button class="words" onclick={() => (game.notes = game.notes.slice(0, -1))}>Back</button>{/if}<button class="words" onclick={() => (game.notes = [])}>Close</button></div>
 		</div>{/key}
 	</div>

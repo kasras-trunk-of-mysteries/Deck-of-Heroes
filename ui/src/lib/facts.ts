@@ -140,6 +140,7 @@ export function facts (db: Db, e: Ent): Fact[] {
 		case "reward": add("", e.type === "Other" ? "Gift" : e.type); add("Rarity", e.rarity && cap(e.rarity)); break;
 		case "charoption": add("", [e.optionType].flat().map((t: string) => GIFT_KIND[t] ?? "").filter(Boolean).join(", ")); add("Prerequisite", prerequisite(e)); break;
 		case "deity": add("", [e.title && cap(plain(e.title)), `${e.pantheon === "Unknown" ? "" : `${e.pantheon} `}deity`].filter(Boolean).join(". ")); add("Also called", e.altNames?.join(", ")); add("Alignment", e.alignment?.map((a: string) => ({L: "Lawful", N: "Neutral", C: "Chaotic", G: "Good", E: "Evil", U: "Unaligned"})[a] ?? a).join(" ")); add("Domains", e.domains?.join(", ")); add("Symbol", e.symbol && plain(e.symbol)); add("Province", e.province); add("Worshipers", e.worshipers && plain(String(e.worshipers))); add("Home", e.plane && plain(String(e.plane))); break;
+		case "group": add("", `${GROUP_KIND[e.sort] ?? "Group"}. ${e._mine ? "" : db.bookName(e.source)}`.trim()); add("Measured by", e.score && (e.sort === "friend" ? "Relationship points" : e.score.word)); break;
 		case "skill": add("Ability", ABILITY_NAME[e.ability as Ability]); break;
 		case "optionalfeature": add("Prerequisite", prerequisite(e)); break;
 	}
@@ -206,6 +207,7 @@ export function sideFacts (db: Db, e: Ent): Fact[] {
 }
 
 const GIFT_KIND: Record<string, string> = {OWN: "An answer of your own", CS: "Character Secret", SG: "Supernatural Gift", "RF:B": "Background feature", DG: "Dark Gift"};
+const GROUP_KIND: Record<string, string> = {faction: "Faction", god: "God who rewards piety", patron: "Patron of the whole party", company: "Company position", club: "Strixhaven club", job: "Strixhaven job", friend: "Fellow student"};
 const NOUN: Partial<Record<string, string>> = {
 	spell: "Spell", feat: "Feat", item: "Gear", species: "Species", background: "Background", class: "Class", subclass: "Subclass", language: "Language", skill: "Skill", optionalfeature: "Option",
 	creature: "Creature", reward: "Gift", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", term: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",

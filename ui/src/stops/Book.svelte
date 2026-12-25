@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Longer lists open as a book: what can be picked on the left page, its full text on the right.
-	import {crText, worldOf, type Choice, type Option} from "../../../engine/index.ts";
+	import {crText, plain, worldOf, type Choice, type Option} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {rollDice} from "../lib/dice.ts";
 	import {spellLine} from "../lib/facts.ts";
 	import {countNum} from "../lib/dm.ts";
 	import {about} from "../lib/look.ts";
@@ -66,6 +67,17 @@
 		shown = o.id;
 		why = game.toggle(choice, o.id) ?? "";
 	}
+	/** Rolls on the book's table. What the die says is taken, in place of the last roll. */
+	let rolled = $state(0);
+	function roll (): void {
+		const n = rollDice(choice.roll!), o = choice.options.find(x => x.on && x.on[0] <= n && n <= x.on[1]);
+		rolled = n;
+		if (!o) return;
+		shown = o.id;
+		if (choice.picked.includes(o.id)) return;
+		if (choice.count > 1 && choice.picked.length >= choice.count) game.toggle(choice, choice.picked[0]);
+		why = game.toggle(game.sheet!.choices.find(c => c.id === choice.id)!, o.id) ?? "";
+	}
 	const start = $derived(startFor(choice, db));
 	/** Made on the way, and picked right away if there is room. */
 	const own = (name: string) => game.makeOwn({...start!, name}, tag => {
@@ -76,13 +88,14 @@
 	});
 	// A pick makes the choice anew, but the search must stay as it was typed. Only another question clears it
 	const asked = $derived(choice.id);
-	$effect(() => { void asked; find = ""; shown = null; why = ""; closedOpen = false; });
+	$effect(() => { void asked; find = ""; shown = null; why = ""; rolled = 0; closedOpen = false; });
 </script>
 
 <Heading title={choice.title} ask={choice.ask} />
 <div class="book">
 	<div class="leaf paper">
 		{#if choice.options.length > 9}<input class="find" type="text" placeholder="Search {choice.options.length} entries" bind:value={find} onfocus={e => e.currentTarget.select()} aria-label="Search the list">{/if}
+		{#if choice.roll}<p class="roll"><button class="words" onclick={roll}>Roll {choice.roll}</button>{#if rolled}<span>You rolled {rolled}.</span>{/if}</p>{/if}
 		<div class="scroll list">
 			{#each groups as [name, options] (name)}
 				{#if name && (groups.length > 1 || find)}<h3>{name}</h3>{/if}
@@ -112,7 +125,7 @@
 				{:else if see.allowed}<p class="stop">Your DM allows this. {see.allowed} <button class="words dm" onclick={() => game.allow(choice.id, see.id)}>Take that back</button></p>{/if}
 				<Reading kind={see.kind} uid={see.uid} part={see.part} small mine />
 				{#if !see.part && choice.options.length > 1}<button class="words beside" onclick={compare}>Compare with another</button>{/if}
-			{:else if see?.text}<article class="entry"><h3>{see.label}</h3><Entries entries={see.text} depth={1} /></article>
+			{:else if see?.text}<article class="entry">{#if see.text.length !== 1 || plain(String(see.text[0])) !== see.label}<h3>{see.label}</h3>{/if}<Entries entries={see.text} depth={1} /></article>
 			{:else if source?.entries && (see || lim.locked || (choice.from.kind !== "background" && choice.from.kind !== "species"))}<article class="entry"><h3>{choice.from.label}</h3><Entries entries={source.entries} depth={1} mine refs="skip" /></article>
 			{:else}<p class="none">Point at a name to read about it.</p>{/if}
 		</div>
@@ -132,6 +145,7 @@
 	.list { padding: 0 18px 8px 16px; }
 	.text { padding: 6px 30px 18px 34px; }
 	.find { margin: 0 22px 10px; padding: 5px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
+	.roll { margin: 0 22px 6px; display: flex; gap: 14px; align-items: baseline; font-style: italic; color: var(--ink-soft); }
 	.find::placeholder { color: var(--ink-faint); }
 	.find:focus { outline: none; border-color: var(--deep); }
 	h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 14px 0 3px 8px; }

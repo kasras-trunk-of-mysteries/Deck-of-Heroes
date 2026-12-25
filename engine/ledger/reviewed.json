@@ -1685,7 +1685,7 @@
 			"0iqvzrd1mbpndz"
 		],
 		"classFeature:spell-storing item|artificer|efa|11|efa": [
-			"reference",
+			"hand-written",
 			"1dhr9kk1mfqgpn"
 		],
 		"classFeature:ability score improvement|artificer|efa|12|efa": [
@@ -1773,7 +1773,7 @@
 			"0y6n1pa1v9rbec"
 		],
 		"classFeature:spell-storing item|artificer|tce|11|tce": [
-			"reference",
+			"hand-written",
 			"0sbq9xg1t5a9fj"
 		],
 		"classFeature:ability score improvement|artificer|tce|12|tce": [
@@ -3377,7 +3377,7 @@
 			"0ehbx500r5598p"
 		],
 		"classFeature:primal awareness|ranger|phb|3|tce": [
-			"calculated",
+			"hand-written",
 			"1tjsp5a05pls72"
 		],
 		"classFeature:primeval awareness|ranger|phb|3|phb": [
@@ -4245,7 +4245,7 @@
 			"0u649ay1khxj9a"
 		],
 		"classFeature:mystic arcanum|warlock|xphb|11|xphb": [
-			"reference",
+			"hand-written",
 			"0gyav8a0vz8k0w"
 		],
 		"classFeature:ability score improvement|warlock|xphb|12|xphb": [
@@ -9253,7 +9253,7 @@
 			"0w7azh00r96nd8"
 		],
 		"subclassFeature:lunar embodiment|sorcerer|phb|lunar|dsotdq|1|dsotdq": [
-			"reference",
+			"hand-written",
 			"08kwvul0lm8okx"
 		],
 		"subclassFeature:moon fire|sorcerer|phb|lunar|dsotdq|1|dsotdq": [
@@ -9265,7 +9265,7 @@
 			"1gdfvoh0iyj0ep"
 		],
 		"subclassFeature:waxing and waning|sorcerer|phb|lunar|dsotdq|6|dsotdq": [
-			"reference",
+			"hand-written",
 			"18udrrv0he689c"
 		],
 		"subclassFeature:lunar empowerment|sorcerer|phb|lunar|dsotdq|14|dsotdq": [
@@ -11085,7 +11085,7 @@
 			"0zz1ujc197qopb"
 		],
 		"species:dwarf (mark of warding)|erlw": [
-			"choice",
+			"hand-written",
 			"15jdmo70mrvwrv"
 		],
 		"species:dwarf (mountain)|phb": [
@@ -11477,7 +11477,7 @@
 			"0j9db8g1rnmum3"
 		],
 		"species:half-elf (variant; mark of storm)|erlw": [
-			"calculated",
+			"hand-written",
 			"0dwrfhr1y61oq2"
 		],
 		"species:half-elf (variant; moon elf or sun elf descent)|scag": [
@@ -13601,7 +13601,7 @@
 			"14bc83v0hf1se6"
 		],
 		"feat:mark of detection|efa": [
-			"choice",
+			"hand-written",
 			"1brqtq61hmyc18"
 		],
 		"feat:mark of finding|efa": [
@@ -15597,7 +15597,7 @@
 			"1r1iwse1gzbgw2"
 		],
 		"reward:blessing of the solipsistic mind|pabtso": [
-			"reference",
+			"hand-written",
 			"08jgu9o0mo2yy1"
 		],
 		"reward:blessing of the undead companion|wow": [
@@ -16381,7 +16381,7 @@
 			"0s9nr660dd1ilh"
 		],
 		"reward:frightful presence|ftd": [
-			"reference",
+			"hand-written",
 			"1hl3w7x14prjdn"
 		],
 		"reward:golgari charm|ggr": [
@@ -16723,6 +16723,958 @@
 		"reward:yuan-ti pureblood transformation|toa": [
 			"hand-written",
 			"06l6dmt1uytheh"
+		],
+		"group:cult of the dragon|frhof": [
+			"hand-written",
+			"15lpdqh1qei3p9"
+		],
+		"group:emerald enclave|frhof": [
+			"hand-written",
+			"0dtec7c1egqwdd"
+		],
+		"group:harpers|frhof": [
+			"hand-written",
+			"0ydub0c03b12d1"
+		],
+		"group:lords' alliance|frhof": [
+			"hand-written",
+			"0s0ncnj1l228lo"
+		],
+		"group:order of the gauntlet|frhof": [
+			"hand-written",
+			"1phdq530g5buu5"
+		],
+		"group:the purple dragon knights|frhof": [
+			"hand-written",
+			"1pbq2wh0z9ps73"
+		],
+		"group:red wizards|frhof": [
+			"hand-written",
+			"1y2n7uc0qbdudr"
+		],
+		"group:zhentarim|frhof": [
+			"hand-written",
+			"0f9r89g1v7giv5"
+		],
+		"group:order of delvers|frhof": [
+			"reference",
+			"17ai4uh10318xz"
+		],
+		"group:bejeweled conclave|au": [
+			"hand-written",
+			"02wkgxi17w4h2s"
+		],
+		"group:bringers of cosmic dawn|au": [
+			"hand-written",
+			"1dei7k71ufuvzd"
+		],
+		"group:covenant of the grave|au": [
+			"hand-written",
+			"18lu62w0d59h35"
+		],
+		"group:crucible keepers|au": [
+			"hand-written",
+			"0kiigm6040nhuk"
+		],
+		"group:horizon weavers|au": [
+			"hand-written",
+			"0e0vsmo0o6k6ow"
+		],
+		"group:ninth quill|au": [
+			"hand-written",
+			"164hd2i0e5qia0"
+		],
+		"group:phantasmic circus|au": [
+			"hand-written",
+			"0lb0iv40wcw8lj"
+		],
+		"group:seers of sea and sky|au": [
+			"hand-written",
+			"03wsvc91qgabwi"
+		],
+		"group:sheltering hands|au": [
+			"hand-written",
+			"1lp0i0u1ima1s5"
+		],
+		"group:a dale|fraif": [
+			"reference",
+			"0l679yx0dag5t9"
+		],
+		"group:ten-towns|fraif": [
+			"reference",
+			"0dydlgg1qxa6o5"
+		],
+		"group:genie faction|fraif": [
+			"hand-written",
+			"1tqoa2l0leiwsv"
+		],
+		"group:sultana songal|fraif": [
+			"reference",
+			"1904ox109kz0cb"
+		],
+		"group:kendrick family|fraif": [
+			"reference",
+			"1hyplhs0us6ppf"
+		],
+		"group:high lady ordalf|fraif": [
+			"reference",
+			"03v849o1h0q8bk"
+		],
+		"group:jarl olfsvenn|fraif": [
+			"reference",
+			"0bgwisf1x28j5j"
+		],
+		"group:moonshae druids|fraif": [
+			"reference",
+			"1t0b2lz1h9cx9f"
+		],
+		"group:commoner crew|fraif": [
+			"hand-written",
+			"17odf221sc0mh6"
+		],
+		"group:flaming fist|fraif": [
+			"hand-written",
+			"05bdn370mhd31d"
+		],
+		"group:the guild|fraif": [
+			"reference",
+			"0gvvk811g95g1y"
+		],
+		"group:azorius senate|ggr": [
+			"reference",
+			"1ghs2h112p6fy7"
+		],
+		"group:boros legion|ggr": [
+			"reference",
+			"0w6bpof1fqanx2"
+		],
+		"group:house dimir|ggr": [
+			"reference",
+			"1tfub631e5kt8b"
+		],
+		"group:golgari swarm|ggr": [
+			"reference",
+			"0uxkqac1f4hzkt"
+		],
+		"group:gruul clans|ggr": [
+			"reference",
+			"0sog8n10d5huor"
+		],
+		"group:izzet league|ggr": [
+			"reference",
+			"0m6iwsu0wbqbfc"
+		],
+		"group:orzhov syndicate|ggr": [
+			"reference",
+			"0y9q7240ck5off"
+		],
+		"group:cult of rakdos|ggr": [
+			"reference",
+			"1xdjcfj0ydgeb3"
+		],
+		"group:selesnya conclave|ggr": [
+			"reference",
+			"18d367a1qyswy0"
+		],
+		"group:simic combine|ggr": [
+			"reference",
+			"1811nc80luccub"
+		],
+		"group:darnassus|wow": [
+			"hand-written",
+			"16m04qa08923fe"
+		],
+		"group:exodar|wow": [
+			"hand-written",
+			"1t4c4ql0gqo7ue"
+		],
+		"group:gilneas|wow": [
+			"hand-written",
+			"136homy07n1l2t"
+		],
+		"group:gnomeregan|wow": [
+			"hand-written",
+			"1dgmz7a1ivl5l1"
+		],
+		"group:ironforge|wow": [
+			"hand-written",
+			"18ko7fo096pgt1"
+		],
+		"group:obsidian warders|wow": [
+			"hand-written",
+			"167rkoa0hjkqbg"
+		],
+		"group:stormwind|wow": [
+			"hand-written",
+			"06tj45004200un"
+		],
+		"group:tushui|wow": [
+			"hand-written",
+			"1ixv6ax1x1wegc"
+		],
+		"group:bilgewater cartel|wow": [
+			"hand-written",
+			"025ibct15etbn2"
+		],
+		"group:dark talons|wow": [
+			"hand-written",
+			"1h2f7mu1qjk7t8"
+		],
+		"group:darkspear tribe|wow": [
+			"hand-written",
+			"1u4nkz501dj9kz"
+		],
+		"group:huojin|wow": [
+			"hand-written",
+			"0eapf9b1wqvmn1"
+		],
+		"group:orgrimmar|wow": [
+			"hand-written",
+			"037kvn91oxpicg"
+		],
+		"group:silvermoon city|wow": [
+			"hand-written",
+			"1cgyr5416007mw"
+		],
+		"group:thunder bluff|wow": [
+			"hand-written",
+			"0ycebg30yeq3u5"
+		],
+		"group:undercity|wow": [
+			"hand-written",
+			"004dn450c29fu1"
+		],
+		"group:argent dawn|wow": [
+			"reference",
+			"0idf4p90psitpy"
+		],
+		"group:cenarion circle|wow": [
+			"hand-written",
+			"0lhmzh10eprw0z"
+		],
+		"group:earthen ring|wow": [
+			"hand-written",
+			"1vfvr2f0kum5nq"
+		],
+		"group:kirin tor|wow": [
+			"hand-written",
+			"1dsxrqw1lrea5r"
+		],
+		"group:steamwheedle cartel|wow": [
+			"hand-written",
+			"1gusk790ztd9za"
+		],
+		"group:valdrakken accord|wow": [
+			"hand-written",
+			"1cgchs30mhg5j3"
+		],
+		"group:explorers' league|wow": [
+			"hand-written",
+			"1r2zm711hds8ge"
+		],
+		"group:reliquary|wow": [
+			"hand-written",
+			"0xwqe3x10nl4g9"
+		],
+		"group:house cannith|efa": [
+			"reference",
+			"1wlowci15q4jj4"
+		],
+		"group:house deneith|efa": [
+			"reference",
+			"048f9x90ieajtv"
+		],
+		"group:house ghallanda|efa": [
+			"reference",
+			"0ggcwh71cwp0dj"
+		],
+		"group:house jorasco|efa": [
+			"reference",
+			"0apcxr71mhken6"
+		],
+		"group:house kundarak|efa": [
+			"reference",
+			"1tjhg1l1uxl8mv"
+		],
+		"group:house lyrandar|efa": [
+			"reference",
+			"1k7lrzl02cpm92"
+		],
+		"group:house medani|efa": [
+			"reference",
+			"18pk2xl1mbptrm"
+		],
+		"group:house orien|efa": [
+			"reference",
+			"04osv2g0mpih6y"
+		],
+		"group:house phiarlan|efa": [
+			"reference",
+			"0fazgy51e6u1h5"
+		],
+		"group:house sivis|efa": [
+			"reference",
+			"0w9t59t127wk91"
+		],
+		"group:house tharashk|efa": [
+			"reference",
+			"1x41nij1c9gvgf"
+		],
+		"group:house thuranni|efa": [
+			"reference",
+			"0pd0a3400cmm8i"
+		],
+		"group:house vadalis|efa": [
+			"reference",
+			"1f0rov21hoq0lx"
+		],
+		"group:loyalists of kalakeri|vrgr": [
+			"reference",
+			"0jawvmw1sg2vrl"
+		],
+		"group:rebels of kalakeri|vrgr": [
+			"reference",
+			"1c6djfu126lk8j"
+		],
+		"group:academy|tce": [
+			"hand-written",
+			"0swnx7008oik8z"
+		],
+		"group:ancient being|tce": [
+			"hand-written",
+			"11n8bbu10hmyn5"
+		],
+		"group:aristocrat|tce": [
+			"hand-written",
+			"16e6m2z19qhwiv"
+		],
+		"group:criminal syndicate|tce": [
+			"hand-written",
+			"1tqct4e1rq3rcf"
+		],
+		"group:guild|tce": [
+			"hand-written",
+			"0y6sbr6199qcvl"
+		],
+		"group:military force|tce": [
+			"hand-written",
+			"1xlvbyo0jrw4g8"
+		],
+		"group:religious order|tce": [
+			"hand-written",
+			"1gw11fb1j61wfz"
+		],
+		"group:sovereign|tce": [
+			"hand-written",
+			"0ekjgcv1oay4eb"
+		],
+		"group:adventurers' guild|erlw": [
+			"reference",
+			"0dyga4z1olkt1t"
+		],
+		"group:crime syndicate|erlw": [
+			"reference",
+			"1s0ymix1ngf8u5"
+		],
+		"group:dragonmarked house|erlw": [
+			"reference",
+			"0itxjgp0n2ajxa"
+		],
+		"group:espionage agency|erlw": [
+			"reference",
+			"0zu99g31r95lbm"
+		],
+		"group:head of state|erlw": [
+			"reference",
+			"0wjry9t0hm4r0m"
+		],
+		"group:immortal being|erlw": [
+			"reference",
+			"03lwpa005mxwkn"
+		],
+		"group:inquisitive agency|erlw": [
+			"reference",
+			"1fpaher0edhvwf"
+		],
+		"group:military force|erlw": [
+			"reference",
+			"0iielvt065et1q"
+		],
+		"group:newspaper|erlw": [
+			"reference",
+			"1hddklo0zfu00t"
+		],
+		"group:religious order|erlw": [
+			"hand-written",
+			"0e9nqi912hhupf"
+		],
+		"group:university|erlw": [
+			"hand-written",
+			"0foebio0nq50ie"
+		],
+		"group:archmage|au": [
+			"hand-written",
+			"0c6rlx50d4v4cf"
+		],
+		"group:esoteric institution|au": [
+			"hand-written",
+			"1hip6sa0g88acs"
+		],
+		"group:magical entity|au": [
+			"hand-written",
+			"1vgkf6w1a24ixx"
+		],
+		"group:political faction|au": [
+			"hand-written",
+			"0ra27rs1cqzc2u"
+		],
+		"group:trickster|au": [
+			"hand-written",
+			"0fyzqji1900zfh"
+		],
+		"group:wizards' circle|au": [
+			"hand-written",
+			"09hjfd0034wgem"
+		],
+		"group:morgrave university|efa": [
+			"hand-written",
+			"14j1fxf1ezi9cr"
+		],
+		"group:moonstalkers|bmt": [
+			"reference",
+			"1gsntw915yaehe"
+		],
+		"group:heralds of the comet|bmt": [
+			"reference",
+			"03ba19w13evyyi"
+		],
+		"group:adventurer's guilds of sharn|erlw": [
+			"reference",
+			"1r4aau513e2gi4"
+		],
+		"group:arcane orders of sharn|erlw": [
+			"reference",
+			"0v0sfxt1trdqce"
+		],
+		"group:solar bastion|bmt": [
+			"reference",
+			"0ds02wk1rwbuqt"
+		],
+		"group:adventurer's guild|mabjov": [
+			"hand-written",
+			"1hn9qiq0fzi2ff"
+		],
+		"group:candlekeep|mabjov": [
+			"hand-written",
+			"0qr8cwr030yyza"
+		],
+		"group:church of sune|mabjov": [
+			"hand-written",
+			"02tz0om0d2wng5"
+		],
+		"group:emerald enclave|mabjov": [
+			"hand-written",
+			"1lrop181ufmmnz"
+		],
+		"group:flaming fist|mabjov": [
+			"hand-written",
+			"0jfzss4163cq84"
+		],
+		"group:harpers|mabjov": [
+			"hand-written",
+			"042oqnn1d85ibe"
+		],
+		"group:knights of bahamut|mabjov": [
+			"hand-written",
+			"1r891pu0wv521i"
+		],
+		"group:order of icarus|mabjov": [
+			"hand-written",
+			"0clytb40p68eu8"
+		],
+		"group:raven circle|mabjov": [
+			"hand-written",
+			"1smc1jb1kc6wiv"
+		],
+		"group:shadow thieves|mabjov": [
+			"hand-written",
+			"13nv9b411vw4e2"
+		],
+		"group:giant boss|bgg": [
+			"reference",
+			"1ipha2c1obx2z0"
+		],
+		"group:giant financier|bgg": [
+			"reference",
+			"0t8pgbl0azs5un"
+		],
+		"group:giant seer|bgg": [
+			"reference",
+			"19f8cj016mymcx"
+		],
+		"group:giant sovereign|bgg": [
+			"reference",
+			"1ye8t740uquqq3"
+		],
+		"group:giant tutor|bgg": [
+			"reference",
+			"0vf5d8g1y1hv57"
+		],
+		"group:giant warleader|bgg": [
+			"reference",
+			"1ce6j0x021jypk"
+		],
+		"group:cartographer|ai": [
+			"hand-written",
+			"1rkzji90xy2jvv"
+		],
+		"group:decisionist|ai": [
+			"hand-written",
+			"0llt8dw1l8e8io"
+		],
+		"group:documancer|ai": [
+			"hand-written",
+			"1nbpgex1kyw9v8"
+		],
+		"group:hoardsperson|ai": [
+			"hand-written",
+			"0sbr4qs0ahozz2"
+		],
+		"group:loremonger|ai": [
+			"hand-written",
+			"0x49rfm0fa67ce"
+		],
+		"group:obviator|ai": [
+			"hand-written",
+			"06u98wt0xuxv7h"
+		],
+		"group:occultant|ai": [
+			"hand-written",
+			"01qvrss1mkzaew"
+		],
+		"group:secretarian|ai": [
+			"hand-written",
+			"0swvhbj0qxxj83"
+		],
+		"group:dead languages society|scc": [
+			"reference",
+			"1ec25n107c0exa"
+		],
+		"group:distinguished society of fine artists|scc": [
+			"reference",
+			"0sq0vft1c9fe1w"
+		],
+		"group:dragonchess club|scc": [
+			"reference",
+			"0bhd3zk0xt0eex"
+		],
+		"group:dragonsguard historical society|scc": [
+			"reference",
+			"1qoxt960i3c7pd"
+		],
+		"group:fantastical horticulture club|scc": [
+			"reference",
+			"0siz9440378vmb"
+		],
+		"group:future entrepreneurs of strixhaven|scc": [
+			"reference",
+			"12659qu1uykx1b"
+		],
+		"group:intramural gymnastics club|scc": [
+			"reference",
+			"05x4yiu0ffzrqf"
+		],
+		"group:intramural silkball club|scc": [
+			"reference",
+			"1knh6bw1b6iidz"
+		],
+		"group:intramural water-dancing club|scc": [
+			"reference",
+			"0kvygho1oejlfj"
+		],
+		"group:live-action roleplaying guild|scc": [
+			"reference",
+			"1ersmle19g7e6y"
+		],
+		"group:mage tower cheer squad|scc": [
+			"reference",
+			"0ro5owf0cr8f6q"
+		],
+		"group:playactors drama guild|scc": [
+			"reference",
+			"1q9qxg11t3eob2"
+		],
+		"group:strixhaven iron-lifters society|scc": [
+			"reference",
+			"0f4vdyp0rdk5vz"
+		],
+		"group:strixhaven show band association|scc": [
+			"reference",
+			"0wtk1qw077gi6l"
+		],
+		"group:strixhaven star|scc": [
+			"reference",
+			"1w4qp7w05uuzo6"
+		],
+		"group:student-mages of faith|scc": [
+			"reference",
+			"1wbp88213cn9nn"
+		],
+		"group:biblioplex|scc": [
+			"reference",
+			"11xfrwq1ylcdat"
+		],
+		"group:bow's end tavern|scc": [
+			"reference",
+			"0zl694r0g6wymg"
+		],
+		"group:campus grounds|scc": [
+			"reference",
+			"13m4d391p3z9e7"
+		],
+		"group:campus magic labs|scc": [
+			"reference",
+			"1n9yxwz0neqvh4"
+		],
+		"group:dormitories|scc": [
+			"reference",
+			"0ll26ec11iaij1"
+		],
+		"group:firejolt café|scc": [
+			"reference",
+			"00w0w350lpthid"
+		],
+		"group:intramural fields|scc": [
+			"reference",
+			"0c11ui71lywjjp"
+		],
+		"group:strixhaven performing arts society|scc": [
+			"reference",
+			"0ace47814c0yyy"
+		],
+		"group:strixhaven stadium|scc": [
+			"reference",
+			"0n6sq9i0q12jcw"
+		],
+		"group:aurora luna wynterstarr|scc": [
+			"reference",
+			"1mqyika04ox9t1"
+		],
+		"group:bhedum \"rampart\" sooviij|scc": [
+			"reference",
+			"0hhpmmv15xzivg"
+		],
+		"group:cadoras damellawar|scc": [
+			"reference",
+			"1uuvsxn0wvesi4"
+		],
+		"group:drazhomir yarnask|scc": [
+			"reference",
+			"15xeh3e1tz0ozv"
+		],
+		"group:grayson wildemere|scc": [
+			"reference",
+			"15gucla047c9xn"
+		],
+		"group:greta gorunn|scc": [
+			"reference",
+			"1le6s9d117nemg"
+		],
+		"group:javenesh stoutclaw|scc": [
+			"reference",
+			"1f5xsjh04guitp"
+		],
+		"group:larine arneza|scc": [
+			"reference",
+			"1qwbvfz1ca0bo6"
+		],
+		"group:melwythorne|scc": [
+			"reference",
+			"1og0y6c0qk5y0b"
+		],
+		"group:mina lee|scc": [
+			"reference",
+			"1iefa9c15mpq5e"
+		],
+		"group:nora ann wu|scc": [
+			"reference",
+			"03k0tu10fm8t23"
+		],
+		"group:quentillius antiphiun melentor iii|scc": [
+			"reference",
+			"0x2rwnt0tbxifz"
+		],
+		"group:rosimyffenbip \"rosie\" wuzfeddlims|scc": [
+			"reference",
+			"19hld6q08d9rv7"
+		],
+		"group:rubina larkingdale|scc": [
+			"reference",
+			"1strbbu12hmcuy"
+		],
+		"group:shuvadri glintmantle|scc": [
+			"reference",
+			"0cjky2908sfstf"
+		],
+		"group:tilana kapule|scc": [
+			"reference",
+			"00sn69t1ys3xg3"
+		],
+		"group:urzmaktok grojsh|scc": [
+			"reference",
+			"0l1oz8w1j2f6ce"
+		],
+		"group:zanther bowen|scc": [
+			"reference",
+			"0iw69oa154k14g"
+		],
+		"group:bregan d'aerthe|wdh": [
+			"reference",
+			"0ebtwht0n0dz36"
+		],
+		"group:emerald enclave|wdh": [
+			"reference",
+			"08s7wgy1i3gdlw"
+		],
+		"group:force grey|wdh": [
+			"reference",
+			"1qrjd6s097buqk"
+		],
+		"group:harpers|wdh": [
+			"reference",
+			"1cp4aa30vfgpq6"
+		],
+		"group:lords' alliance|wdh": [
+			"reference",
+			"15mi53x015bvba"
+		],
+		"group:order of the gauntlet|wdh": [
+			"reference",
+			"1gfeu2b1qg5d8r"
+		],
+		"group:xanathar guild|wdh": [
+			"reference",
+			"0dauzl90p97txf"
+		],
+		"group:zhentarim|wdh": [
+			"reference",
+			"0cosqmo19o8fjt"
+		],
+		"group:knights of solamnia|dsotdq": [
+			"reference",
+			"05ocjoc1c0e0lb"
+		],
+		"group:mages of high sorcery|dsotdq": [
+			"reference",
+			"1lqcpi71q4jwr1"
+		],
+		"group:athar|sato": [
+			"reference",
+			"08uxaw80i04kmx"
+		],
+		"group:bleak cabal|sato": [
+			"reference",
+			"0qgosfs0qtqcau"
+		],
+		"group:doomguard|sato": [
+			"reference",
+			"10712xd0r05bdu"
+		],
+		"group:fated|sato": [
+			"reference",
+			"0fre3ea0am1jt4"
+		],
+		"group:fraternity of order|sato": [
+			"reference",
+			"010sqp90etephu"
+		],
+		"group:hands of havoc|sato": [
+			"reference",
+			"03lj4i10ad0h8r"
+		],
+		"group:harmonium|sato": [
+			"reference",
+			"0ixh15q0iov4zz"
+		],
+		"group:heralds of dust|sato": [
+			"reference",
+			"00nx6nf0fjltsi"
+		],
+		"group:mercykillers|sato": [
+			"reference",
+			"13rmrxz1vw9srx"
+		],
+		"group:mind's eye|sato": [
+			"reference",
+			"0lfc8ps0datx3d"
+		],
+		"group:society of sensation|sato": [
+			"reference",
+			"08e1hqn115zb32"
+		],
+		"group:transcendent order|sato": [
+			"reference",
+			"1qa0y1f0x8cxdm"
+		],
+		"group:free league|sato": [
+			"reference",
+			"1irugqk0l5n64l"
+		],
+		"group:incanterium|sato": [
+			"reference",
+			"0kl3eih1tjhfsk"
+		],
+		"group:ring givers|sato": [
+			"reference",
+			"1s6jej50y78sor"
+		],
+		"group:dwendalian empire|egw": [
+			"reference",
+			"07vmitg15dg5so"
+		],
+		"group:kryn dynasty|egw": [
+			"reference",
+			"16453hp0mu160m"
+		],
+		"group:cerberus assembly|egw": [
+			"reference",
+			"0woxoja0eskq13"
+		],
+		"group:clovis concord|egw": [
+			"reference",
+			"1bzegjm0siiftz"
+		],
+		"group:the myriad|egw": [
+			"reference",
+			"0xy8lzr1p7gt6r"
+		],
+		"group:children of malice|egw": [
+			"reference",
+			"07vv5ht0frd3p0"
+		],
+		"group:diarchy of uthodurn|egw": [
+			"reference",
+			"1rev10s0oj8pvq"
+		],
+		"group:tribes of shadycreek run|egw": [
+			"reference",
+			"10mcg5b12s1321"
+		],
+		"group:library of the cobalt soul|egw": [
+			"reference",
+			"0zssfpf095wqei"
+		],
+		"group:scars of scale and tooth|egw": [
+			"reference",
+			"0jx0nyl0qi55vo"
+		],
+		"group:claret orders|egw": [
+			"reference",
+			"16le7cj12iycmb"
+		],
+		"group:golden grin|egw": [
+			"reference",
+			"1bd89r21vmvrlt"
+		],
+		"group:the revelry|egw": [
+			"reference",
+			"0o6ja1t0pb9vgu"
+		],
+		"group:harpers|al": [
+			"reference",
+			"0zn08f81qdj6sj"
+		],
+		"group:order of the gauntlet|al": [
+			"reference",
+			"0zzow690p5mmes"
+		],
+		"group:emerald enclave|al": [
+			"reference",
+			"1wr434f03i5trq"
+		],
+		"group:lords' alliance|al": [
+			"reference",
+			"0d3xytg150vlxz"
+		],
+		"group:zhentarim|al": [
+			"reference",
+			"1fn4lmu0e4pben"
+		],
+		"group:cult of the chthonic night|rhw": [
+			"reference",
+			"0e5vfyk0yicn4o"
+		],
+		"group:cult of the drowning wave|rhw": [
+			"reference",
+			"0s0um8t1wrm65j"
+		],
+		"group:cult of the heavenly doom|rhw": [
+			"reference",
+			"1k0s89e0kn6qon"
+		],
+		"group:cult of the scaly abyss|rhw": [
+			"reference",
+			"0rgr4i11pvrdzq"
+		],
+		"group:athreos|mot": [
+			"reference",
+			"0kx0nie0v8g097"
+		],
+		"group:ephara|mot": [
+			"reference",
+			"1okrunk1qc07bj"
+		],
+		"group:erebos|mot": [
+			"reference",
+			"0btgim119cxmr0"
+		],
+		"group:heliod|mot": [
+			"reference",
+			"09g1wjx10jn8fa"
+		],
+		"group:iroas|mot": [
+			"reference",
+			"0qummht1obr049"
+		],
+		"group:karametra|mot": [
+			"reference",
+			"0etpswt1de93ur"
+		],
+		"group:keranos|mot": [
+			"reference",
+			"12r4qgi0lwsss8"
+		],
+		"group:klothys|mot": [
+			"reference",
+			"0c5r5v71uabera"
+		],
+		"group:kruphix|mot": [
+			"reference",
+			"1gi2fzu0y9ghq3"
+		],
+		"group:mogis|mot": [
+			"reference",
+			"02tnadp1nmjgey"
+		],
+		"group:nylea|mot": [
+			"reference",
+			"1j4koq21dy2eun"
+		],
+		"group:pharika|mot": [
+			"reference",
+			"08ehbwh059kcfz"
+		],
+		"group:phenax|mot": [
+			"reference",
+			"08bb66h15wch8u"
+		],
+		"group:purphoros|mot": [
+			"reference",
+			"0k62ril08iyy6c"
+		],
+		"group:thassa|mot": [
+			"reference",
+			"1pn4lwo0yjjq50"
 		]
 	}
 }

@@ -24,7 +24,8 @@ But the rules ledger only watches the lists the program loads. A list it never l
 - The world a hero plays in is asked right after class and level: 27 worlds, from Dragonlance to Wildemount. Its own cards come first in every deck and list.
 - Rules that stand only in a setting book's chapters now count: bonus feats at level 1 and 4 (Dragonlance, Planescape, Bigby's giants), supernatural gifts (Theros, Wildemount), Dark Gifts instead of an Origin feat, secrets (Icewind Dale), other background features (Tyranny of Dragons, Out of the Abyss).
 
-## Step 2: Memberships and renown
+## Step 2: Memberships and renown (done 2026-12-25)
+238 groups from 16 books, with the patrons, company positions and student life of step 5.
 Comes before Bastions, because 21 of the 34 rooms with a requirement ask for a membership or renown.
 - Pick the organisations the hero belongs to and keep a renown score for each. The sheet shows which perks are reached and what comes next.
 - Sources: 10 Ravnica guilds, 13 Dragonmarked Houses, the factions in Heroes of Faerûn (8 renown tables), 9 magical factions (AU), the Warcraft factions, Ravenloft and Dalelands renown, the general renown rules, and the Adventurers League faction guide.

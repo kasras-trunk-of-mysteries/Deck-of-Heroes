@@ -33,7 +33,9 @@ export type Kind =
 	| "spell" | "item" | "itemType" | "itemProperty" | "itemMastery" | "language" | "deity" | "charoption" | "reward"
 	| "psionic" | "creature" | "skill" | "sense" | "condition" | "disease" | "status" | "action" | "variantrule"
 	/** A section of a rulebook that explains a word of the game. */
-	| "term";
+	| "term"
+	/** A faction, guild, god, patron, company position, club, job or fellow student, cut out of a book's chapter. */
+	| "group";
 
 export class Db {
 	books = new Map<string, Book>();
@@ -141,7 +143,7 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		"items.json", "items-base.json", "magicvariants.json", "languages.json", "deities.json", "charcreationoptions.json",
 		"rewards.json", "skills.json", "senses.json", "conditionsdiseases.json", "actions.json", "variantrules.json", "psionics.json",
 		"fluff-races.json", "fluff-backgrounds.json", "generated/gendata-spell-source-lookup.json",
-		"bestiary/template.json",
+		"bestiary/template.json", "chapters.json",
 	];
 	const wanted = [...single, ...classFiles, ...spellFiles, ...classFluffFiles, ...creatureFiles];
 	let done = 0;
@@ -191,6 +193,7 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		["action", "actions.json", "action"],
 		["variantrule", "variantrules.json", "variantrule"],
 		["psionic", "psionics.json", "psionic"],
+		["group", "chapters.json", "group"],
 	];
 	for (const [kind, f, prop] of flat) {
 		const list: Ent[] = file(f)[prop] || [];

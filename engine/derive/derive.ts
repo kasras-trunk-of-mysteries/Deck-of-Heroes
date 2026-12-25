@@ -13,6 +13,7 @@ import {askPackage, Bag, carrying} from "./gear.ts";
 import {attunements, wearMagic} from "./magic.ts";
 import {askSidekick, companions, gainSidekick, growthOf} from "./companions.ts";
 import {gainExtras, gainGift} from "./extras.ts";
+import {gainGroups, pointedAt} from "./groups.ts";
 import {askWorld, gainWorld, gainWorldAt, otherFeature} from "./worlds.ts";
 import {kindOf, ownAttacks} from "./creature.ts";
 import {byText} from "../ledger/packages.ts";
@@ -178,6 +179,8 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	b.settle();
 	gainExtras(b);
 	b.settle();
+	const groups = gainGroups(b);
+	b.settle();
 	for (const c of classes) finishClass(b, c);
 	b.settle(true);
 
@@ -281,7 +284,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		resist: b.resist, defenses: b.defenses, notes: b.notes,
 		unfinished: b.unfinished, classNumbers: classNumbers(classes),
 		attacks: [...sideAttacks, ...attacks(b, bag.items, hooks)], attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
-		casters, casting, spells: b.spells, ...magic, companions: pets, sidekick: b.side?.ent ?? null,
+		casters, casting, spells: b.spells, ...magic, companions: pets, sidekick: b.side?.ent ?? null, groups, pointed: pointedAt(b),
 		features: b.features.filter(f => !f.quiet), resources: b.resources,
 		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),

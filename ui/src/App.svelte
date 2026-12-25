@@ -8,6 +8,7 @@
 	import Heroes from "./table/Heroes.svelte";
 	import Opening from "./table/Opening.svelte";
 	import Gifts from "./table/Gifts.svelte";
+	import Joining from "./table/Joining.svelte";
 	import Making from "./table/Making.svelte";
 	import Over from "./table/Over.svelte";
 	import Owning from "./table/Owning.svelte";
@@ -45,6 +46,7 @@
 		</div>
 	{/key}
 	{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
+	{#if game.joining && game.hero}<div class="noprint"><Joining /></div>{/if}
 	{#if game.making && game.hero}{#key game.making}<div class="noprint"><Making id={game.making} /></div>{/key}{/if}
 	{#if game.owning && game.hero}{#key game.owning.tag}<div class="noprint"><Owning tag={game.owning.tag} /></div>{/key}{/if}
 	<div class="noprint"><Over /></div>

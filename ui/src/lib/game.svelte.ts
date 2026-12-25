@@ -1,5 +1,5 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, dropOwn, freshTag, lay, loadRules, newCharacter, plain, setMade, type Ability, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Made, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropOwn, freshTag, lay, loadRules, newCharacter, plain, setMade, type Ability, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
@@ -34,6 +34,8 @@ class Game {
 
 	/** The list of things a Dungeon Master can give. */
 	gifts = $state(false);
+	/** The list of everyone a hero can belong to. */
+	joining = $state(false);
 	/** The piece of gear the Dungeon Master is changing, by its id. */
 	making = $state<string | null>(null);
 	/** The form that lies open: which of the homemade things, whether it was only just begun, and what happens with it once it is done. */
@@ -63,7 +65,7 @@ class Game {
 	/** Whether a paper lies over the table, so the keys belong to it. */
 	covered = $derived(!!(this.notes.length || this.sum || this.drawer || this.history || this.ahead || this.versus || this.resting || this.casting || this.words));
 	/** Any page of its own over the table, papers included. */
-	busy = $derived(this.covered || !!this.owning || !!this.making || this.gifts);
+	busy = $derived(this.covered || !!this.owning || !!this.making || this.gifts || this.joining);
 	/** A short line at the bottom, with an optional way back or another thing to do. */
 	word = $state.raw<{text: string; undo?: () => void; label?: string; /** Said while something lay open over the table. */ over?: boolean} | null>(null);
 	private wordTimer: ReturnType<typeof setTimeout> | undefined;
@@ -245,6 +247,16 @@ class Game {
 	allow (choice: string, option: string): void { const key = `${choice}>${option}`; this.change(c => { const a = c.dm?.allow ?? []; c.dm = {...c.dm, allow: a.includes(key) ? a.filter(x => x !== key) : [...a, key]}; }); }
 	/** Adds something the Dungeon Master gave beyond the rules, or takes it back. */
 	give (key: string): void { this.change(c => { const e = c.extras ?? []; c.extras = e.includes(key) ? e.filter(k => k !== key) : [...e, key]; }); }
+	/** Joins a group, or leaves it. */
+	join (uid: string): void { this.change(c => { const l = c.groups ?? []; c.groups = l.some(g => g.uid === uid) ? l.filter(g => g.uid !== uid) : [...l, {id: uid, uid}]; if (!c.groups.length) delete c.groups; }); }
+	member (id: string, f: (m: Membership) => void): void { this.change(c => f(c.groups!.find(g => g.id === id)!)); }
+	/** Renown, piety or a relationship goes up or down by one. A new step is told, with what it asks. */
+	rate (g: Joined, by: number): void {
+		const had = new Set(g.ranks.filter(r => r.reached).map(r => r.title)), open = new Set(this.sheet!.choices.map(c => c.id));
+		this.member(g.id, m => { m.score = (m.score ?? 0) + by; if (!m.score) delete m.score; });
+		const now = this.sheet!.groups.find(x => x.id === g.id), fresh = now?.ranks.filter(r => r.reached && !had.has(r.title)) ?? [], ask = this.sheet!.choices.find(c => !open.has(c.id));
+		if (fresh.length) this.say(`${g.name}: ${fresh.map(r => r.title).join(", ")}.`, ask && (() => this.edit(ask.id)), ask && "Choose now");
+	}
 	/** The piece of gear behind an id. Of a stack with one changed item, that one. */
 	gearAt (id: string): GearItem | undefined { const l = this.sheet?.gear ?? []; return l.find(g => g.id === `${id}*`) ?? l.find(g => g.id === id); }
 	/** Changes a piece of gear by the Dungeon Master's word. Words typed in one field are one step back. */
@@ -254,6 +266,11 @@ class Game {
 	}
 	/** An item as this hero has it: the Dungeon Master's version, or the book's. */
 	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? this.db!.need("item", uid); }
+	/** Something found or given goes into the pack, without paying for it. */
+	pack (uid: string): void {
+		this.change(c => { const had = c.gear.find(g => g.uid === uid && g.paid == null && !g.tag); if (had) had.qty++; else c.gear.push({uid, qty: 1}); });
+		this.say(`${this.db!.need("item", uid).name}: in your pack.`, () => this.undo(), "Undo this");
+	}
 	/** Attunes to a magic item, or lets go of it. */
 	attune (uid: string): void { this.change(c => { c.attuned = c.attuned?.includes(uid) ? c.attuned.filter(u => u !== uid) : [...(c.attuned ?? []), uid]; }); }
 	ownOf (tag: string): Own | undefined { return this.hero?.own?.find(o => o.tag === tag); }

@@ -19,6 +19,8 @@ import {CREATURES} from "./rules/creatures.ts";
 import {GIFTS} from "./rules/gifts.ts";
 import {PETS} from "./rules/pets.ts";
 import {WORLD_RULES} from "./derive/worlds.ts";
+import {GROUP_RULES} from "./derive/groups.ts";
+import {GROUPS} from "./rules/groups.ts";
 import {Ledger} from "./ledger/open.ts";
 import {entryKind, OWN, wearing} from "./own.ts";
 
@@ -36,6 +38,8 @@ export {companionBlock, creaturesIn, masterOf, ONLY_NAMED} from "./derive/compan
 export {crOf, crText, creatureLine, statBlock, type StatBlock, type Master, type Overlay} from "./derive/creature.ts";
 export {EXTRA_KINDS, extraName} from "./derive/extras.ts";
 export {worldOf, WORLDS} from "./derive/worlds.ts";
+export type {Joined, Membership} from "./derive/groups.ts";
+export type {GroupInfo, GroupSort} from "./chapters/index.ts";
 export {GAINS, gainKind, gainReady, gainWords, CONDITIONS, type Among, type GainKind} from "./derive/gains.ts";
 export {answersOf, bringOver, dropOwn, entriesOf, entryKind, freshTag, lay, nameOfOwn, optionId, OWN, renameOwn, SPELL_LASTS, SPELL_RANGES, SPELL_TIMES, wearing} from "./own.ts";
 export {DAMAGE_TYPES} from "./derive/readers.ts";
@@ -47,7 +51,7 @@ export * from "./play.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
-export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES];
+export const RULES: Rule[] = [...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

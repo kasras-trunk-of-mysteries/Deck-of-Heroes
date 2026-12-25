@@ -23,6 +23,9 @@ The old browser version is on the `master` branch.
   - `derive/when.ts` and `derive/turn.ts`: "My turn". What a sentence costs is read from its wording; anything unclear goes to "check the text", never into a guess
   - `derive/made.ts`: gear changed by the Dungeon Master (`Character.made`). Only differences from the book are saved; the changed copy has the key `uid#tag`
   - `derive/worlds.ts`: the campaign's world and the rules that stand only in the chapters of its book. A quote's `book` may name a chapter file such as `adventure/adventure-dsotdq`
+  - `chapters/`: cuts out of the books' chapters what stands in no list of the data. `tools/chapters.ts` packs it into `chapters.json`; a heading that moved stops the build. So far the kind `group`: factions, guilds, houses, gods, patrons, company positions, students
+  - `derive/groups.ts`: `Character.groups` with their score. Each step reached is a feature with the uid `<group>#<step>`, and its rules stand in `rules/groups.ts`
+  - `derive/tables.ts`: a dice table of a book as a question: roll, or pick a line
   - `own.ts`: things made at the table (`Character.own`). Each saved form becomes an entry shaped like the book's, laid over the data while its hero is on the table (`Db.lay`). `derive/gains.ts` lists the effects it can have. What the player writes is shown, never read for effects
   - `play.ts`: damage, dying, rests and everything that runs out. `PLAY_RULES` holds the quotes it follows, checked by the audit
   - `loader/terms.ts`: the words of the game that can be tapped, each in the hero's own edition
@@ -56,7 +59,7 @@ Rules data for development goes in `rules-dev/data` (git-ignored): the `data` fo
 - `npm run check`: types. `npm run audit`: rules ledger
 - `node tools/walks.mjs`: clicks through everything at five window sizes, checks that all of it is visible and clickable, takes pictures
 - `node tools/keys.mjs`: builds a hero by keyboard only. `tools/later.mjs`: skips everything, then fills it in; DM override. `tools/creatures.mjs`: companions, Wild Shape,
-  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
+  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
 - `npm run build`: audit, interface, rules data, exe. Fails if the data isn't the pinned release (`tools/rulesdata.ts`) or a picture is missing
 - `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file with and without a copy, a game, earlier versions, the PDF.
   `tests/exe/pdf.ps1` draws a PDF with Windows' own reader. Only the exe shows what printing really looks like: its window colour once filled the margins

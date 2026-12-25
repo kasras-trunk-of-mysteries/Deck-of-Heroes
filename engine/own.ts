@@ -162,6 +162,8 @@ const MAKE: Record<Exclude<OwnKind, "class" | "subclass">, Part[]> = {
 	optionalfeature: [[["types"], f => ({featureType: f.types ?? []})], [["level"], f => ({prerequisite: level(f)})]],
 	reward: [[["type"], f => ({type: f.type ?? "Blessing"})]],
 	choice: [[[], () => ({optionType: ["OWN"]})]],
+	// Each part of the form is a step, reached with the score it names
+	group: [[["sort", "word", "start"], (f, {o, db}) => { const steps = list(o.parts).map(p => { const at = f.counts === false ? 0 : p.at ?? 0, name = p.name.trim() || "Without a name"; return {at, name, title: at ? `${f.word || "Renown"} ${at}+: ${name}` : name, entries: body(p, db), _gains: p.gains}; }).sort((a, b) => a.at - b.at); return {sort: f.sort ?? "faction", ...(f.counts === false ? {} : {score: {word: f.word || "Renown", min: -10, max: 100, start: f.start ?? 0}}), ranks: steps.map((r, i) => (steps.findIndex(x => x.title === r.title) < i ? {...r, title: `${r.title} (${i + 1})`} : r)), _steps: true}; }]],
 	language: [[["speakers"], f => (f.speakers ? {typicalSpeakers: [f.speakers]} : {})], [["script"], f => (f.script ? {script: f.script} : {})], [[], () => ({type: "standard"})]],
 	skill: [[["ability"], f => ({ability: f.ability ?? "int"})]],
 	deity: [[["pantheon", "title", "domains", "symbol", "alignment"], f => ({pantheon: f.pantheon || "Your world", ...(f.title ? {title: f.title} : {}), ...(f.domains ? {domains: String(f.domains).split(",").map(x => x.trim()).filter(Boolean)} : {}), ...(f.symbol ? {symbol: f.symbol} : {}), ...(f.alignment ? {alignment: f.alignment.split("")} : {})})]],
@@ -228,7 +230,7 @@ export function entriesOf (o: Own, db: Db, edition: Edition): Laid[] {
 	const {_uid, _kind, _versions, _versionBase, reprintedAs, page, srd, srd52, basicRules, basicRules2024, ...rest} = base ? clone(base) : {} as Ent;
 	const f = base ? {...answersOf(o.kind, base), ...o.f} : o.f, made: Fields = {};
 	for (const [answers, make] of MAKE[o.kind]) if (!base || !answers.length || answers.some(a => o.f[a] != null)) Object.assign(made, make(f, {o, db, edition, base}));
-	const own = [...(base ? [] : printedFields(o, f, db, edition)), ...body(o, db), ...(o.kind === "creature" ? [] : list(o.parts).map(p => named(o.kind === "background" ? {...p, name: `Feature: ${p.name}`} : p, db)))];
+	const own = [...(base ? [] : printedFields(o, f, db, edition)), ...body(o, db), ...(o.kind === "creature" ? [] : o.kind === "group" ? made.ranks.map((r: any) => ({type: "entries", name: r.title, entries: r.entries})) : list(o.parts).map(p => named(o.kind === "background" ? {...p, name: `Feature: ${p.name}`} : p, db)))];
 	const ent: Ent = {...rest, ...(o.kind === "creature" && !base ? {alignment: ["U"]} : {}), ...made, name: nameOfOwn(o), source: OWN, edition: undefined, entries: [...own, ...list(base?.entries)], _gains: o.gains, ...(base ? {_like: base._uid} : {})};
 	const also = o.kind === "skill" ? [`${ent.name}|phb`, `${ent.name}|xphb`] : o.kind === "item" || o.kind === "language" ? [`${ent.name}|phb`, `${ent.name}|xphb`] : [];
 	return [stamp({kind, ent, also, line: words(o.text)[0]})];
@@ -289,6 +291,7 @@ export function dropOwn (c: Character, tag: string): void {
 	if (c.background && its(c.background)) delete c.background;
 	if (c.details.faith && its(c.details.faith)) delete c.details.faith;
 	c.levels = c.levels.filter(l => !its(l.cls));
+	if (c.groups) { c.groups = c.groups.filter(g => !its(g.uid)); if (!c.groups.length) delete c.groups; }
 	c.gear = c.gear.filter(g => !its(g.uid));
 	c.attuned = c.attuned?.filter(u => !its(u.split("#")[0]));
 }

@@ -25,6 +25,7 @@
 			{#if s.tools.length}<p class="line"><strong>Tools.</strong> {names(s.tools)}</p>{/if}
 			<p class="line"><strong>Languages.</strong> {names(s.languages)}</p>
 			<p class="line"><strong>Gear.</strong> {s.gear.map(g => `${g.qty > 1 ? `${g.qty} × ` : ""}${g.name}`).join(", ")}. {coins(s.coins)}.</p>
+			{#if s.groups.length}<p class="line"><strong>Belongs to.</strong> {s.groups.map(g => `${g.name}${g.score ? ` (${g.word} ${g.score.value})` : ""}`).join(", ")}</p>{/if}
 			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack {signed(c.attack.value)}. {#if s.slotNums.some(x => x.pact === !!c.pact)}Slots: {s.slotNums.filter(x => x.pact === !!c.pact).map(x => `level ${x.level} ${"□".repeat(x.num.value)}`).join("  ")}{/if}</p>{/each}
 			{#each s.casting as c}<p class="line"><strong>{c.from.join(", ")}.</strong> Spell save DC {c.dc.value}, attack {signed(c.attack.value)}.</p>{/each}
 		</div></div>

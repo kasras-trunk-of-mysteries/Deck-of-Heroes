@@ -26,7 +26,7 @@
 	const fluff = $derived(db.fluff.get(`${kind}:${e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid}`));
 	const list = $derived(facts(db, e));
 	/** The introduction usually sits inside a section that repeats the name. */
-	const intro = $derived(e._mine ? (kind === "class" || kind === "subclass" ? e.entries : []) : (fluff?.entries ?? []).flatMap((x: any) => (x?.type === "section" && x.name === e.name ? x.entries : [x])));
+	const intro = $derived(e._lore ? e._lore : e._mine ? (kind === "class" || kind === "subclass" ? e.entries : []) : (fluff?.entries ?? []).flatMap((x: any) => (x?.type === "section" && x.name === e.name ? x.entries : [x])));
 
 	const classParts = $derived(kind === "class" ? (e.classFeatures as any[]).map(r => db.need("classFeature", classUid(typeof r === "string" ? r : r.classFeature))) : []);
 	/** Each level's opening entry points at the features gained there, which are printed in its place. */
@@ -68,6 +68,9 @@
 		<Entries entries={intro} depth={1} />
 		{#if e.subclassTableGroups}<SubclassTable ent={e} />{/if}
 		{#each subParts as f}<h3>Level {f.level}{f.name === e.name ? "" : `: ${f.name}`}</h3><Entries entries={f.entries} depth={1} {mine} />{/each}
+	{:else if kind === "group"}
+		{#if intro.length}<Entries entries={intro} depth={1} />{/if}
+		{#if e.entries.length}{#if intro.length}<hr>{/if}<Entries entries={e.entries} depth={1} {mine} />{/if}
 	{:else if kind === "species" || kind === "background"}
 		<Entries entries={e.entries} depth={1} {mine} />
 		{#if intro.length}<hr><Entries entries={intro} depth={1} />{/if}

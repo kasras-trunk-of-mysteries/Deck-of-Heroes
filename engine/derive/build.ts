@@ -69,6 +69,7 @@ export interface PickRequest {
 	owner: Owner;
 	each?: number;
 	optional?: boolean;
+	roll?: string;
 	swap?: Choice["swap"];
 	step?: Step;
 	/** Taken when nothing has been saved, because the text names a starting pick. */
@@ -246,8 +247,8 @@ export class Build {
 		}
 	}
 	private again: [Choice, (id: string) => string | undefined][] = [];
-	private hasSkill = (s: string): string | undefined => { const h = this.skills.get(s); return h && `You already have this from ${h.trained.label}`; };
-	private hasTool = (t: string): string | undefined => { const h = this.tools.get(t); return h && `You already have this from ${h.from.label}`; };
+	hasSkill = (s: string): string | undefined => { const h = this.skills.get(s); return h && `You already have this from ${h.trained.label}`; };
+	hasTool = (t: string): string | undefined => { const h = this.tools.get(t); return h && `You already have this from ${h.from.label}`; };
 
 	// ------------------------------------------------------------ choices
 
@@ -273,7 +274,7 @@ export class Build {
 			else picked.push(id);
 		}
 		this.choices.push({
-			id: r.id, kind: r.kind, title: r.title, ask: r.ask, count, given: r.count, options, picked, lost, each: r.each, optional: r.optional,
+			id: r.id, kind: r.kind, title: r.title, ask: r.ask, count, given: r.count, options, picked, lost, each: r.each, optional: r.optional, roll: r.roll,
 			swap: r.swap, step: r.step ?? r.owner.step, level: r.owner.level, from: r.owner.src,
 		});
 		if (r.again) this.again.push([this.choices.at(-1)!, r.again]);

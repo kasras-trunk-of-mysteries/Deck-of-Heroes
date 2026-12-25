@@ -1,6 +1,7 @@
 // The saved character (decisions only) and the finished sheet (everything worked out from them).
 import type {Kind} from "./loader/load.ts";
 import type {Ent} from "./loader/copy.ts";
+import type {Joined, Membership} from "./derive/groups.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
@@ -45,6 +46,8 @@ export interface Character {
 	dm?: {num?: Record<string, number>; allow?: string[]};
 	/** Things the Dungeon Master gave beyond the rules: a feat, a charm, a skill, a spell. Each is "kind:uid". */
 	extras?: string[];
+	/** Factions, guilds, gods, patrons and so on the hero belongs to. */
+	groups?: Membership[];
 	/** Table rules switched on for this character. */
 	/** "origin": the table uses "Customizing Your Origin" from Tasha's Cauldron of Everything. */
 	table?: {mixed?: boolean; books?: string[]; origin?: boolean};
@@ -55,7 +58,7 @@ export interface Character {
 }
 
 /** Everything there is a form for. A "choice" is one more answer to any other question, whose id is in `f.at`. */
-export type OwnKind = "class" | "subclass" | "species" | "background" | "feat" | "spell" | "item" | "optionalfeature" | "creature" | "language" | "skill" | "deity" | "reward" | "choice";
+export type OwnKind = "class" | "subclass" | "species" | "background" | "feat" | "spell" | "item" | "optionalfeature" | "creature" | "language" | "skill" | "deity" | "reward" | "group" | "choice";
 /** One line of what something homemade changes. The kinds are listed in `derive/gains.ts`. */
 export interface Gain {
 	k: string;
@@ -162,6 +165,8 @@ export interface Option {
 	recommended?: boolean;
 	/** What to show about it when it has no entry of its own in the data. */
 	text?: any[];
+	/** On a dice table: the lowest and the highest roll that lead here. */
+	on?: [number, number];
 }
 
 export type Step = "class" | "species" | "background" | "abilities" | "languages" | "features" | "spells" | "gear";
@@ -183,6 +188,8 @@ export interface Choice {
 	each?: number;
 	/** Not needed to finish the character. */
 	optional?: boolean;
+	/** A dice table: what is rolled for a line. Picking one is as good. */
+	roll?: string;
 	/** Rule text for changing the pick later. */
 	swap?: {count: number; when: "level" | "rest"; quote: string};
 	step: Step;
@@ -363,6 +370,9 @@ export interface Sheet {
 	companions: Companion[];
 	/** For a sidekick: the creature it was before it took a class. */
 	sidekick: Ent | null;
+	groups: Joined[];
+	/** Groups the hero's background, species or faith belongs to, not joined yet. */
+	pointed: string[];
 	gear: GearItem[];
 	/** Everything carried that needs attunement, and how many can be attuned at once. */
 	attunement: {items: {id: string; name: string; uid: string; needs: string; on: boolean; blocked?: string}[]; max: Num};

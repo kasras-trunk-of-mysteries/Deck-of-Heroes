@@ -38,6 +38,7 @@
 			<input class="name" type="text" placeholder="Name" maxlength="60" autofocus={!hero.name} value={hero.name} onchange={e => game.change(c => { c.name = e.currentTarget.value.trim(); })} oninput={e => { if (!hero.name && e.currentTarget.value.trim()) game.change(c => { c.name = e.currentTarget.value; }); }} aria-label="Name">
 			{#if left.length}<p class="line wait"><strong>Still open:</strong> {#each left as l, i}{i ? ", " : ""}<button class="link" onclick={() => game.go(l.id)}>{l.title}</button>{/each}.</p>{/if}
 			<p class="line gift">{#if hero.extras?.length}From your DM: {hero.extras.map(k => extraName(game.db!, k)).join(", ")}. {/if}<button class="link" onclick={() => (game.gifts = true)}>{hero.extras?.length ? "Change" : "Did your DM give you something extra?"}</button></p>
+			<p class="line gift">{#if game.sheet!.groups.length}Belongs to: {game.sheet!.groups.map(g => g.name).join(", ")}. {/if}<button class="link" onclick={() => (game.joining = true)}>{game.sheet!.groups.length ? "Change" : "Does your hero belong to a faction, guild or patron?"}</button></p>
 			<div class="line"><h3>Alignment</h3>
 				<div class="nine">{#each game.book!.alignments as a}<button class:on={a.name === d.alignment} onclick={() => set("alignment", a.name === d.alignment ? "" : a.name)}>{a.name}</button>{/each}</div>
 				{#if alignment}<p class="say">{alignment.text}</p>{/if}
