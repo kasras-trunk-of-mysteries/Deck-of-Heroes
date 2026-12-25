@@ -13,8 +13,22 @@ export const MOST = 48;
 const RIM = .75, TALL = 1.05, STEEP = 63 * Math.PI / 180, FOV = 26 * Math.PI / 180;
 
 export interface View { eye: V3; right: V3; up: V3; front: V3 }
-/** From where the whole tray just fits into the picture. */
-export function viewOf (tray: Tray, shape: number): View {
+/** Where the camera is: how far it has come closer (1 is far enough to see the whole tray), and over which spot. */
+export interface Spot { x: number; z: number; size: number }
+export const WHOLE: Spot = {x: 0, z: 0, size: 1};
+/** Nearer than this the camera never comes. */
+export const NEAR = .62;
+/** Right above these dice, as close as they all lie well inside an oval. If they are scattered, the whole tray stays in sight. */
+export function near (at: ArrayLike<number>, tray: Tray): Spot {
+	const n = at.length / 7, all = (k: number) => Array.from({length: n}, (_, i) => at[i * 7 + k]), mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+	if (!n) return WHOLE;
+	const x = mid(all(0)), z = mid(all(2)), far = Math.max(...Array.from({length: n}, (_, i) => Math.hypot((Math.abs(at[i * 7] - x) + 1.5) / (tray.wide / 2 + .75), (Math.abs(at[i * 7 + 2] - z) + 1.5) / (tray.deep / 2 + .75))));
+	const size = Math.max(NEAR, far / .74);
+	// The top of a die looks as if it lay a little further back
+	return size > .9 ? WHOLE : {x, z: z - .5, size};
+}
+/** From where the whole tray just fits into the picture, or from closer. */
+export function viewOf (tray: Tray, shape: number, spot: Spot): View {
 	const front: V3 = [0, -Math.sin(STEEP), -Math.cos(STEEP)], up: V3 = [0, Math.cos(STEEP), -Math.sin(STEEP)], h = Math.tan(FOV / 2), w = h * shape;
 	const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(z => [0, TALL].map((y): V3 => [x * (tray.wide / 2 + RIM), y, z * (tray.deep / 2 + RIM)])));
 	const see = (far: number, lift: number) => corners.map(c => { const y = c[1] * up[1] + c[2] * up[2] - lift, z = c[1] * front[1] + c[2] * front[2] + far; return [Math.abs(c[0]) / z / w, y / z / h]; });
@@ -25,7 +39,7 @@ export function viewOf (tray: Tray, shape: number): View {
 		if (Math.max(...s.map(p => p[0]), (top - low) / 2) > .985) lo = far; else hi = far;
 	}
 	const eye: V3 = [0, up[1] * lift - front[1] * hi, up[2] * lift - front[2] * hi];
-	return {eye, right: [w, 0, 0], up: [0, up[1] * h, up[2] * h], front};
+	return {eye: [spot.x, eye[1] * spot.size, eye[2] * spot.size + spot.z], right: [w, 0, 0], up: [0, up[1] * h, up[2] * h], front};
 }
 
 /** Graphics cards that are none: the computer would paint every ray itself, and that takes far too long. */
@@ -176,7 +190,7 @@ export class Tracer {
 	}
 
 	/** Paints one picture. `calm`: nothing moves, so it may add to the last one. */
-	draw (s: Scene, tray: Tray, calm: boolean): void {
+	draw (s: Scene, tray: Tray, spot: Spot, calm: boolean): void {
 		const gl = this.gl, t = this.theme, {width: W, height: H} = this.canvas;
 		if (!t || this.lost || !W || !H) return;
 		if (calm && this.timer && !this.each && this.tried++ < 40) calm = false;
@@ -186,16 +200,19 @@ export class Tracer {
 		let to: Target;
 		if (calm) to = this.still = this.target(this.still, w, h, formats, gl.NEAREST); else { to = this.moving = this.target(this.moving, w, h, formats, gl.NEAREST); this.gathered = 0; }
 		this.place(s);
-		const p = this.programs.trace, view = viewOf(tray, W / H), lampHigh = 24 + tray.deep * .9;
+		const p = this.programs.trace, view = viewOf(tray, W / H, spot), lampHigh = 24 + tray.deep * .9;
 		gl.useProgram(p);
 		this.bind(p, "uPlanes", 0, this.planes); this.bind(p, "uDice", 1, this.dice); this.bind(p, "uInk", 2, this.ink); this.bind(p, "uWood", 3, this.wood); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D, this.cloud); this.int(p, "uCloud", 4);
 		this.int(p, "uSize", w, h); this.int(p, "uCount", Math.min(MOST, s.dice.length)); this.int(p, "uFrame", ++this.frame & 0xffffff);
-		const spp = calm ? 1 : 2;
+		// Two rays for each point, and more if the card has time for them
+		const spp = calm ? 1 : this.each ? Math.max(2, Math.min(6, Math.floor(11 / this.each / w / h))) : 2;
 		this.int(p, "uDeep", calm ? 11 : 7);
 		this.set(p, "uEye", ...view.eye); this.set(p, "uRight", ...view.right); this.set(p, "uUp", ...view.up); this.set(p, "uFront", ...view.front);
 		this.set(p, "uTray", tray.wide / 2, tray.deep / 2);
+		// The brightest a single ray may be. A moving picture has too few of them to hide a spark
+		this.set(p, "uMost", calm ? 9 : 2.6);
 		// How many points of the engraving fall on one point of the screen
-		this.set(p, "uTexel", 256 * Math.hypot(...view.eye) * Math.tan(FOV / 2) / h);
+		this.set(p, "uTexel", 256 * view.eye[1] / Math.sin(STEEP) * Math.tan(FOV / 2) / h);
 		this.set(p, "uLamp", -tray.wide * .3, lampHigh, -tray.deep * .42, 2.9);
 		this.set(p, "uA", ...t.a); this.set(p, "uB", ...t.b); this.set(p, "uInkCol", ...t.ink); this.set(p, "uGlow", ...t.glow); this.set(p, "uFelt", ...t.felt);
 		this.set(p, "uMat", t.metal, t.rough, t.pattern, t.glitter); this.set(p, "uIn", t.clear, Math.max(.01, t.depth), t.milk, t.inkMetal); this.set(p, "uInkRough", t.inkRough);
@@ -223,7 +240,7 @@ export class Tracer {
 			for (let i = 0; i < rounds; i++) {
 				const one = this.pair[i % 2] = this.target(this.pair[i % 2], w, h, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.LINEAR);
 				gl.bindFramebuffer(gl.FRAMEBUFFER, one.frame);
-				this.bind(m, "uLight", 0, from); this.int(m, "uStep", 1 << i); this.set(m, "uSharp", (1.2 + n * 1.1) * (1 + i));
+				this.bind(m, "uLight", 0, from); this.int(m, "uStep", 1 << i); this.set(m, "uSharp", (calm ? 1.2 + n * 1.1 : 1.3) * (1 + i));
 				gl.drawArrays(gl.TRIANGLES, 0, 3);
 				from = one.tex[0];
 			}

@@ -11,7 +11,7 @@ await stage("dice", heroes, async ({p, at, shot, say, button, open, first}) => {
 	/** Rolls, waits until all lies still, and adds up again what the line says. */
 	const roll = async what => {
 		await button("Roll").click();
-		await told.locator("strong").waitFor({timeout: 9000});
+		await told.locator("strong").waitFor({timeout: 16000});
 		const sum = Number(await told.locator("strong").innerText()), why = (await told.innerText()).split("\n").slice(1).join(" ").replace(/A natural \S+/, "");
 		const parts = why.split("·").map(s => s.trim()).filter(Boolean), added = parts.reduce((a, s) => a + (/^[+−]/.test(s) ? Number(s.replace("−", "-")) : s.replace(/\(not \d+\)/g, "").split(":")[1].split(",").reduce((x, y) => x + Number(y), 0)), 0);
 		say(!parts.length || added === sum, `${at} ${what}: ${sum} is the sum of "${why.trim()}"`);

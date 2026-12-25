@@ -1,6 +1,6 @@
 import {beforeAll, describe, expect, it} from "vitest";
 import {falls, KINDS, read, type Count} from "../ui/src/dice/count.ts";
-import {DICE, dot, lies, SOLID, type Die, type V3} from "../ui/src/dice/solids.ts";
+import {both, DICE, dot, HOLDS, lies, SOLID, turn, type Die, type Quat, type V3} from "../ui/src/dice/solids.ts";
 import {ready, throwDice, trayFor} from "../ui/src/dice/throw.ts";
 
 // The physics looks for a clock in the window that tests/setup.ts only pretends to have
@@ -57,8 +57,31 @@ describe("reading the dice", () => {
 	});
 });
 
+describe("chance", () => {
+	beforeAll(ready);
+	it("gives every number exactly the same share, however a die falls", () => {
+		// The way a die is held is drawn evenly from these, and doesn't change how it falls. So this is a proof, not a sample
+		for (const [d, ways] of [["d4", 12], ["d6", 24], ["d8", 24], ["d10", 10], ["d100", 10], ["d12", 60], ["d20", 60]] as [Die, number][]) {
+			expect(HOLDS[d], d).toHaveLength(ways);
+			for (const q of HOLDS[d]) for (const p of SOLID[d].points) expect(SOLID[d].points.some(o => Math.hypot(...turn(q, p).map((v, i) => v - o[i])) < 1e-6), `${d} looks the same`).toBe(true);
+			for (let i = 0; i < 5; i++) {
+				const fallen = [...throwDice([d], trayFor(1, 2.6)).track.slice(-4)] as Quat;
+				const up = HOLDS[d].map(h => lies(d, both(fallen, h)).face);
+				for (let f = 0; f < SOLID[d].faces.length; f++) expect(up.filter(x => x === f), `${d}, face ${f}`).toHaveLength(ways / SOLID[d].faces.length);
+			}
+		}
+	});
+});
+
 describe("throwing", () => {
 	beforeAll(ready);
+	it("rolls through the tray for a while, from every side, and never twice alike", () => {
+		const tray = trayFor(1, 2.6), all = Array.from({length: 40}, () => throwDice(["d20"], tray)), far = all.map(t => { let s = 0; for (let f = 1; f < t.frames; f++) s += Math.hypot(t.track[f * 7] - t.track[f * 7 - 7], t.track[f * 7 + 2] - t.track[f * 7 - 5]); return s; });
+		expect(far.reduce((a, b) => a + b) / 40, "centimetres").toBeGreaterThan(60);
+		expect(all.reduce((a, t) => a + t.frames / 120, 0) / 40, "seconds").toBeGreaterThan(1.9);
+		for (const [i, name] of [[0, "left or right"], [2, "back or front"]] as const) for (const side of [-1, 1]) expect(all.some(t => t.track[i] * side > 2), `${name} ${side}`).toBe(true);
+		expect(new Set(all.map(t => t.track.slice(-7).join())).size).toBe(40);
+	});
 	it("ends with every die flat on the lining, inside the tray, and says which face is up", () => {
 		for (const dice of [["d20"], KINDS.map(k => k as Die), Array(8).fill("d6")] as Die[][]) {
 			const tray = trayFor(dice.length, 2), t = throwDice(dice, tray), last = t.track.slice((t.frames - 1) * dice.length * 7);
@@ -71,7 +94,7 @@ describe("throwing", () => {
 			});
 			expect(t.knocks.some(k => k.on === "floor")).toBe(true);
 			expect(t.knocks.every(k => k.t <= t.frames / 120 + .01 && k.force > 0 && k.force <= 1)).toBe(true);
-			expect(t.frames / 120).toBeLessThan(6);
+			expect(t.frames / 120).toBeLessThan(12.1);
 		}
 	});
 	it("is fair", () => {

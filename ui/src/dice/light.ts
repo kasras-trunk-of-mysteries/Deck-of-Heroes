@@ -17,6 +17,7 @@ uniform ivec2 uSize;
 uniform int uCount, uFrame, uDeep;
 uniform vec3 uEye, uRight, uUp, uFront;
 uniform vec2 uTray;
+uniform float uMost;
 uniform float uTexel;
 uniform vec4 uLamp;
 uniform vec3 uA, uB, uInkCol, uGlow, uFelt;
@@ -316,7 +317,7 @@ void main () {
 	vec4 guide;
 	vec3 c = path(uEye, normalize(uFront + uRight * uv.x + uUp * uv.y), guide);
 	// One lucky ray must not leave a white dot
-	float m = max(c.r, max(c.g, c.b)); if (!(m >= 0.)) c = vec3(0.); else if (m > 9.) c *= 9. / m;
+	float m = max(c.r, max(c.g, c.b)); if (!(m >= 0.)) c = vec3(0.); else if (m > uMost) c *= uMost / m;
 	oLight = vec4(c, 1.);
 	oGuide = guide;
 }`;

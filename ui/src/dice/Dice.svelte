@@ -11,7 +11,7 @@
 	import {clatter, hush} from "./sound.ts";
 	import {themeOf, THEMES} from "./themes.ts";
 	import {RATE, ready, throwDice, trayFor, type Thrown, type Tray} from "./throw.ts";
-	import {canTrace, Tracer, type Scene} from "./tracer.ts";
+	import {canTrace, NEAR, near, Tracer, WHOLE, type Scene, type Spot} from "./tracer.ts";
 
 	const close = () => { game.rolling = false; };
 	const theme = $derived(themeOf(game.dice.theme));
@@ -21,6 +21,19 @@
 	let painted = $state(false), here = $state(false), falling = $state(false);
 	let eye: Tracer | Plain | undefined, thrown: {t: Thrown; falls: Fall[]; tray: Tray; since: number} | undefined, dim: boolean[] | undefined;
 	let loop = 0, last = 0, alive = true;
+	/** The camera: where it is, and on its way from where to where since when. */
+	let spot: Spot = WHOLE, from: Spot = WHOLE, aim: Spot | undefined, set = 0;
+	const GLIDE = 420;
+
+	/** Moves the camera a little further towards this spot. Says whether it has arrived. */
+	function glide (to: Spot, now: number): boolean { const there = move(to, now); canvas!.style.setProperty("--near", String((1 - spot.size) / (1 - NEAR))); return there; }
+	function move (to: Spot, now: number): boolean {
+		if (!aim || game.still) { spot = aim = to; return true; }
+		if (to.x !== aim.x || to.z !== aim.z || to.size !== aim.size) { from = spot; aim = to; set = now; }
+		const t = Math.min(1, (now - set) / GLIDE), k = t * t * (3 - 2 * t), mix = (a: number, b: number) => a + (b - a) * k;
+		spot = t === 1 ? to : {x: mix(from.x, to.x), z: mix(from.z, to.z), size: mix(from.size, to.size)};
+		return t === 1;
+	}
 
 	/** Before a throw the dice lie in the tray in rows, each with its highest number up. */
 	function laid (): {scene: Scene; tray: Tray} {
@@ -57,12 +70,20 @@
 		if (eye.lost) { void change(); return; }
 		if (falling && thrown) {
 			const f = (now - thrown.since) / 1000 * RATE;
-			if (now - last > 12) { if (last && f > 0) eye.slow(now - last); last = now; eye.draw({dice: thrown.t.dice, at: moment(thrown.t, f), before: moment(thrown.t, f - 1.1)}, thrown.tray, false); }
+			if (now - last > 12) {
+				if (last && f > 0) eye.slow(now - last);
+				last = now;
+				// The whole tray while they roll. As the last one settles, the camera comes closer
+				glide(f > thrown.t.frames - .3 * RATE ? near(moment(thrown.t, 1e9), thrown.tray) : WHOLE, now);
+				eye.draw({dice: thrown.t.dice, at: moment(thrown.t, f), before: moment(thrown.t, f - 1.1)}, thrown.tray, spot, false);
+			}
 			if (f >= thrown.t.frames - 1) landed();
 		} else if (now - last > 12) {
 			last = now;
 			const s = thrown ? {scene: {dice: thrown.t.dice, at: moment(thrown.t, 1e9), dim}, tray: thrown.tray} : laid();
-			eye.draw(s.scene, s.tray, true);
+			const there = glide(thrown ? near(s.scene.at, s.tray) : WHOLE, now);
+			eye.draw(s.scene, s.tray, spot, there);
+			if (!there) eye.fresh();
 		}
 		if (falling || eye.gathered < 260) go();
 	}
@@ -185,8 +206,8 @@
 	.set { padding: 4px; border-radius: 50%; opacity: .72; transition: opacity var(--quick), transform var(--quick); }
 	.set:hover { opacity: 1; } .set.on { opacity: 1; transform: scale(1.2); box-shadow: 0 0 0 1.5px var(--brass); }
 	.name { font-style: italic; color: var(--chalk-soft); margin: 7px 0 6px; } .name b { font: 700 19px/1 var(--title); color: var(--brass-light); margin-right: 8px; }
-	.tray { flex: 1; min-height: 0; width: min(100%, 1240px); position: relative; }
-	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; -webkit-mask: linear-gradient(90deg, transparent, #000 2.4%, #000 97.6%, transparent), linear-gradient(transparent, #000 1.5%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+	.tray { flex: 1; min-height: 0; width: 100%; max-width: 2200px; position: relative; }
+	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; mask: linear-gradient(90deg, transparent, #000 2.4%, #000 97.6%, transparent), linear-gradient(transparent, #000 1.5%, #000 96%, transparent), radial-gradient(ellipse 50% 50%, #000 calc(150% - 82% * var(--near, 0)), transparent calc(190% - 90% * var(--near, 0))); mask-composite: intersect; }
 	.here canvas { opacity: 1; }
 	:global(.still) canvas { transition: none; }
 	.told { height: 62px; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 18px; color: var(--chalk-soft); }

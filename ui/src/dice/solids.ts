@@ -111,6 +111,25 @@ function build (die: Die): Solid {
 }
 export const SOLID = Object.fromEntries(DICE.map(d => [d, build(d)])) as Record<Die, Solid>;
 
+/** One turn after the other: first `b`, then `a`. */
+export const both = (a: Quat, b: Quat): Quat => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+/** Every way of picking up a die and putting it back so that only its numbers have changed places: 24 for a d6, 60 for a d20. */
+function holds (die: Die): Quat[] {
+	const {faces, points} = SOLID[die], [a, b] = [faces[0].n, faces.find(f => Math.abs(dot(f.n, faces[0].n)) < .999)!.n], out: Quat[] = [];
+	const frame = (x: V3, y: V3): V3[] => { const z = unit(cross(x, y)); return [x, cross(z, x), z]; }, from = frame(a, b);
+	for (const f of faces) for (const g of faces) {
+		if (Math.abs(dot(f.n, g.n) - dot(a, b)) > 1e-6) continue;
+		// The turn that lays the first two faces onto these two, taken from its matrix
+		const to = frame(f.n, g.n), m = [0, 1, 2].map(i => [0, 1, 2].map(j => from.reduce((s, u, k) => s + to[k][i] * u[j], 0))), t = m[0][0] + m[1][1] + m[2][2];
+		const four = [1 + 2 * m[0][0] - t, 1 + 2 * m[1][1] - t, 1 + 2 * m[2][2] - t, 1 + t], big = four.indexOf(Math.max(...four)), s = 2 * Math.sqrt(four[big]);
+		const off = (i: number, j: number) => m[i][j] + m[j][i], twist = [m[2][1] - m[1][2], m[0][2] - m[2][0], m[1][0] - m[0][1]];
+		const q = [0, 1, 2, 3].map(i => (i === big ? s / 4 : (i === 3 ? twist[big] : big === 3 ? twist[i] : off(i, big)) / s)) as Quat;
+		if (points.every(p => { const w = turn(q, p); return points.some(o => Math.hypot(...sub(o, w)) < 1e-6); })) out.push(q);
+	}
+	return out;
+}
+export const HOLDS = Object.fromEntries(DICE.map(d => [d, holds(d)])) as Record<Die, Quat[]>;
+
 /** The face that decides: the one on top, or for a d4 the one it lies on. `sure`: how level it lies, 1 is perfectly flat. */
 export function lies (die: Die, q: Quat): {face: number; sure: number} {
 	let face = 0, sure = -2;

@@ -3,7 +3,7 @@ import {engrave, FIRST, ACROSS, TILE} from "./engrave.ts";
 import {dot, SOLID, turn, type Quat, type V3} from "./solids.ts";
 import type {Theme} from "./themes.ts";
 import type {Tray} from "./throw.ts";
-import {viewOf, type Scene} from "./tracer.ts";
+import {viewOf, type Scene, type Spot} from "./tracer.ts";
 
 const screen = (c: V3, k: number): string => `rgb(${c.map(v => Math.round(255 * Math.min(1, Math.max(0, v * k)) ** (1 / 2.2))).join(" ")})`;
 const LAMP: V3 = [-.42, .82, -.38];
@@ -26,10 +26,10 @@ export class Plain {
 	fresh (): void { this.gathered = 0; }
 	slow (): void { /* always quick enough */ }
 	end (): void { /* nothing to give back */ }
-	draw (s: Scene, tray: Tray): void {
+	draw (s: Scene, tray: Tray, spot: Spot): void {
 		const {g, theme: t, canvas: {width: W, height: H}} = this;
 		if (!t || !W || !H) return;
-		const v = viewOf(tray, W / H), w = Math.hypot(...v.right), h = Math.hypot(...v.up);
+		const v = viewOf(tray, W / H, spot), w = Math.hypot(...v.right), h = Math.hypot(...v.up);
 		const see = (p: V3): [number, number] => {
 			const r: V3 = [p[0] - v.eye[0], p[1] - v.eye[1], p[2] - v.eye[2]], z = dot(r, v.front);
 			return [(dot(r, v.right) / w / w / z + 1) / 2 * W, (1 - dot(r, v.up) / h / h / z) / 2 * H];
