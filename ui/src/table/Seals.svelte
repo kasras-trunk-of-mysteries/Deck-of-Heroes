@@ -10,6 +10,7 @@
 		Training: "M12 3l7 2.500V11c0 5-3 8-7 10-4-2-7-5-7-10V5.500zM12 7v9",
 		Spells: "M12 3c1.500 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2.700 1.800-3.700 2-6 1.200.6 2 1.600 2.200 3C12.400 8.500 12.700 6 12 3z",
 		Gear: "M8.500 8c0-3 1.500-4 3.500-4s3.500 1 3.500 4M6 8h12l1.500 12h-15zM9 12h6",
+		Bastion: "M4 21V6h3v2h2V6h6v2h2V6h3v15zM10 21v-5a2 2 0 0 1 4 0v5",
 		Name: "M20 4C12 4 8.500 9 7 15l-2.500 5M7 15c5.500 0 9-2 10.500-6",
 	};
 	const groups = $derived(GROUPS.map(g => ({g, stops: game.path.filter(p => p.group === g)})).filter(x => x.stops.length));

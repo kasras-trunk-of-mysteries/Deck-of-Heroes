@@ -8,7 +8,7 @@ import {scores} from "./helpers.ts";
 let db: Db;
 beforeAll(async () => { db = await getDb(); });
 /** Wordings no rest answers. The play screen names them, and the player ticks them off by hand. */
-const BY_HAND = /^(?:1d4 Long Rests|never|See the item|(?:.* )?[Aa]t (?:dawn|dusk|midnight))$/;
+const BY_HAND = /^(?:1d4 Long Rests|never|See the item|new level|new order to the room|(?:.* )?[Aa]t (?:dawn|dusk|midnight))$/;
 /** Shown elsewhere on the same page, or only a heading for its options. */
 const ELSEWHERE = /^(?:spellcasting|pact magic|ability score improvement|weapon mastery|extra attack.*|(?:two|three) extra attacks|fighting style|cantrips|ritual (?:casting|adept)|spellbook)$/i;
 
@@ -51,7 +51,7 @@ for (const part of [0, 1, 2, 3, 4, 5]) it(`every subclass can be played, part ${
 			if (new Set(all.map(x => x.id)).size !== all.length) bad.push(`${name}: two pools share an id`);
 			const spent = {...newPlay("t", "2026"), slots: Object.fromEntries(all.filter(x => x.kind === "slot").map(x => [x.id, x.max])), uses: Object.fromEntries(all.filter(x => x.kind !== "slot").map(x => [x.id, x.max]))};
 			for (const x of all) if (comesBack(x.back, "long") == null && !BY_HAND.test(x.back)) bad.push(`${name}: "${x.back}" of ${x.name} isn't understood`);
-			for (const x of pools(s, longRest(s, spent, ed)!.play)) if (x.spent && !BY_HAND.test(x.back)) bad.push(`${name}: ${x.name} didn't come back`);
+			for (const x of pools(s, longRest(s, spent, ed, true, true)!.play)) if (x.spent && !BY_HAND.test(x.back)) bad.push(`${name}: ${x.name} didn't come back`);
 		}
 	}
 	expect([...new Set(bad)]).toEqual([]);

@@ -69,8 +69,8 @@ export function spellRoll (e: Ent, level: number, mod: number | null): string | 
 export function turnOf (s: Sheet, db: Db, edition: Edition): Turn {
 	const moves: Move[] = [], spells: SpellMove[] = [], slow: GrantedSpell[] = [], rest: Turn["rest"] = [];
 	const used = new Set<string>();
-	const add = (name: string, kind: Kind, uid: string, entries: any, more: {numbers?: FeatureNumber[]; uses?: Resource[]; item?: boolean; /** Its options are listed one by one. */ parent?: boolean; level?: number}): void => {
-		const found = readWhen(entries, more.level).filter(p => !more.parent || p.when !== "check");
+	const add = (name: string, kind: Kind, uid: string, entries: any, more: {when?: When; numbers?: FeatureNumber[]; uses?: Resource[]; item?: boolean; /** Its options are listed one by one. */ parent?: boolean; level?: number}): void => {
+		const found = more.when ? [{when: more.when, head: name, text: firstText(entries)}] : readWhen(entries, more.level).filter(p => !more.parent || p.when !== "check");
 		if (!found.length) { if (!more.parent) rest.push({name, kind, uid}); return; }
 		for (const p of found) {
 			const own = p.head && !name.includes(p.head) ? p.head : name;
@@ -91,7 +91,7 @@ export function turnOf (s: Sheet, db: Db, edition: Edition): Turn {
 		if (f.kind === "background") { rest.push({name: f.name, kind: f.kind, uid: f.uid.split("#")[0]}); continue; }
 		// An option without uses of its own spends those of the feature it belongs to
 		const uses = (x: Feature): Resource[] => { const own = s.resources.filter(r => r.from.uid === x.uid || r.name === x.name), up = s.features.find(y => y.uid === x.parent && y !== x); return own.length || !up ? own : uses(up); };
-		add(f.name, f.kind, f.uid.split("#")[0], f.entries, {numbers: f.numbers.filter(n => n.label !== "Uses"), uses: uses(f), level: s.classes.find(c => c.name === f.ent.className)?.level ?? s.level, parent: s.features.some(x => x.parent === f.uid && x !== f)});
+		add(f.name, f.kind, f.uid.split("#")[0], f.entries, {numbers: f.numbers.filter(n => n.label !== "Uses"), uses: uses(f), when: f.when, level: s.classes.find(c => c.name === f.ent.className)?.level ?? s.level, parent: s.features.some(x => x.parent === f.uid && x !== f)});
 	}
 	for (const g of s.gear) {
 		if (!g.ent?.entries) continue;

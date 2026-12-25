@@ -4,13 +4,14 @@ import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
 import {ABILITIES, ABILITY_NAME, cap, type Ability, type Option, type Src} from "../model.ts";
 import {gainOption} from "./classes.ts";
+import {gainCurse} from "./cursed.ts";
 import {gainFeat, printed} from "./feats.ts";
 import {SKILLS, type Build, type Owner} from "./build.ts";
 import {DAMAGE_TYPES} from "./readers.ts";
 
 /** What can be given, with the heading it is listed under. */
 export const EXTRA_KINDS: [kind: string, title: string][] = [
-	["reward", "Charms, blessings and boons"], ["charoption", "Supernatural gifts and secrets"], ["feat", "Feats"], ["optionalfeature", "Class options"], ["spell", "Spells"],
+	["reward", "Charms, blessings and boons"], ["charoption", "Supernatural gifts and secrets"], ["feat", "Feats"], ["curse", "Lycanthropy and vampirism"], ["optionalfeature", "Class options"], ["spell", "Spells"],
 	["skill", "Skills"], ["expert", "Expertise"], ["save", "Saving throws"], ["tool", "Tools"], ["language", "Languages"], ["armor", "Armor training"], ["weapon", "Weapons"], ["resist", "Resistances"],
 ];
 const ARMOR: Record<string, string> = {light: "Light armor", medium: "Medium armor", heavy: "Heavy armor", shield: "Shields"};
@@ -81,6 +82,7 @@ export function gainExtras (b: Build): void {
 			case "feat": if (b.db.get("feat", id)) gainFeat(b, id, at); break;
 			case "optionalfeature": if (b.db.get("optionalfeature", id)) gainOption(b, id, at, GIVER); break;
 			case "reward": case "charoption": gainGift(b, kind, id, at); break;
+			case "curse": gainCurse(b, id, GIVER); break;
 			case "spell": { const s = b.db.get("spell", id); if (s) b.onFinish(() => b.addSpell({uid: id, how: s.level ? "always" : "cantrip", ability: b.casters[0]?.ability ?? null, caster: b.casters[0]?.id, from: given})); break; }
 			case "skill": b.trainSkill(id, given); break;
 			case "expert": b.trainSkill(id, given); b.defer(1, () => b.expertSkill(id, given)); break;

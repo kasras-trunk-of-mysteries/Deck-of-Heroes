@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Six scores: the book's standard array, point buy, real dice, or the numbers a Dungeon Master hands out. Then the points a background or feat adds.
 	import {tick, untrack} from "svelte";
-	import {ABILITIES, ABILITY_NAME, signed, type Ability, type Choice} from "../../../engine/index.ts";
+	import {ABILITIES, ABILITY_NAME as SIX, extrasOf, EXTRA_ABILITIES, signed, type Ability, type Choice} from "../../../engine/index.ts";
 	import {advice, lay, orderOf} from "../lib/advice.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -14,14 +14,19 @@
 	let {raise}: {raise?: Choice} = $props();
 	const hero = $derived(game.hero!), sheet = $derived(game.sheet!);
 	const cls = $derived(sheet.classes[0]);
+	/** Honor and Sanity, where the table uses them. They are kept beside the six and follow the same steps here. */
+	const more = $derived((raise ? extrasOf(hero).filter(x => raise!.options.some(o => o.id === x)) : extrasOf(hero)) as string[] as Ability[]);
+	const LIST = $derived([...ABILITIES, ...more]);
+	const ABILITY_NAME: Record<string, string> = {...SIX, ...Object.fromEntries(Object.entries(EXTRA_ABILITIES).map(([k, x]) => [k, x.name]))};
+	const at = (a: Ability) => sheet.abilities[a] ?? sheet.extra.find(x => (x.id as string) === a)!;
 	const tips = $derived(advice(game.db!, cls ? game.db!.get("class", cls.uid) : undefined, game.book!.spread));
 	/** Abilities in the order this class wants them, so any six numbers can be laid out sensibly. */
 	const order = $derived(orderOf(tips.scores));
 	const COST: Record<number, number> = {8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9};
 	const method = $derived(hero.abilities.method);
-	const budget = $derived(27 + (hero.dm?.num?.["points:buy"] ?? 0));
-	const spent = $derived(ABILITIES.reduce((n, a) => n + (COST[hero.abilities.scores[a] ?? 8] ?? 0), 0));
-	const set = $derived(ABILITIES.every(a => hero.abilities.scores[a] != null));
+	const budget = $derived(27 + 3 * more.length + (hero.dm?.num?.["points:buy"] ?? 0));
+	const spent = $derived(LIST.reduce((n, a) => n + (COST[hero.abilities.scores[a] ?? 8] ?? 0), 0));
+	const set = $derived(LIST.every(a => hero.abilities.scores[a] != null));
 	const dice = $derived(hero.abilities.dice);
 	let rolling = $state(0);
 	let held = $state<Ability | null>(null);
@@ -30,18 +35,20 @@
 		held = null;
 		if (m === method && (set || m === "dm")) return;
 		game.change(c => {
-			c.abilities = m === "dice" || m === "dm" ? {method: m, scores: {}} : {method: m, scores: {...tips.scores}, auto: true};
+			c.abilities = m === "dice" || m === "dm" ? {method: m, scores: {}} : {method: m, scores: {...tips.scores, ...Object.fromEntries(more.map(a => [a, 11]))}, auto: true};
 		});
 		if (m === "dm") void tick().then(() => fields[ABILITIES[0]]?.focus());
 	};
 	// The suggested spread is dealt out the first time, so a newcomer can simply go on
 	$effect(() => { if (!raise && !set && method !== "dice" && method !== "dm") untrack(() => use(method)); });
+	// A score that was switched on later gets the book's 11, and the others stay as they are
+	$effect(() => { if (!raise && method !== "dm" && more.some(a => hero.abilities.scores[a] == null) && ABILITIES.every(a => hero.abilities.scores[a] != null)) untrack(() => game.change(c => { for (const a of more) c.abilities.scores[a] ??= 11; })); });
 
 	function roll (): void {
 		rolling++;
 		held = null;
-		const sets = Array.from({length: 6}, () => Array.from({length: 4}, () => rollDie(6)));
-		game.change(c => { c.abilities = {method: "dice", dice: sets, scores: lay(sets.map(best), order)}; });
+		const sets = Array.from({length: LIST.length}, () => Array.from({length: 4}, () => rollDie(6)));
+		game.change(c => { c.abilities = {method: "dice", dice: sets, scores: lay(sets.map(best), [...order, ...more])}; });
 	}
 	const best = (d: number[]) => d.reduce((a, b) => a + b, 0) - Math.min(...d);
 	function tap (a: Ability): void {
@@ -58,7 +65,7 @@
 	const fields = $state<Partial<Record<Ability, HTMLInputElement>>>({});
 	/** What was typed but can't be a score. It stays in its field, so nobody wonders where it went. */
 	let wrong = $state<Partial<Record<Ability, string>>>({});
-	const refused = $derived(ABILITIES.map(a => (hero.abilities.scores[a] == null ? wrong[a] : undefined)).find(Boolean));
+	const refused = $derived(LIST.map(a => (hero.abilities.scores[a] == null ? wrong[a] : undefined)).find(Boolean));
 	const shown = (a: Ability) => String(hero.abilities.scores[a] ?? wrong[a] ?? "");
 	function type (a: Ability, field: HTMLInputElement): void {
 		const text = field.value.replace(/\D/g, ""), n = Number(text), ok = !!text && n >= LOW && n <= HIGH;
@@ -71,7 +78,7 @@
 	function typed (e: KeyboardEvent, a: Ability): void {
 		if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); nudge(a, e.key === "ArrowUp" ? 1 : -1); }
 		if (e.key !== "Enter") return;
-		const i = ABILITIES.indexOf(a), empty = [...ABILITIES.slice(i + 1), ...ABILITIES.slice(0, i + 1)].find(x => hero.abilities.scores[x] == null);
+		const i = LIST.indexOf(a), empty = [...LIST.slice(i + 1), ...LIST.slice(0, i + 1)].find(x => hero.abilities.scores[x] == null);
 		if (empty) fields[empty]?.focus(); else game.next();
 	}
 	const final = $derived(!!hero.abilities.final);
@@ -80,9 +87,9 @@
 	const giver = $derived(hero.table?.mixed ? "species and background" : hero.edition === "2024" ? "background" : "species");
 	/** What comes on top of the Dungeon Master's number, and from where. The sheet lists every single one. */
 	function bonus (a: Ability): string {
-		const [own, ...more] = sheet.abilities[a].score.parts;
-		const by = sheet.abilities[a].score.value - (own?.value ?? 0);
-		if (more.length) return `${signed(by)} ${more.length === 1 ? more[0].label : "in bonuses"}`;
+		const [own, ...plus] = at(a).score.parts;
+		const by = at(a).score.value - (own?.value ?? 0);
+		if (plus.length) return `${signed(by)} ${plus.length === 1 ? plus[0].label : "in bonuses"}`;
 		return final ? "all counted" : sheet.choices.some(c => c.id === "bg:ability" && c.picked.length < c.count && c.options.some(o => o.id === a && !o.blocked)) ? "+ bonus, up next" : "no bonus";
 	}
 
@@ -91,7 +98,7 @@
 	const left = $derived(raise ? raise.count - raise.picked.length : 0);
 	const opt = (a: Ability) => raise?.options.find(o => o.id === a);
 	/** The score by the rules. What the Dungeon Master added to it doesn't use up what a feature may give. */
-	const plain = (a: Ability) => sheet.abilities[a].score.parts.filter(p => !p.dm).reduce((n, p) => n + p.value, 0);
+	const plain = (a: Ability) => at(a).score.parts.filter(p => !p.dm).reduce((n, p) => n + p.value, 0);
 	const canAdd = (a: Ability) => !!opt(a) && !opt(a)!.blocked && (raise!.count === 1 ? !count(a) : left > 0 && count(a) < (raise!.each ?? 1)) && plain(a) < (opt(a)!.max ?? 20);
 	const add = (a: Ability) => game.points(raise!, raise!.count === 1 ? [a] : [...raise!.picked, a]);
 	const drop = (a: Ability) => { const p = [...raise!.picked]; p.splice(p.lastIndexOf(a), 1); game.points(raise!, p); };
@@ -101,16 +108,16 @@
 {#if raise}
 	<Heading title={raise.title} ask={raise.ask} />
 {:else}
-	<Heading title="Ability scores" ask={method === "points" ? `You have ${budget} points. Higher scores cost more.` : method === "dice" ? "Roll four dice six times. The lowest die of each roll is set aside." : method === "dm" ? "Type in the six numbers your Dungeon Master gave you." : `${tips.say ? `${tips.say} ` : ""}Tap two abilities to swap their numbers.`} />
+	<Heading title="Ability scores" ask={method === "points" ? `You have ${budget} points. Higher scores cost more.` : method === "dice" ? `Roll four dice ${["six", "seven", "eight"][more.length]} times. The lowest die of each roll is set aside.` : method === "dm" ? `Type in the ${["six", "seven", "eight"][more.length]} numbers your Dungeon Master gave you.` : `${tips.say ? `${tips.say} ` : ""}Tap two abilities to swap their numbers.`} />
 	<div class="ways">
 		{#each [["array", "Standard array"], ["points", "Point buy"], ["dice", "Roll dice"], ["dm", "From your DM"]] as const as [m, name]}<button class:on={method === m} onclick={() => use(m)}>{name}</button>{/each}
 	</div>
 {/if}
 
 <div class="mid">
-	<div class="six">
-		{#each ABILITIES as a}
-			{@const v = sheet.abilities[a]}
+	<div class="six" style:--n={LIST.length}>
+		{#each LIST as a}
+			{@const v = at(a)}
 			{@const open = !raise || (!!opt(a) && !opt(a)!.blocked) || count(a) > 0}
 			<div class="stone" class:held={held === a} class:dim={!open} class:up={count(a) > 0}>
 				{#if method === "dm"}
@@ -134,7 +141,7 @@
 				{:else if method === "points"}
 					<div class="steps"><button aria-label="Lower {ABILITY_NAME[a]}" disabled={!canStep(a, -1)} onclick={() => step(a, -1)}>−</button><i></i><button aria-label="Raise {ABILITY_NAME[a]}" disabled={!canStep(a, 1)} onclick={() => step(a, 1)}>+</button></div>
 				{:else if method !== "dm"}<div class="steps"></div>{/if}
-				<p>{game.book!.measures[a]}</p>
+				<p>{game.book!.measures[a] ?? EXTRA_ABILITIES[a as string as "hon"].line}</p>
 			</div>
 		{/each}
 	</div>
@@ -154,7 +161,7 @@
 {:else}
 	<Foot ready={set || method === "dice"} open={!set} label={method === "dice" && !set ? "Roll the dice" : "Next"} onact={() => (method === "dice" && !set ? roll() : game.next())}>
 		{#snippet right()}
-			{#if method === "points"}<span class="say"><Tap title="Points to spend" text="{budget - spent} points left" num={{id: "points:buy", value: budget, parts: [{label: "The rules give you", value: 27}, ...(budget === 27 ? [] : [{label: "DM override", value: budget - 27, dm: true}])]}} /></span>
+			{#if method === "points"}<span class="say"><Tap title="Points to spend" text="{budget - spent} points left" num={{id: "points:buy", value: budget, parts: [{label: "The rules give you", value: 27 + 3 * more.length}, ...(budget === 27 + 3 * more.length ? [] : [{label: "DM override", value: budget - 27 - 3 * more.length, dm: true}])]}} /></span>
 			{:else if method === "dice" && set}<button class="words" onclick={roll}>Roll all again</button>
 			{:else if refused}<span class="say">{refused} doesn't work: scores go from {LOW} to {HIGH}.</span>
 			{:else if primary}<span class="say">A {cls.name} relies on {primary}.</span>{/if}
@@ -170,7 +177,7 @@
 	.ask { flex-wrap: wrap; align-items: baseline; gap: 6px 26px; }
 	.ask span { font-size: 18px; color: var(--chalk); }
 	.mid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
-	.six { display: grid; grid-template-columns: repeat(6, minmax(0, 150px)); justify-content: center; gap: 14px; }
+	.six { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 150px)); justify-content: center; gap: 14px; }
 	.stone { text-align: center; transition: opacity var(--quick); }
 	.face { position: relative; width: 100%; padding: 13px 6px 11px; display: grid; justify-items: center; color: var(--ink); border-radius: 10px 10px 46% 46% / 10px 10px 22% 22%; background: url("/tex/paper.webp") center / 500px, var(--paper); box-shadow: 0 10px 18px rgb(0 0 0 / .5), inset 0 0 26px rgb(120 84 34 / .42), inset 0 0 0 1.5px rgb(122 90 34 / .55); transition: transform var(--quick) var(--ease), box-shadow var(--quick); }
 	button.face:not(:disabled):hover { transform: translateY(-3px); }

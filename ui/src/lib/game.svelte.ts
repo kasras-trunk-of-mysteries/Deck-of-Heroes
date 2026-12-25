@@ -1,5 +1,5 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, dropOwn, freshTag, lay, loadRules, newCharacter, plain, setMade, type Ability, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropOwn, freshTag, lay, loadRules, newCharacter, plain, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
@@ -8,6 +8,9 @@ type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | 
 /** One card of a comparison. */
 export interface Side { kind: Kind; uid: string; title: string; note?: string }
 interface BookTables { likes: Map<string, {likes: string; primary: string; complexity: string}>; spread: Map<string, Scores>; measures: Record<Ability, string>; alignments: {name: string; text: string}[]; trinkets: string[]; higher: {from: number; to: number; money: string; magic: string}[] }
+
+/** What a game can change about the hero. Undo gives back exactly these. */
+const WON = ["purse", "gear", "bastion", "groups"] as const;
 
 class Game {
 	stage = $state<Stage>("loading");
@@ -42,9 +45,9 @@ class Game {
 	owning = $state.raw<{tag: string; fresh?: boolean; done?: (tag: string) => void} | null>(null);
 	/** What happens to the hero at the table. Kept in a file of its own, with its own undo. */
 	play = $state.raw<Play | null>(null);
-	playPast = $state.raw<Play[]>([]);
+	playPast = $state.raw<{play: Play; /** What the hero had before, where a game changed that too. */ hero?: Pick<Character, (typeof WON)[number]>}[]>([]);
 	/** The rest being taken: first which one, then what it brings. */
-	resting = $state<"which" | "short" | "long" | null>(null);
+	resting = $state<"which" | "short" | "long" | "days" | null>(null);
 	/** The spell being cast, while the slot for it is chosen. */
 	casting = $state.raw<SpellMove | null>(null);
 	/** The search for a word of the game. */
@@ -249,6 +252,8 @@ class Game {
 	give (key: string): void { this.change(c => { const e = c.extras ?? []; c.extras = e.includes(key) ? e.filter(k => k !== key) : [...e, key]; }); }
 	/** Joins a group, or leaves it. */
 	join (uid: string): void { this.change(c => { const l = c.groups ?? []; c.groups = l.some(g => g.uid === uid) ? l.filter(g => g.uid !== uid) : [...l, {id: uid, uid}]; if (!c.groups.length) delete c.groups; }); }
+	/** Changes the Bastion beyond the rooms chosen for it. */
+	bastion (f: (b: BastionMade) => void, typing = ""): void { this.change(c => { const b = c.bastion ?? {}; f(b); if (Object.keys(b).length) c.bastion = b; else delete c.bastion; }, typing && `bastion:${typing}`); }
 	member (id: string, f: (m: Membership) => void): void { this.change(c => f(c.groups!.find(g => g.id === id)!)); }
 	/** Renown, piety or a relationship goes up or down by one. A new step is told, with what it asks. */
 	rate (g: Joined, by: number): void {
@@ -374,14 +379,23 @@ class Game {
 		if (this.hero?.id !== c.id) return;
 		const fresh = newPlay(c.id, new Date().toISOString());
 		this.play = had?.v === 1 ? {...fresh, ...had} : fresh;
+		const now = this.sheet!.level;
+		if (this.play.level !== now) this.play = {...this.play, level: now, uses: Object.fromEntries(Object.entries(this.play.uses).filter(([k]) => this.play!.level == null || this.sheet!.resources.find(r => r.id === k)?.back !== "new level"))};
 		this.playPast = [];
 		this.stage = "play";
 	}
+	/** Gold found or spent while playing. */
+	earn (gp: number, say = `${gp < 0 ? "Paid" : "Got"} ${Math.abs(gp).toLocaleString("en-US")} GP.`): void { this.happen(this.play!, say, c => { c.purse = (c.purse ?? 0) + Math.round(gp * 100); if (!c.purse) delete c.purse; }); }
+	/** Something found or made goes into the pack. */
+	find (uid: string, qty = 1): void {
+		this.happen(this.play!, `${this.db!.need("item", uid).name}: in your pack.`, c => { const had = c.gear.find(g => g.uid === uid && g.paid == null && !g.tag); if (had) had.qty += qty; else c.gear.push({uid, qty}); });
+	}
 	/** Takes what a rule made of the last blow, spell or rest. What it says appears below, with a way back. */
-	happen (t: Told | Play, say?: string): void {
+	happen (t: Told | Play, say?: string, /** Gold, gear and rooms belong to the hero, not to the game. */ won?: (c: Character) => void): void {
 		const next = "play" in t ? t.play : t, words = say ?? ("say" in t ? t.say.join(" ") : "");
-		if (next !== this.play) {
-			this.playPast = [...this.playPast.slice(-99), this.play!];
+		if (next !== this.play || won) {
+			this.playPast = [...this.playPast.slice(-99), {play: this.play!, ...(won ? {hero: Object.fromEntries(WON.map(k => [k, this.hero![k]])) as any} : {})}];
+			if (won) this.change(won);
 			this.setPlay(next);
 			this.word = null;
 		}
@@ -401,7 +415,8 @@ class Game {
 		const p = this.playPast.at(-1);
 		if (!p) return;
 		this.playPast = this.playPast.slice(0, -1);
-		this.setPlay(p);
+		if (p.hero) this.change(c => { for (const k of WON) if (p.hero![k] === undefined) delete c[k]; else (c as any)[k] = structuredClone(p.hero![k]); });
+		this.setPlay(p.play);
 		this.word = null;
 	}
 	async stopPlay (): Promise<void> { this.word = null; await this.savePlayNow(); this.stage = "sheet"; }

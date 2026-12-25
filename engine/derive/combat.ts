@@ -60,7 +60,7 @@ export function armorClass (b: Build, gear: GearItem[], warnings: {text: string;
 	if (armor && !b.armor.has(armorKind(armor.ent!))) {
 		warnings.push({text: `You aren't trained in ${armor.name}. You have Disadvantage on anything using Strength or Dexterity, and you can't cast spells while wearing it.`, from: {label: "Armor Training", kind: "variantrule", uid: "armor training|xphb"}});
 	}
-	const need = Number(armor?.ent?.strength || 0);
+	const need = b.plays("encumbrance|phb") ? 0 : Number(armor?.ent?.strength || 0);
 	if (armor && need > b.score("str") && !b.flags.has("heavy armor never slows")) {
 		b.speed.push({label: `${armor.name} needs Strength ${need}`, value: -10, src: srcOf(armor.ent!)});
 		warnings.push({text: `${armor.name} needs Strength ${need}, so your Speed is 10 feet lower while you wear it.`, from: srcOf(armor.ent!)});

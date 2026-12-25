@@ -14,6 +14,8 @@ import {attunements, wearMagic} from "./magic.ts";
 import {askSidekick, companions, gainSidekick, growthOf} from "./companions.ts";
 import {gainExtras, gainGift} from "./extras.ts";
 import {gainGroups, pointedAt} from "./groups.ts";
+import {encumbrance, extraScores, gainOptional, skillsBy, spellPoints, withDice} from "./optional.ts";
+import {gainBastion} from "./bastion.ts";
 import {askWorld, gainWorld, gainWorldAt, otherFeature} from "./worlds.ts";
 import {kindOf, ownAttacks} from "./creature.ts";
 import {byText} from "../ledger/packages.ts";
@@ -181,8 +183,13 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	b.settle();
 	const groups = gainGroups(b);
 	b.settle();
+	const bastion = first?.isSidekick ? null : gainBastion(b, groups.map(g => ({name: g.ent.name, score: g.score?.value})));
+	b.settle();
 	for (const c of classes) finishClass(b, c);
 	b.settle(true);
+	gainOptional(b);
+	b.settle(true);
+	for (const {a, n, src} of b.setScores) { const now = b.score(a); if (now && now < n) b.scores[a].push({label: `${src.label}: at least ${n}`, value: n - now, src}); }
 
 	// Gear
 	if (classes[0]?.ent.startingEquipment?.defaultData) {
@@ -196,7 +203,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	for (const g of b.gearMore) bag.add(g.uid, g.qty, g.from, g.id);
 	bag.coins += b.coinsMore;
 	for (const [i, g] of char.gear.entries()) if (db.get("item", g.uid)) bag.add(g.uid, g.qty, g.paid != null ? "Bought" : "Added", `own:${i}`, {paid: g.paid, tag: g.tag});
-	bag.coins += (char.coins ?? 0) + Math.round((char.dm?.num?.coins ?? 0) * 100) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0);
+	bag.coins += (char.coins ?? 0) + (char.purse ?? 0) + Math.round((char.dm?.num?.coins ?? 0) * 100) - char.gear.reduce((t, g) => t + (g.paid ?? 0), 0) - (bastion?.paid ?? 0) * 100;
 
 	wearMagic(b, bag.items);
 	b.settle(true);
@@ -222,13 +229,16 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		const heavy = worn.armor?.ent && /^HA/.test(String(worn.armor.ent.type));
 		if (s.when === "none" ? !worn.armor : !heavy) b.speed.push({label: s.src.label, value: s.value, src: s.src});
 	}
+	const weight = bag.items.reduce((t, g) => t + g.weight, 0) + bag.coins / 100 / 50;
+	encumbrance(b, weight);
+	const other2 = skillsBy(b), dice = withDice(b);
 	const notes = (on: string) => b.notes.filter(n => n.on === on);
 	const saves: Save[] = ABILITIES.map(a => {
 		const t = b.saves.get(a) ?? null;
 		return {ability: a, trained: t, notes: [...notes(`save:${a}`)], num: sum([b.modPart(a), ...(t ? [{label: "Proficiency Bonus", value: b.pb, src: t}] : []), ...b.saveBonus.filter(x => x.on === "all" || x.on.includes(a)).map(x => x.part())])};
 	});
 	const skills: Skill[] = Object.entries(SKILLS).map(([s, a]) => {
-		const have = b.skills.get(s);
+		const have = other2?.on.has(a) ? {trained: other2.on.get(a)!, expert: other2.twice.get(a)} : b.skills.get(s);
 		const parts: Part[] = [b.modPart(a)];
 		if (have) parts.push({label: have.expert ? "Proficiency Bonus, doubled" : "Proficiency Bonus", value: b.pb * (have.expert ? 2 : 1), src: have.expert ?? have.trained});
 		const half = have ? undefined : b.halfSkill.filter(x => x.on(s, a)).sort((x, y) => Number(y.up) - Number(x.up))[0];
@@ -246,7 +256,6 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	})[0] ?? null : sizes[0] ?? null;
 
 	const casters = b.casters;
-	const weight = bag.items.reduce((t, g) => t + g.weight, 0) + bag.coins / 100 / 50;
 	const carry = b.tuned("carry", carrying(b, size ?? "M"));
 	for (const c of casters) { c.dc = b.tuned(`dc:${c.id}`, c.dc); c.attack = b.tuned(`attack:${c.id}`, c.attack); }
 	const casting = ABILITIES.filter(a => b.spells.some(s => s.ability === a) && !casters.some(c => c.ability === a)).map(a => ({
@@ -259,10 +268,13 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 
 	const magic = slotsOf(b, casters);
 	const pets = companions(b, casters, magic.slotNums);
+	const points = spellPoints(b);
+	if (points) magic.slotNums = magic.slotNums.filter(x => x.pact);
+	const hits = (l: ReturnType<typeof attacks>) => l.map(a => ({...a, hit: dice(a.hit)}));
 	// A sidekick keeps the attacks of its stat block, and they grow with it
 	const sideAttacks = b.side ? ownAttacks(b.side.ent, growthOf(char, b.side.ent, Object.fromEntries(ABILITIES.map(a => [a, b.mod(a)])) as Record<Ability, number>, b.pb), {label: b.side.ent.name, kind: "creature", uid: b.side.ent._uid})
 		.map(a => ({...a, hit: b.tuned(`hit:${a.id}`, a.hit), damage: a.damage.map((d, i) => (i ? d : {...d, bonus: b.tuned(`damage:${a.id}`, d.bonus)}))})) : [];
-	const order: Record<string, number> = {class: 0, species: 1, background: 2, abilities: 3, languages: 4, features: 5, spells: 6, gear: 7};
+	const order: Record<string, number> = {class: 0, species: 1, background: 2, abilities: 3, languages: 4, features: 5, spells: 6, gear: 7, bastion: 8};
 	const parts = (a: Ability): Num => ({...sum([...b.scores[a], ...(b.scores[a].length ? b.dm(`score:${a}`) : [])]), id: `score:${a}`});
 	return {
 		level: char.levels.length,
@@ -270,7 +282,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		species, background, size: size ? SIZE[size] : null, creatureType: b.side ? cap(kindOf(b.side.ent)) : b.creatureNow ?? (species ? cap([species.creatureTypes ?? ["humanoid"]].flat().map((t: any) => (typeof t === "string" ? t : t.choose?.join(" or "))).join(", ")) : null),
 		pb: {...b.pbNum(), id: "pb"},
 		abilities: Object.fromEntries(ABILITIES.map(a => [a, {score: parts(a), mod: b.mod(a), set: set.has(a)}])) as Sheet["abilities"],
-		saves: saves.map(s => ({...s, num: b.tuned(`save:${s.ability}`, s.num)})), skills,
+		saves: saves.map(s => ({...s, num: dice(b.tuned(`save:${s.ability}`, s.num))})), skills: skills.map(s => ({...s, num: dice(s.num)})),
 		tools: [...b.tools.values()].sort((x, y) => x.name.localeCompare(y.name)),
 		languages: [...b.languages.values()],
 		armor: [...b.armor].map(([k, from]) => ({name: k === "shield" ? "Shields" : `${cap(k)} armor`, from})),
@@ -283,8 +295,8 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		passivePerception: {...sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]), id: "passive"},
 		resist: b.resist, defenses: b.defenses, notes: b.notes,
 		unfinished: b.unfinished, classNumbers: classNumbers(classes),
-		attacks: [...sideAttacks, ...attacks(b, bag.items, hooks)], attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
-		casters, casting, spells: b.spells, ...magic, companions: pets, sidekick: b.side?.ent ?? null, groups, pointed: pointedAt(b),
+		attacks: hits([...sideAttacks, ...b.naturals.map(a => ({...a, hit: b.tuned(`hit:${a.id}`, a.hit)})), ...attacks(b, bag.items, hooks)]), attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
+		casters: casters.map(c => ({...c, attack: dice(c.attack)})), casting: casting.map(c => ({...c, attack: dice(c.attack)})), spells: b.spells, ...magic, points, extra: extraScores(b), rules: char.table?.rules ?? [], companions: pets, sidekick: b.side?.ent ?? null, groups, bastion, pointed: pointedAt(b),
 		features: b.features.filter(f => !f.quiet), resources: b.resources,
 		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,
 		choices: b.choices.sort((x, y) => order[x.step] - order[y.step]),

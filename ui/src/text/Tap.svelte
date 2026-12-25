@@ -6,7 +6,7 @@
 	const dm = $derived(num.parts.some(p => p.dm));
 </script>
 
-<button class="tap" class:dm title={dm ? "Changed by your DM" : undefined} onclick={e => { e.stopPropagation(); game.sum = {title, num, plus}; }} aria-label="{title} {num.value}, show how it adds up">{text ?? (plus ? signed(num.value) : num.value)}</button>
+<button class="tap" class:dm title={dm ? "Changed by your DM" : undefined} onclick={e => { e.stopPropagation(); game.sum = {title, num, plus}; }} aria-label="{title} {num.value}, show how it adds up">{text ?? (num.die ? (plus && !num.value ? num.die : `${plus ? signed(num.value) : num.value} + ${num.die}`) : undefined) ?? (plus ? signed(num.value) : num.value)}</button>
 
 <style>
 	.tap { font: inherit; color: inherit; border-radius: 3px; transition: color var(--quick); }

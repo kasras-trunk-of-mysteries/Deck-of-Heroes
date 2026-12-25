@@ -124,28 +124,31 @@ export function grown (s: string, g: Growth, unsure?: () => void): string {
 }
 
 /** The attacks in a stat block, taken apart into the lines an attack table has. */
-export function ownAttacks (e: Ent, g: Growth, src: Src): Attack[] {
+export const ownAttacks = (e: Ent, g: Growth, src: Src): Attack[] => attacksIn([...(e.action ?? []), ...(e.bonus ?? [])], g, src);
+/** One action of a creature in the hands of a character: their own bonus, and their own modifier where the creature's was. */
+export const naturalAttack = (action: any, mine: {hit: Num; mod: Part; was: number}, src: Src): Attack[] => attacksIn([action], undefined, src, mine);
+function attacksIn (list: any[], g: Growth | undefined, src: Src, own?: {hit: Num; mod: Part; was: number}): Attack[] {
 	const out: Attack[] = [];
 	const flat = (l: any[]): any[] => l.flatMap(a => [a, ...flat((a.entries ?? []).flatMap((x: any) => (x?.items ?? []).filter((i: any) => i?.name)))]);
-	for (const a of flat([...(e.action ?? []), ...(e.bonus ?? [])])) {
+	for (const a of flat(list)) {
 		const text = (a.entries ?? [a.entry]).filter((x: any) => typeof x === "string").join(" ");
 		const m = /\{@atkr? ([^}]+)\} *\{@hit ([-+]?\d+)\}(.*?)\{@h\}(.*)$/.exec(text);
 		if (!m) continue;
-		const [, codes, printed, where, after] = m, name = plain(a.name).replace(/ \(.*\)$/, ""), hit = Number(printed), use = attackAbility(hit, codes, g);
-		const grow = (base: number, more: Part[] = []): Num => sum([{label: "Stat block", value: base, src}, ...more, ...(rise(g, use) ? [{label: `${ABILITY_NAME[use!]} raised`, value: rise(g, use)}] : [])]);
+		const [, codes, printed, where, after] = m, name = plain(a.name).replace(/ \(.*\)$/, ""), hit = Number(printed), use = g && attackAbility(hit, codes, g);
+		const grow = (base: number, more: Part[] = []): Num => sum([{label: "Stat block", value: base, src}, ...more, ...(g && rise(g, use) ? [{label: `${ABILITY_NAME[use!]} raised`, value: rise(g, use)}] : [])]);
 		const damage: Attack["damage"] = [];
 		let rest = after;
 		for (let n = 0; ; n++) {
 			const d = /^(?:, or |,? plus |,? and )?(\d+)(?: \(\{@(?:damage|dice) ([^}]+)\}\))? (?:magical )?(\{@\w+ [^}]+\}|\w+) damage(?:,? if used with two hands(?: to make a melee attack)?)?/i.exec(rest);
 			if (!d) break;
-			const flat = d[2] ? flatOf(d[2]) : Number(d[1]), dice = d[2]?.replace(/\s*[-+]\s*\d+$/, "") ?? "", mine = use && dice && flat === g.was[use] && (flat || !n);
-			damage.push({label: /two hands/.test(d[0]) ? "Two-handed" : n ? "Also" : "Hit", dice, bonus: mine ? grow(flat) : num(flat, "Stat block", src), type: cap(plain(d[3]))});
+			const flat = d[2] ? flatOf(d[2]) : Number(d[1]), dice = d[2]?.replace(/\s*[-+]\s*\d+$/, "") ?? "", mine = dice && (own ? flat === own.was : !!g && !!use && flat === g.was[use]) && (flat || !n);
+			damage.push({label: /two hands/.test(d[0]) ? "Two-handed" : n ? "Also" : "Hit", dice, bonus: mine ? own ? sum([own.mod]) : grow(flat) : num(flat, "Stat block", src), type: cap(plain(d[3]))});
 			rest = rest.slice(d[0].length);
 		}
-		const left = plain(grown(rest, g)).replace(/^[.,;]?\s*(?:and )?/, ""), reach = /reach (\d+)/.exec(where)?.[1], range = /ranged? (\d+(?:\/\d+)?)/.exec(where)?.[1];
+		const left = plain(g ? grown(rest, g) : rest).replace(/^[.,;]?\s*(?:and )?/, ""), reach = /reach (\d+)/.exec(where)?.[1], range = /ranged? (\d+(?:\/\d+)?)/.exec(where)?.[1];
 		out.push({
 			id: `own:${name.toLowerCase()}`, name, kind: reach && range ? "both" : range ? "ranged" : "melee", reach: reach ? Number(reach) : undefined, range, properties: [], trained: true, damage,
-			hit: grow(hit, [...(g.up ? [{label: "Proficiency Bonus gained", value: g.up}] : []), ...(g.hit ? [{label: "Attacker", value: g.hit}] : [])]),
+			hit: own?.hit ?? grow(hit, !g ? [] : [...(g.up ? [{label: "Proficiency Bonus gained", value: g.up}] : []), ...(g.hit ? [{label: "Attacker", value: g.hit}] : [])]),
 			notes: left ? [{on: "attack", text: left[0].toUpperCase() + left.slice(1), from: {...src, label: name}}] : [],
 		});
 	}

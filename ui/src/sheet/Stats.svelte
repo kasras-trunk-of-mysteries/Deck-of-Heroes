@@ -28,6 +28,7 @@
 			</section>
 		{/each}
 	</div>{/each}
+	{#each s.extra as x (x.id)}<section><div class="head"><b>{#if x.set}<Tap num={{value: x.mod, parts: [{label: `${x.name} ${x.score.value}`, value: x.mod}]}} title="{x.name} modifier" plus />{:else}–{/if}</b><div><h3>{x.name}</h3>{#if x.set}<Tap num={x.score} title={x.name} />{:else}<button class="link" onclick={() => game.edit("abilities")}>not set yet</button>{/if}</div></div></section>{/each}
 </div>
 {#if notes.length}<ul>{#each notes as n}<li><strong>{n.on}.</strong> <Rich text={n.text} />{n.text.includes(n.from) ? "" : ` (${n.from})`}.</li>{/each}</ul>{/if}
 

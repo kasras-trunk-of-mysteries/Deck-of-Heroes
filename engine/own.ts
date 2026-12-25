@@ -164,6 +164,8 @@ const MAKE: Record<Exclude<OwnKind, "class" | "subclass">, Part[]> = {
 	choice: [[[], () => ({optionType: ["OWN"]})]],
 	// Each part of the form is a step, reached with the score it names
 	group: [[["sort", "word", "start"], (f, {o, db}) => { const steps = list(o.parts).map(p => { const at = f.counts === false ? 0 : p.at ?? 0, name = p.name.trim() || "Without a name"; return {at, name, title: at ? `${f.word || "Renown"} ${at}+: ${name}` : name, entries: body(p, db), _gains: p.gains}; }).sort((a, b) => a.at - b.at); return {sort: f.sort ?? "faction", ...(f.counts === false ? {} : {score: {word: f.word || "Renown", min: -10, max: 100, start: f.start ?? 0}}), ranks: steps.map((r, i) => (steps.findIndex(x => x.title === r.title) < i ? {...r, title: `${r.title} (${i + 1})`} : r)), _steps: true}; }]],
+	// What it can be ordered to do stands in its own text
+	facility: [[["type", "level", "space", "people", "order"], f => ({facilityType: f.type ?? "special", ...(f.type === "basic" ? {} : {level: f.level ?? 5, orders: f.order ? [f.order.toLowerCase()] : [], _order: f.order}), space: [f.space ?? "roomy"], hirelings: [{exact: f.people ?? 1}]})]],
 	language: [[["speakers"], f => (f.speakers ? {typicalSpeakers: [f.speakers]} : {})], [["script"], f => (f.script ? {script: f.script} : {})], [[], () => ({type: "standard"})]],
 	skill: [[["ability"], f => ({ability: f.ability ?? "int"})]],
 	deity: [[["pantheon", "title", "domains", "symbol", "alignment"], f => ({pantheon: f.pantheon || "Your world", ...(f.title ? {title: f.title} : {}), ...(f.domains ? {domains: String(f.domains).split(",").map(x => x.trim()).filter(Boolean)} : {}), ...(f.symbol ? {symbol: f.symbol} : {}), ...(f.alignment ? {alignment: f.alignment.split("")} : {})})]],
@@ -204,6 +206,7 @@ export function answersOf (kind: OwnKind, e: Ent): Fields {
 		case "feat": return {category: e.category, level: level(), repeatable: !!e.repeatable};
 		case "optionalfeature": return {types: e.featureType, level: level()};
 		case "reward": return {type: e.type};
+		case "facility": return {type: e.facilityType, level: e.level, space: e.space?.[0], people: e.hirelings?.[0]?.exact, order: e.orders?.[0] && cap(e.orders[0])};
 		case "language": return {speakers: e.typicalSpeakers?.join(", "), script: e.script};
 		case "spell": {
 			const t = e.time?.[0], r = e.range, d = e.duration?.[0], c = e.components ?? {}, last = d?.type === "timed" ? `${d.duration.amount} ${d.duration.type}${d.duration.amount === 1 ? "" : "s"}` : d?.type === "instant" ? "Instantaneous" : d?.type === "permanent" ? "Until dispelled" : "Special";

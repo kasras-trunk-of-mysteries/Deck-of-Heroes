@@ -2,12 +2,15 @@
 import type {Kind} from "./loader/load.ts";
 import type {Ent} from "./loader/copy.ts";
 import type {Joined, Membership} from "./derive/groups.ts";
+import type {Bastion, BastionMade} from "./derive/bastion.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 export const ABILITY_NAME: Record<Ability, string> = {str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma"};
 export type Edition = "2014" | "2024";
-export type Scores = Partial<Record<Ability, number>>;
+/** Scores that only some tables use. */
+export type ExtraAbility = "hon" | "san";
+export type Scores = Partial<Record<Ability | ExtraAbility, number>>;
 
 // ---------------------------------------------------------------- saved file
 
@@ -34,6 +37,8 @@ export interface Character {
 	/** Starting gear given up, by the same id the sheet shows. */
 	dropped?: string[];
 	coins?: number;
+	/** Copper pieces found, earned and spent while playing. */
+	purse?: number;
 	/** By key. A shield can also be just on or off. */
 	worn?: {armor?: string; shield?: boolean | string};
 	/** Magic items the hero is attuned to, by key. */
@@ -48,9 +53,11 @@ export interface Character {
 	extras?: string[];
 	/** Factions, guilds, gods, patrons and so on the hero belongs to. */
 	groups?: Membership[];
+	/** The Bastion, beyond the rooms chosen for it. */
+	bastion?: BastionMade;
 	/** Table rules switched on for this character. */
 	/** "origin": the table uses "Customizing Your Origin" from Tasha's Cauldron of Everything. */
-	table?: {mixed?: boolean; books?: string[]; origin?: boolean};
+	table?: {mixed?: boolean; books?: string[]; origin?: boolean; /** Optional rules, see derive/optional.ts. */ rules?: string[]};
 	/** What was made at this table: a species, a feat, a spell and so on, each as the answers of its form. */
 	own?: Own[];
 	/** Which steps the player has confirmed, for the wax seals. */
@@ -58,7 +65,7 @@ export interface Character {
 }
 
 /** Everything there is a form for. A "choice" is one more answer to any other question, whose id is in `f.at`. */
-export type OwnKind = "class" | "subclass" | "species" | "background" | "feat" | "spell" | "item" | "optionalfeature" | "creature" | "language" | "skill" | "deity" | "reward" | "group" | "choice";
+export type OwnKind = "class" | "subclass" | "species" | "background" | "feat" | "spell" | "item" | "optionalfeature" | "creature" | "language" | "skill" | "deity" | "reward" | "group" | "facility" | "choice";
 /** One line of what something homemade changes. The kinds are listed in `derive/gains.ts`. */
 export interface Gain {
 	k: string;
@@ -135,7 +142,7 @@ export function newCharacter (edition: Edition, id: string, now: string): Charac
 export interface Src { label: string; kind?: Kind; uid?: string }
 export interface Part { label: string; value: number; src?: Src; /** Added by the Dungeon Master, not by a rule. */ dm?: boolean }
 /** A number that can show its working. With an `id`, the Dungeon Master may change it. */
-export interface Num { value: number; parts: Part[]; id?: string }
+export interface Num { value: number; parts: Part[]; id?: string; /** Rolled in place of the Proficiency Bonus, where the table plays that way. */ die?: string }
 
 export type ChoiceKind =
 	| "subclass" | "lineage" | "size" | "feat" | "skill" | "tool" | "language" | "skillOrTool" | "expertise" | "ability" | "points"
@@ -169,7 +176,7 @@ export interface Option {
 	on?: [number, number];
 }
 
-export type Step = "class" | "species" | "background" | "abilities" | "languages" | "features" | "spells" | "gear";
+export type Step = "class" | "species" | "background" | "abilities" | "languages" | "features" | "spells" | "gear" | "bastion";
 
 export interface Choice {
 	id: string;
@@ -212,6 +219,8 @@ export interface Feature {
 	/** The entry this feature was read from, for one trait of a species. */
 	entries: any[];
 	quiet?: boolean;
+	/** What it costs on a turn, where a stat block says so by its heading. */
+	when?: "action" | "bonus" | "reaction";
 	/** Sentences the numbers on the sheet don't include yet. */
 	open?: string[];
 }
@@ -364,6 +373,12 @@ export interface Sheet {
 	pactSlots?: number[];
 	/** The same slots as numbers that show their working, by spell level. */
 	slotNums: {pact: boolean; level: number; num: Num}[];
+	/** Spell points in place of slots: what each level costs, and the highest that can be made. */
+	points?: {max: Num; top: number; cost: number[]};
+	/** Honor and Sanity. */
+	extra: {id: ExtraAbility; name: string; line: string; score: Num; set: boolean; mod: number}[];
+	/** The optional rules of the table. */
+	rules: string[];
 	features: Feature[];
 	resources: Resource[];
 	/** Companions, familiars, animal shapes, and creatures the hero's spells can call. */
@@ -371,6 +386,8 @@ export interface Sheet {
 	/** For a sidekick: the creature it was before it took a class. */
 	sidekick: Ent | null;
 	groups: Joined[];
+	/** The hero's Bastion, once there is one. */
+	bastion: Bastion | null;
 	/** Groups the hero's background, species or faith belongs to, not joined yet. */
 	pointed: string[];
 	gear: GearItem[];

@@ -8,6 +8,7 @@ import {gainOption} from "./classes.ts";
 import {gainFeat} from "./feats.ts";
 import {gainGift} from "./extras.ts";
 import {gainAll} from "./gains.ts";
+import {hasRoom} from "./bastion.ts";
 import type {Build, Owner, Rule} from "./build.ts";
 
 export interface Membership { /** Its own mark: the uid, or the uid and a number when there are two of a kind. */ id: string; uid: string; /** What was earned in play, on top of what the hero starts with. */ score?: number; /** Which dale, which crew. */ which?: string; /** A fellow student who became a Beloved. */ beloved?: boolean }
@@ -34,6 +35,8 @@ export function startOf (b: Build, e: Ent, m: Membership): Part[] {
 	const bg = b.char.background ? b.db.get("background", b.char.background) : undefined;
 	if (e.source === "GGR") out.push({label: "A member from the start", value: 1});
 	if (e.source === "EFA") {
+		// "When you add this facility to your Bastion, your Renown Score with your house increases by 1"
+		if (hasRoom(b.char, "dragonmark outpost|efa") && b.char.groups?.find(x => b.db.get("group", x.uid)?.source === "EFA")?.id === m.id) out.push({label: "Dragonmark Outpost", value: 1, src: {label: "Dragonmark Outpost", kind: "facility", uid: "dragonmark outpost|efa"}});
 		const house = e.name.replace("House ", "").toLowerCase(), first = b.char.groups?.find(x => b.db.get("group", x.uid)?.source === "EFA")?.id === m.id;
 		if (bg?.source === "EFA" && bg.name === "House Agent" && first) out.push({label: bg.name, value: 3});
 		if (bg?.source === "EFA" && bg.name === `${e.name} Heir`) out.push({label: bg.name, value: 5});

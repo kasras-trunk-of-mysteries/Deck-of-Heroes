@@ -1,9 +1,15 @@
 # TODO
 
-All rules for the hero itself in both editions, search, "Decide later", DM override, creatures, gifts, pictures, backups, game words, levels 1 to 20, comparing, "My turn", play mode, the PDF and scores handed out by the DM are done (2026-12-24). The program is one exe with the rules inside.
+All rules for the hero itself in both editions, search, "Decide later", DM override, creatures, gifts, pictures, backups, game words, levels 1 to 20, comparing, "My turn", play mode, the PDF, scores handed out by the DM, custom gear, campaign worlds, "Make your own", factions and renown, Bastions, optional table rules, lycanthropes and vampires are done (2026-12-25). The program is one exe with the rules inside.
 
-## Next, not started
-- [ ] The rest of 5etools: Bastions, renown, optional table rules, group patrons, life story, crafting, a library. The steps are in [PLAN.md](PLAN.md). Start only when asked
+## Next, put off on 2026-12-25 to deliver a usable version. The steps are in [PLAN.md](PLAN.md)
+- [ ] Life story, Heroic Chronicle, name lists, trinket tables (step 6)
+- [ ] Crafting calculator, downtime, Warcraft professions, headquarters and staff, Strixhaven exams (steps 5 and 7)
+- [ ] Demonic boons, marks of prestige, Mystic disciplines for others, vehicles and their upgrades, free castings per spell (step 8)
+- [ ] The library: creatures, traps, hazards, objects, decks, tables, recipes, loaded only when opened (step 9)
+- [ ] A status with a reason for every list and chapter of the data, checked by the build, so nothing can hide (step 1). The adventures' passages for players still have to be read
+- [ ] The smaller things listed in PLAN.md under "Found while reading the books"
+- [ ] A second review of every rule written on 2026-12-25 against its source (step 10)
 
 ## Not tested yet
 - [ ] A person who doesn't know D&D builds a hero without help

@@ -5,7 +5,7 @@
 	import type {Start} from "../lib/forms.ts";
 	import Catalog from "./Catalog.svelte";
 	/** Which form makes one more of each kind. */
-	const OWN: Record<string, Start> = {reward: {kind: "reward"}, feat: {kind: "feat"}, optionalfeature: {kind: "optionalfeature"}, spell: {kind: "spell"}, skill: {kind: "skill"}, tool: {kind: "item", f: {what: "T"}}, language: {kind: "language"}, weapon: {kind: "item", f: {what: "M", martial: true}}};
+	const OWN: Record<string, Start> = {reward: {kind: "reward"}, curse: {kind: "reward"}, feat: {kind: "feat"}, optionalfeature: {kind: "optionalfeature"}, spell: {kind: "spell"}, skill: {kind: "skill"}, tool: {kind: "item", f: {what: "T"}}, language: {kind: "language"}, weapon: {kind: "item", f: {what: "M", martial: true}}};
 	const shelves = $derived(EXTRA_KINDS.map(([kind, title]) => ({kind, title, own: OWN[kind], list: extraOptions(game.db!, game.hero!, kind)})));
 </script>
 

@@ -1,6 +1,7 @@
 // Reads the downloaded rules data and returns one resolved, indexed database.
 // Nothing is dropped here: excluded books are only marked, so the app can list them.
 import {clone, getVersions, identity, mapStrings, resolveCopies, type Ent} from "./copy.ts";
+import {curses} from "../derive/cursed.ts";
 import {createVariants, selfInherit} from "./items.ts";
 import {mergeSubraces} from "./species.ts";
 import {withVariantVersions} from "./creatures.ts";
@@ -35,7 +36,13 @@ export type Kind =
 	/** A section of a rulebook that explains a word of the game. */
 	| "term"
 	/** A faction, guild, god, patron, company position, club, job or fellow student, cut out of a book's chapter. */
-	| "group";
+	| "group"
+	/** A section of a chapter with rules a player uses: Bastions, downtime, life stories. */
+	| "section"
+	/** A room of a Bastion. */
+	| "facility"
+	/** Lycanthropy and vampirism as something a character has, put together from the Monster Manual's rule and the creature. */
+	| "curse";
 
 export class Db {
 	books = new Map<string, Book>();
@@ -143,7 +150,7 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		"items.json", "items-base.json", "magicvariants.json", "languages.json", "deities.json", "charcreationoptions.json",
 		"rewards.json", "skills.json", "senses.json", "conditionsdiseases.json", "actions.json", "variantrules.json", "psionics.json",
 		"fluff-races.json", "fluff-backgrounds.json", "generated/gendata-spell-source-lookup.json",
-		"bestiary/template.json", "chapters.json",
+		"bestiary/template.json", "bastions.json", "chapters.json",
 	];
 	const wanted = [...single, ...classFiles, ...spellFiles, ...classFluffFiles, ...creatureFiles];
 	let done = 0;
@@ -194,6 +201,8 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		["variantrule", "variantrules.json", "variantrule"],
 		["psionic", "psionics.json", "psionic"],
 		["group", "chapters.json", "group"],
+		["section", "chapters.json", "section"],
+		["facility", "bastions.json", "facility"],
 	];
 	for (const [kind, f, prop] of flat) {
 		const list: Ent[] = file(f)[prop] || [];
@@ -237,6 +246,8 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 	const creatures = gather(creatureFiles, "monster");
 	resolveCopies("creature", creatures, creatures, templates);
 	db.add("creature", creatures.flatMap(m => [m, ...getVersions("creature", withVariantVersions(m), templates)]));
+
+	db.add("curse", curses(db));
 
 	// Introductory lines for the cards
 	const addFluff = (kind: string, list: Ent[], idKind: string) => {

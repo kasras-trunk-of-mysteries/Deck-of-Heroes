@@ -1,6 +1,7 @@
 // The workbench a character is built on: it collects what each rule grants and every choice still to make.
 import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
+import type {Attack} from "../model.ts";
 import {
 	ABILITIES, ABILITY_NAME, cap, DM, modOf, num, sum,
 	type Ability, type Caster, type Character, type Defense, type Choice, type ChoiceKind, type Companion, type PetBonus, type Edition, type Feature, type FeatureNumber, type GrantedSpell, type Note, type Num, type Option, type Own, type Part, type Resource, type Src, type Step, signed,
@@ -121,6 +122,13 @@ export class Build {
 	saveBonus: {on: Ability[] | "all"; part: () => Part}[] = [];
 	skillBonus: {on: (skill: string, a: Ability) => boolean; part: () => Part}[] = [];
 	/** Half proficiency where the hero has none, as with Jack of All Trades. */
+	/** Scores that something sets to at least a number, applied once all raises are counted. */
+	setScores: {a: Ability; n: number; src: Src}[] = [];
+	/** Teeth and claws with attack lines of their own. */
+	naturals: Attack[] = [];
+	/** Raises of the Sanity score, where the table uses one. */
+	sanity: Part[] = [];
+	plays (id: string): boolean { return !!this.char.table?.rules?.includes(id); }
 	halfSkill: {on: (skill: string, a: Ability) => boolean; up: boolean; src: Src}[] = [];
 	passiveBonus: Part[] = [];
 	speed: Part[] = [];
@@ -216,6 +224,8 @@ export class Build {
 	/** Raises a score, never past the limit the rule states. */
 	raise (a: Ability, by: number, max: number, src: Src): void {
 		if (this.counted(src)) return;
+		// "a character can increase his or her Sanity through level advancement"
+		if ((a as string) === "san") { this.sanity.push({label: src.label, value: by, src}); return; }
 		const now = this.plainScore(a);
 		const gain = Math.max(0, Math.min(by, max - now));
 		if (gain) this.scores[a].push({label: src.label, value: gain, src});
@@ -424,11 +434,12 @@ export class Build {
 		if (this.counted(o.src)) return;
 		const spread = (from: Ability[], points: number, each: number, max: number, ask: string, by = 1, id = `${o.id}:ability`): string[] => {
 			// What the Dungeon Master added to a finished number doesn't use up what the rules give
+			const extra: Option[] = /:L\d+:/.test(`${o.id}:`) && this.plays("new ability scores: honor and sanity|dmg#sanity") && from.length === 6 ? [{id: "san", label: "Sanity", max}] : [];
 			const options: Option[] = from.map(a => ({id: a, label: ABILITY_NAME[a], note: `${this.score(a) || "–"}`, max, blocked: this.plainScore(a) >= max ? `Already ${max}, the most this can give` : undefined}));
 			// A second point in the same score must still fit under the limit
 			// High scores can leave room for fewer points than the rules give. Asking for the rest would never end
 			const room = from.reduce((n, a) => n + Math.max(0, Math.min(each, Math.floor((max - this.plainScore(a)) / by))), 0);
-			const got = this.pick({id, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: Math.min(points, room), each, options, owner: o});
+			const got = this.pick({id, kind: points > 1 ? "points" : "ability", title: `${o.src.label}: ability scores`, ask, count: Math.min(points, room), each, options: [...options, ...extra], owner: o});
 			// Two points in one score are one line of the sum
 			for (const a of new Set(got)) this.raise(a as Ability, by * got.filter(x => x === a).length, max, o.src);
 			o.ability ??= got[0] as Ability | undefined;

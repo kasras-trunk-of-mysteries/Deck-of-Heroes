@@ -67,6 +67,9 @@ export function formOf (kind: OwnKind, db: Db, c: Character): Form {
 		case "group": return {a: "a group", hold: "The Lamplighters", say: "Who are they?", sayHold: "They keep the lights burning in the old town.", gains: "What every member has", parts: {title: "What it brings", one: "a step", hold: "A Bed in Every Town", levels: true, by: f => (f.counts === false ? null : f.word || "Renown"), max: 100, start: 3}, fields: [
 			{t: "pick", k: "sort", label: "It is", of: [["faction", "A faction, guild or house"], ["god", "A god who rewards piety"], ["patron", "A patron of the whole party"]], start: "faction"},
 			{t: "yes", k: "counts", label: "Your standing with it is counted", start: true}, {t: "words", k: "word", label: "What the count is called", hold: "Renown", show: f => f.counts !== false}, {t: "step", k: "start", label: "It starts at", start: 0, low: 0, high: 50, show: f => f.counts !== false}]};
+		case "facility": return {a: "a room for your Bastion", hold: "Moonlit Bathhouse", say: "What is it, and what can be ordered there?", sayHold: "When you issue the Empower order here, your people heat the pools for 7 days.", like: "facility", gains: "What it always gives your hero", fields: [
+			{t: "pick", k: "type", label: "It is", of: [["special", "A special room, with orders"], ["basic", "A basic room for daily life"]], start: "special"}, {t: "step", k: "level", label: "From level", start: 5, low: 5, high: 20, show: f => f.type !== "basic"}, {t: "pick", k: "space", label: "Size", of: [["cramped", "Cramped"], ["roomy", "Roomy"], ["vast", "Vast"]], start: "roomy"},
+			{t: "step", k: "people", label: "People who work there", start: 1, low: 0, high: 10, show: f => f.type !== "basic"}, {t: "pick", k: "order", label: "Order", of: pairs(["Craft", "Empower", "Harvest", "Recruit", "Research", "Trade"]), none: "none", show: f => f.type !== "basic"}]};
 		case "choice": return {a: "an answer of your own", hold: "Something else entirely", say: "What does it mean?", sayHold: "Write it the way your DM told you.", gains: "What it changes", fields: []};
 		case "language": return {a: "a language", hold: "Old Tidal", say: "What is it like?", sayHold: "It sounds like waves on gravel.", fields: [{t: "words", k: "speakers", label: "Who speaks it", hold: "the drowned"}, {t: "words", k: "script", label: "Script", hold: "Aquan"}]};
 		case "skill": return {a: "a skill", hold: "Piloting", say: "What is it for?", sayHold: "Steering anything that flies.", fields: [{t: "pick", k: "ability", label: "Ability", of: abilities, start: "int"}]};
@@ -107,7 +110,7 @@ export function formOf (kind: OwnKind, db: Db, c: Character): Form {
 	}
 }
 /** Every kind there is a form for, as it stands in lists. An answer of one's own needs a question, so it isn't among them. */
-export const OWN_KINDS: [OwnKind, string][] = [["class", "Class"], ["subclass", "Subclass"], ["species", "Species"], ["background", "Background"], ["feat", "Feat"], ["spell", "Spell"], ["item", "Gear or tool"], ["optionalfeature", "Class option"], ["creature", "Creature"], ["language", "Language"], ["skill", "Skill"], ["deity", "God"], ["reward", "Gift or curse"], ["group", "Faction, guild or patron"]];
+export const OWN_KINDS: [OwnKind, string][] = [["class", "Class"], ["subclass", "Subclass"], ["species", "Species"], ["background", "Background"], ["feat", "Feat"], ["spell", "Spell"], ["item", "Gear or tool"], ["optionalfeature", "Class option"], ["creature", "Creature"], ["language", "Language"], ["skill", "Skill"], ["deity", "God"], ["reward", "Gift or curse"], ["group", "Faction, guild or patron"], ["facility", "Bastion room"]];
 
 /** What the second field of an effect offers: a short list, or things to search for. */
 export function among (a: Among, db: Db, c: Character): {pairs?: readonly Pair[]; things?: () => Thing[]} {
@@ -145,6 +148,8 @@ const most = <T>(l: T[]): T | undefined => [...Map.groupBy(l, x => x)].sort((a, 
 export function startFor (choice: Choice, db: Db): Start | null {
 	const ents = choice.options.flatMap(o => { const e = o.kind && o.uid && !o.part ? db.get(o.kind, o.uid) : undefined; return e && !e._mine ? [e] : []; }), kind = most(choice.options.map(o => o.kind));
 	const cls = choice.id.split(":")[0], className = db.get("class", cls)?.name;
+	// Yes or no, and numbers of a rule, have no third answer to make up
+	if (/^bastion(?::haunted|:place)?$|^rule:/.test(choice.id)) return null;
 	switch (choice.kind) {
 		case "ability": case "points": return null;
 		case "subclass": return {kind: "subclass", f: {cls}};
@@ -153,6 +158,7 @@ export function startFor (choice: Choice, db: Db): Start | null {
 		case "spell": case "cantrip": return {kind: "spell", f: {level: choice.kind === "cantrip" ? 0 : Math.max(1, Math.min(...ents.map(e => e.level as number), 9)), lists: className ? [className] : []}};
 		case "creature": return {kind: "creature"};
 		case "language": return {kind: "language"};
+		case "list": if (kind === "facility") return {kind: "facility", f: {type: /:L\d+$/.test(choice.id) ? "special" : "basic"}}; break;
 		case "skill": case "skillOrTool": return {kind: "skill"};
 		case "tool": return {kind: "item", f: {what: "T"}};
 		case "mastery": return {kind: "item", f: {what: "M", martial: true, mastery: "sap|xphb"}};

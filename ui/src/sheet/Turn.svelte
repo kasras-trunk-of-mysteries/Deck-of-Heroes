@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Everything the hero can do on a turn, sorted by what it costs. The sentence under each name is the book's own.
-	import {turnOf, WHENS, type Move, type Resource, type SpellMove, type When} from "../../../engine/index.ts";
+	import {rulesToRead, turnOf, WHENS, type Move, type Resource, type SpellMove, type When} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import Entries from "../text/Entries.svelte";
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
@@ -18,6 +19,7 @@
 	const value = (n: Move["numbers"][number]) => `${n.plus && n.num.value >= 0 ? "+" : ""}${n.num.value}${n.unit ?? ""}`;
 	const uses = (r: Resource) => (r.max.value >= 99 ? "unlimited" : left ? `${left(r)} of ${r.max.value} left` : r.die ? `${r.max.value} × ${r.die}` : `${r.max.value} ${r.max.value === 1 ? "use" : "uses"}`);
 	const sort = (w: When) => ({own: t.moves.filter(m => m.when === w && !m.item), pack: t.moves.filter(m => m.when === w && m.item), spells: [...Map.groupBy(t.spells.filter(x => x.when === w), x => x.spell.ent.level as number)], common: t.common.filter(c => c.when === w)});
+	const house = $derived(rulesToRead(db).filter(e => s.rules.includes(e._uid)));
 	const line = (x: SpellMove) => [x.weapon ? "an attack with your weapon" : "", x.dc ? `${x.save} save, DC ${x.dc}` : "", x.roll, x.spell.free ? `${x.spell.free.max.value} free` : "", x.spell.use].filter(Boolean).join("; ");
 </script>
 
@@ -44,6 +46,8 @@
 {/each}
 {#if t.slow.length}<p class="common"><em>Takes longer than a turn:</em> {#each t.slow as p, i}{i ? ", " : ""}<button class="link" onclick={() => game.read_("spell", p.uid)}>{p.ent.name}</button>{/each}.</p>{/if}
 {#if t.rest.length}<p class="common"><em>Everything else your hero has:</em> {#each t.rest as r, i}{i ? ", " : ""}<button class="link" onclick={() => game.read_(r.kind, r.uid)}>{r.name}</button>{r.why ? ` (${r.why})` : ""}{/each}.</p>{/if}
+
+{#if house.length}<section><h2>At your table</h2><p class="when">Optional rules you play with</p>{#each house as e (e._uid)}<details open={all}><summary>{e.name}</summary><div class="say all"><Entries entries={e.entries} depth={3} /></div></details>{/each}</section>{/if}
 
 <style>
 	section { margin-bottom: 20px; break-inside: auto; }

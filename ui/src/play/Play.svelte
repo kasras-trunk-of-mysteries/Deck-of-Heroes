@@ -8,6 +8,7 @@
 	import Turn from "../sheet/Turn.svelte";
 	import Life from "./Life.svelte";
 	import Uses from "./Uses.svelte";
+	import Purse from "./Purse.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!), p = $derived(game.play!);
 	const PAGES = ["My turn", "Rolls"] as const;
 	let page = $state<(typeof PAGES)[number]>("My turn");
@@ -27,6 +28,7 @@
 			<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{[kin(s), s.classes.map(c => `${c.name} ${c.level}`).join(", ")].filter(Boolean).join(" ")}</p></div></header>
 			<Life />
 			<Uses />
+			<Purse />
 		</div></div>
 		<div class="leaf paper right"><div class="scroll in">
 			{#if page === "My turn"}<Turn {left} onuse={use} oncast={x => (game.casting = x)} />{:else}<Stats />{/if}

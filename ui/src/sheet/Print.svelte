@@ -26,7 +26,9 @@
 			<p class="line"><strong>Languages.</strong> {names(s.languages)}</p>
 			<p class="line"><strong>Gear.</strong> {s.gear.map(g => `${g.qty > 1 ? `${g.qty} × ` : ""}${g.name}`).join(", ")}. {coins(s.coins)}.</p>
 			{#if s.groups.length}<p class="line"><strong>Belongs to.</strong> {s.groups.map(g => `${g.name}${g.score ? ` (${g.word} ${g.score.value})` : ""}`).join(", ")}</p>{/if}
-			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack {signed(c.attack.value)}. {#if s.slotNums.some(x => x.pact === !!c.pact)}Slots: {s.slotNums.filter(x => x.pact === !!c.pact).map(x => `level ${x.level} ${"□".repeat(x.num.value)}`).join("  ")}{/if}</p>{/each}
+			{#if s.bastion}<p class="line"><strong>{s.bastion.name || "Bastion"}.</strong> {s.bastion.rooms.map(r => `${r.name}${r.set.length ? ` (${r.set.join(", ")})` : ""}`).join(", ")}</p>{/if}
+			{#each s.casters as c}<p class="line"><strong>{c.name} spells.</strong> Save DC {c.dc.value}, attack {signed(c.attack.value)}{c.attack.die ? ` + ${c.attack.die}` : ""}. {#if s.points && !c.pact}{s.points.max.value} spell points: {s.points.cost.slice(0, s.points.top).map((n, i) => `${n} for level ${i + 1}`).join(", ")}.{:else if s.slotNums.some(x => x.pact === !!c.pact)}Slots: {s.slotNums.filter(x => x.pact === !!c.pact).map(x => `level ${x.level} ${"□".repeat(x.num.value)}`).join("  ")}{/if}</p>{/each}
+			{#if s.extra.length}<p class="line">{#each s.extra as x}<strong>{x.name}</strong> {x.score.value} ({signed(x.mod)}) {/each}</p>{/if}
 			{#each s.casting as c}<p class="line"><strong>{c.from.join(", ")}.</strong> Spell save DC {c.dc.value}, attack {signed(c.attack.value)}.</p>{/each}
 		</div></div>
 	</div>

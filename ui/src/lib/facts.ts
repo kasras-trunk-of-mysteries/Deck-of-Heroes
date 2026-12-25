@@ -45,7 +45,10 @@ export function prerequisite (e: Ent): string {
 		if (k === "ability") return list(v.map((alt: any) => Object.entries(alt).map(([a, n]) => `${ABILITY_NAME[a as Ability]} ${n}+`).join(" and ")));
 		if (k === "spellcasting2020") return "Spellcasting or Pact Magic Feature";
 		if (k === "feature") return v.map((f: string) => `${f} Feature`).join(", ");
-		if (k === "proficiency") return v.flatMap((a: any) => Object.entries<string>(a).map(([sort, w]) => (sort === "armor" ? `${w === "shield" ? "Shield" : `${cap(w)} Armor`} Training` : `${cap(w)} Weapon Proficiency`))).join(", ");
+		if (k === "proficiency") return v.flatMap((a: any) => Object.entries<string>(a).map(([sort, w]) => (sort === "skill" ? `${[w].flat().map(cap).join(", ")} Proficiency` : sort === "armor" ? `${w === "shield" ? "Shield" : `${cap(w)} Armor`} Training` : `${cap(w)} Weapon Proficiency`))).join(", ");
+		if (k === "membership") return `Member of ${v.join(" or ")}`;
+		if (k === "expertise") return "Expertise in a Skill";
+		if (k === "spellcastingFocus") return v === true ? "Use of a Spellcasting Focus" : `${list(v.map((f: string) => ({arcane: "Arcane Focus", holy: "Holy Symbol", druid: "Druidic Focus", tool: "tool", artisansTool: "Artisan's Tools"})[f] ?? f))} as a Spellcasting Focus`;
 		if (k === "otherSummary") return plain(v.entrySummary ?? v.entry);
 		if (k === "race") return list(v.map((r: any) => cap(plain(r.displayEntry ?? [r.subrace, r.name].filter(Boolean).join(" ")))));
 		if (k === "background" || k === "feat") return list(v.map((x: any) => cap(plain(typeof x === "string" ? x.split("|")[2] ?? x.split("|")[0] : x.displayEntry ?? x.name))));
@@ -137,10 +140,19 @@ export function facts (db: Db, e: Ent): Fact[] {
 			break;
 		case "language": add("", e.type === "rare" ? "Rare language" : "Standard language"); add("Origin", e.origin && plain(e.origin)); add("Speakers", e.typicalSpeakers?.map(plain).join(", ")); add("Dialects", e.dialects?.join(", ")); add("Script", e.script); break;
 		case "creature": add("", `${creatureLine(e).split(", CR")[0]}${e._mine ? "" : `. ${db.bookName(e.source)}`}`); break;
+		case "curse": add("", db.bookName(e.source)); add("Stat block", db.get("creature", e.creature)?.name); break;
 		case "reward": add("", e.type === "Other" ? "Gift" : e.type); add("Rarity", e.rarity && cap(e.rarity)); break;
 		case "charoption": add("", [e.optionType].flat().map((t: string) => GIFT_KIND[t] ?? "").filter(Boolean).join(", ")); add("Prerequisite", prerequisite(e)); break;
 		case "deity": add("", [e.title && cap(plain(e.title)), `${e.pantheon === "Unknown" ? "" : `${e.pantheon} `}deity`].filter(Boolean).join(". ")); add("Also called", e.altNames?.join(", ")); add("Alignment", e.alignment?.map((a: string) => ({L: "Lawful", N: "Neutral", C: "Chaotic", G: "Good", E: "Evil", U: "Unaligned"})[a] ?? a).join(" ")); add("Domains", e.domains?.join(", ")); add("Symbol", e.symbol && plain(e.symbol)); add("Province", e.province); add("Worshipers", e.worshipers && plain(String(e.worshipers))); add("Home", e.plane && plain(String(e.plane))); break;
 		case "group": add("", `${GROUP_KIND[e.sort] ?? "Group"}. ${e._mine ? "" : db.bookName(e.source)}`.trim()); add("Measured by", e.score && (e.sort === "friend" ? "Relationship points" : e.score.word)); break;
+		case "section": add("", db.bookName(e.source)); break;
+		case "facility": {
+			const special = e.facilityType === "special", h = (e.hirelings ?? []) as {exact?: number; min?: number; space?: string}[], grown = h.length > 1;
+			add("", `${special ? "Special" : "Basic"} room${e._mine ? "" : `. ${db.bookName(e.source)}`}`);
+			add("Level", e.level); add("Prerequisite", e.prerequisite?.length ? prerequisite(e) : ""); add("Size", special ? cap(e.space[0]) : "Any");
+			add("People", h.map(x => `${x.exact ?? `${x.min} or more`}${grown && x.space ? ` (${cap(x.space)})` : ""}`).join(", ")); add("Order", (e.orders ?? []).map(cap).join(", "));
+			break;
+		}
 		case "skill": add("Ability", ABILITY_NAME[e.ability as Ability]); break;
 		case "optionalfeature": add("Prerequisite", prerequisite(e)); break;
 	}
@@ -210,7 +222,7 @@ const GIFT_KIND: Record<string, string> = {OWN: "An answer of your own", CS: "Ch
 const GROUP_KIND: Record<string, string> = {faction: "Faction", god: "God who rewards piety", patron: "Patron of the whole party", company: "Company position", club: "Strixhaven club", job: "Strixhaven job", friend: "Fellow student"};
 const NOUN: Partial<Record<string, string>> = {
 	spell: "Spell", feat: "Feat", item: "Gear", species: "Species", background: "Background", class: "Class", subclass: "Subclass", language: "Language", skill: "Skill", optionalfeature: "Option",
-	creature: "Creature", reward: "Gift", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", term: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
+	creature: "Creature", reward: "Gift", curse: "Curse", charoption: "Gift", condition: "Condition", status: "Status", disease: "Disease", sense: "Sense", action: "Action", variantrule: "Rule", term: "Rule", itemMastery: "Mastery property", itemProperty: "Weapon property", classFeature: "Class feature", subclassFeature: "Subclass feature",
 };
 export const noun = (kind: string): string => NOUN[kind] ?? "Rule";
 

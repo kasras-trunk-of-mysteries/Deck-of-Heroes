@@ -1,6 +1,7 @@
 // What happens to a hero at the table: damage, dying, spell slots, uses and rests. Kept apart from the character's choices, so that
 // playing can never change the hero. Only what the rules give back is given back, and what a rule leaves open is named instead.
 import type {Db} from "./loader/load.ts";
+import type {Folk, News, Work} from "./days.ts";
 import type {Edition, Sheet} from "./model.ts";
 import {said} from "./text.ts";
 
@@ -67,8 +68,18 @@ export interface Play {
 	/** The spell or effect being concentrated on. */
 	focus: string | null;
 	inspired: boolean;
+	/** Days counted since the first game, and what takes days. */
+	day: number;
+	works: Work[];
+	/** Who else lives in the Bastion, rooms that can't be used for one turn, what an order left for the next event, and what happened there. */
+	folk: Folk[];
+	shut: string[];
+	marks: string[];
+	news: News[];
+	/** The hero's level when they last played. Some pools only come back with a new one. */
+	level?: number;
 }
-export const newPlay = (id: string, now: string): Play => ({v: 1, id, updated: now, hurt: 0, temp: 0, drained: 0, saves: {ok: 0, bad: 0}, stable: false, dead: false, slots: {}, uses: {}, dice: {}, conditions: [], tired: 0, focus: null, inspired: false});
+export const newPlay = (id: string, now: string): Play => ({v: 1, id, updated: now, hurt: 0, temp: 0, drained: 0, saves: {ok: 0, bad: 0}, stable: false, dead: false, slots: {}, uses: {}, dice: {}, conditions: [], tired: 0, focus: null, inspired: false, day: 0, works: [], folk: [], shut: [], marks: [], news: []});
 
 /** The Hit Point maximum after everything that lowers it right now. */
 export const maxHp = (s: Sheet, p: Play, edition: Edition): number => { const m = Math.max(0, s.hp.value - p.drained); return edition === "2014" && p.tired >= 4 ? Math.floor(m / 2) : m; };
@@ -82,6 +93,9 @@ export const freeKey = (x: {uid: string; from: {uid?: string; label: string}}): 
 export function pools (s: Sheet, p: Play): Pool[] {
 	const cap = (n: number, max: number) => Math.min(Math.max(n, 0), max);
 	return [
+		...(s.points ? [{id: "points", name: "Spell points", max: s.points.max.value, back: "Long Rest", spent: cap(p.uses.points ?? 0, s.points.max.value), kind: "use" as const},
+			// "You can't create another slot of the same level until you finish a long rest"
+			...[6, 7, 8, 9].filter(l => l <= s.points!.top).map(l => ({id: `made${l}`, name: `A level ${l} slot made from points`, max: 1, back: "Long Rest", spent: cap(p.uses[`made${l}`] ?? 0, 1), kind: "use" as const}))] : []),
 		// Every caster's text gives the slots back on a Long Rest, the Warlock's on either rest
 		...s.slotNums.filter(x => x.num.value > 0).map(x => ({id: slotKey(x), name: x.pact ? `Pact Magic, level ${x.level}` : `Level ${x.level}`, max: x.num.value, back: x.pact ? "Short or Long Rest" : "Long Rest", spent: cap(p.slots[slotKey(x)] ?? 0, x.num.value), kind: "slot" as const})),
 		...s.resources.filter(r => r.max.value > 0 && r.max.value < 99).map(r => ({id: r.id, name: r.name, max: r.max.value, die: r.die, back: r.back, spent: cap(p.uses[r.id] ?? 0, r.max.value), kind: "use" as const})),
@@ -90,11 +104,14 @@ export function pools (s: Sheet, p: Play): Pool[] {
 }
 
 /** What a rest gives back to a pool. "all", a number, or nothing. `null`: the wording isn't one a rest answers. */
-export function comesBack (back: string, rest: "short" | "long"): "all" | number | null {
+export function comesBack (back: string, rest: "short" | "long", home = false): "all" | number | null {
 	const b = back.replace(/^roll of Initiative, or /, "");
 	if (b === "Short or Long Rest") return "all";
 	if (b === "Long Rest") return rest === "long" ? "all" : 0;
 	if (b === "Long Rest, one on a Short Rest") return rest === "long" ? "all" : 1;
+	// Gaining a level, and carrying out an order, are no rest
+	if (b === "new level" || b === "new order to the room") return 0;
+	if (b === "Long Rest in your Bastion") return rest === "long" && home ? "all" : 0;
 	return null;
 }
 
@@ -107,6 +124,8 @@ export function atHour (back: string): {hour: string; all: boolean; n: number; f
 export function backWords (back: string): string {
 	if (back === "never") return "gone for good once used";
 	if (back === "See the item") return "the item says if and how they return";
+	if (back === "new level") return "back when you gain a level";
+	if (back === "new order to the room") return "back once the room gets a new order";
 	const h = atHour(back);
 	if (h) return h.all ? `all back at ${h.hour}` : back.replace(" at ", " back at ");
 	return `back after ${/^\d/.test(back) ? "" : "a "}${back}`;
@@ -186,11 +205,11 @@ export function spendDie (s: Sheet, p: Play, edition: Edition, faces: number, ro
 export interface Rested { play: Play; /** What came back, by name. */ back: {name: string; count: number | "all"}[]; /** Spent, and not something this rest gives back. */ not: {name: string; back: string}[] }
 
 /** Uses and slots that return with this rest. */
-function refill (s: Sheet, p: Play, rest: "short" | "long"): Rested {
+function refill (s: Sheet, p: Play, rest: "short" | "long", home = false): Rested {
 	const out: Rested = {play: {...p, slots: {...p.slots}, uses: {...p.uses}}, back: [], not: []};
 	for (const x of pools(s, p)) {
 		if (!x.spent) continue;
-		const n = comesBack(x.back, rest);
+		const n = comesBack(x.back, rest, home);
 		if (!n) { out.not.push({name: x.name, back: x.back}); continue; }
 		const left = n === "all" ? 0 : Math.max(0, x.spent - n);
 		(x.kind === "slot" ? out.play.slots : out.play.uses)[x.id] = left;
@@ -199,21 +218,45 @@ function refill (s: Sheet, p: Play, rest: "short" | "long"): Rested {
 	return out;
 }
 
-export const shortRest = (s: Sheet, p: Play): Rested => refill(s, p, "short");
+export function shortRest (s: Sheet, p: Play): Rested {
+	const out = refill(s, p, "short");
+	// "With a short rest, a character regains Hit Dice equal to his or her level divided by four (minimum of one die)"
+	if (s.rules.includes("healing|dmg#healing surges")) regain(s, p, out, Math.max(1, Math.floor(s.level / 4)), "Hit Dice");
+	return out;
+}
+/** Hit Dice come back, the biggest first. Whoever wants others can move the marks by hand. */
+function regain (s: Sheet, p: Play, out: Rested, get: number, name: string): void {
+	const spent = s.hitDice.reduce((n, h) => n + Math.min(h.count, p.dice[h.faces] ?? 0), 0);
+	get = Math.min(get, spent);
+	if (get) out.back.push({name, count: get === spent ? "all" : get});
+	out.play.dice = {...p.dice};
+	for (const h of [...s.hitDice].sort((a, b) => b.faces - a.faces)) { const n = Math.min(get, out.play.dice[h.faces] ?? 0); if (n) { out.play.dice[h.faces] -= n; get -= n; } }
+}
+/** "expended spell slots equal to only half their maximum spell slots (rounded down) at the end of a long rest, and to limit spell slots restored to 5th level or lower" */
+export function halfSlots (s: Sheet, p: Play, out: Rested): Rested {
+	const play = {...out.play, slots: {...out.play.slots}};
+	let left = Math.floor(s.slotNums.filter(x => !x.pact).reduce((t, x) => t + x.num.value, 0) / 2);
+	for (const x of s.slotNums.filter(y => !y.pact).toSorted((a, b) => b.level - a.level)) {
+		const k = slotKey(x), spent = Math.min(x.num.value, p.slots[k] ?? 0), n = x.level > 5 ? 0 : Math.min(left, spent);
+		left -= n;
+		if (spent) play.slots[k] = spent - n;
+	}
+	return {...out, play};
+}
 
 /** `fed`: the hero had food and drink, which 2014 asks for before Exhaustion lets go. Returns nothing at 0 Hit Points: such a rest has no benefits. */
-export function longRest (s: Sheet, p: Play, edition: Edition, fed = true): Rested | null {
+export function longRest (s: Sheet, p: Play, edition: Edition, fed = true, /** Slept in the hero's own Bastion. */ home = false): Rested | null {
 	if (p.dead || nowHp(s, p, edition) < 1) return null;
-	const out = refill(s, p, "long"), {play} = out;
-	if (p.hurt) out.back.push({name: "Hit Points", count: "all"});
-	play.hurt = 0; play.temp = 0;
+	const out = refill(s, p, "long", home), play = out.play;
+	// "Characters don't regain hit points at the end of a long rest."
+	const slow = s.rules.includes("healing|dmg#slow natural healing"), surge = s.rules.includes("healing|dmg#healing surges");
+	if (p.hurt && !slow) out.back.push({name: "Hit Points", count: "all"});
+	if (!slow) play.hurt = 0;
+	play.temp = 0;
 	if (edition === "2024") play.drained = 0;
 	const total = s.hitDice.reduce((n, h) => n + h.count, 0), spent = s.hitDice.reduce((n, h) => n + Math.min(h.count, p.dice[h.faces] ?? 0), 0);
-	// 2014 gives back half of them, the biggest first. Whoever wants others can move the marks by hand
-	let get = edition === "2024" ? spent : Math.min(spent, Math.max(1, Math.floor(total / 2)));
-	if (get) out.back.push({name: edition === "2024" ? "Hit Point Dice" : "Hit Dice", count: get === spent ? "all" : get});
-	play.dice = {...p.dice};
-	for (const h of [...s.hitDice].sort((a, b) => b.faces - a.faces)) { const n = Math.min(get, play.dice[h.faces] ?? 0); if (n) { play.dice[h.faces] -= n; get -= n; } }
+	// 2014 gives back half of them
+	regain(s, p, out, edition === "2024" || surge ? spent : Math.max(1, Math.floor(total / 2)), edition === "2024" ? "Hit Point Dice" : "Hit Dice");
 	if (p.tired && (edition === "2024" || fed)) { play.tired = p.tired - 1; out.back.push({name: "One level of Exhaustion", count: 1}); }
 	// The maximum may have doubled again, which is no reason to be hurt
 	return out;

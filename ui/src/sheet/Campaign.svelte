@@ -4,6 +4,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
 	import Tap from "../text/Tap.svelte";
+	import Bastion from "./Bastion.svelte";
 	const s = $derived(game.sheet!), hero = $derived(game.hero!), db = game.db!;
 	const world = $derived(worldOf(hero));
 	const featureOf = (g: Joined, title: string) => s.features.find(f => f.uid === `${g.uid}#${title.toLowerCase()}`);
@@ -36,6 +37,8 @@
 {:else}<p class="soft">Nobody yet. Factions, guilds, gods and patrons give more the longer your hero serves them.</p>{/each}
 {#if s.pointed.length}<p class="line">Your hero's story points to {#each s.pointed as u, i}{i ? ", " : ""}<button class="link" onclick={() => game.join(u)}>{db.need("group", u).name}</button>{/each}.</p>{/if}
 <p class="line"><button class="link" onclick={() => (game.joining = true)}>Join a faction, guild, god or patron</button></p>
+
+<Bastion />
 
 <style>
 	h2 { font: 700 23px/1.15 var(--title); color: var(--deep); margin: 16px 0 3px; }

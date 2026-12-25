@@ -11,6 +11,8 @@ export const levels = (cls, n) => Array.from({length: n}, () => ({cls}));
 
 /** Runs `walk` at each size, all side by side. Trouble of any kind ends in exit code 1. */
 export async function stage (name, heroes, walk, sizes = SIZES) {
+	// While writing a new one, a single window is quicker
+	if (process.env.DOH_ONE) sizes = sizes.slice(0, 1);
 	const out = process.argv[2] ?? `build/walks/${name}`, url = process.env.DOH_URL || "http://localhost:5317/";
 	fs.rmSync(out, {recursive: true, force: true});
 	fs.mkdirSync(out, {recursive: true});

@@ -28,11 +28,15 @@ Good to know:
 - **Go back to an earlier version**: the three dots on a hero's card. The version you had until then is kept as well.
 - **Add something your DM gave you** (sheet, Features) gives feats, blessings, spells, skills and more outside the rules of your class.
 - **Campaign** (sheet): who your hero belongs to. Join a faction, guild, house, god, patron, company or student club from any of the books (238 of them) and count renown or piety up and down; what each step brings appears by itself.
-- **Table rules** (top right while building) has the switch that mixes both editions, and for 2014 heroes the one that lets them change what their species brings.
+- **Your own Bastion** (sheet, Campaign): from level 5 your hero can have a home, with rooms from every book. Name it, build, enlarge and swap rooms. While playing, "Take a rest", then "Days between adventures", gives the rooms their orders, lets days pass and rolls what happens at home.
+- **Lycanthropes and vampires**: under "Add something your DM gave you". Scores, bite and claws, immunities and changing shape are counted.
+- **Table rules** (top right while building, or on the sheet under Features) has the switch that mixes both editions, and for 2014 heroes the one that lets them change what their species brings. The books' **optional rules** are there too: spell points, Hero Points, Honor and Sanity, proficiency dice, encumbrance, other rests and healing, and more. None is on until you switch it on.
 
 ## What it can build
 
 From the books by Wizards of the Coast that 5etools 2.42.0 contains, in both editions: 43 classes counting each edition and setting (25 by name), 367 subclasses, 372 species and lineages, 175 backgrounds, 326 feats, 1038 spells, every item, multiclassing, companions, familiars, Wild Shape, sidekicks, blessings, charms and dark gifts. The World of Warcraft books and the playtest Mystic are included and marked with their book. Books by other publishers aren't in it.
+
+Not in it yet: life stories and name lists, a crafting and downtime calculator, vehicles of your own, demonic boons, and a library of all creatures, traps and tables. The list is in [TODO.md](TODO.md).
 
 ## Building it
 

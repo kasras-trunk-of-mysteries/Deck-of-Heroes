@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Hit Points and everything that hangs on them: damage, healing, dying, conditions and Concentration.
-	import {afflict, damage, deathSave, heal, lookUp, maxHp, nowHp, plain, raise, shield, steady, tire, tiredWords, type Told} from "../../../engine/index.ts";
+	import {afflict, damage, deathSave, heal, lookUp, maxHp, nowHp, plain, raise, shield, spendDie, steady, tire, tiredWords, type Told} from "../../../engine/index.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
@@ -23,6 +23,16 @@
 	const focusUid = $derived(p.focus ? s.spells.find(x => x.ent.name === p.focus)?.uid : undefined);
 	const tired = $derived(tiredWords(db, ed));
 	const inspiration = $derived(lookUp(db, ed, ed === "2024" ? "Heroic Inspiration" : "Inspiration")!);
+	/** "a character can use a healing surge and spend up to half his or her Hit Dice", one after the other. */
+	const surge = $derived(s.resources.find(r => r.id === "healing-surge"));
+	let surging = $state(0);
+	const diceAll = $derived(s.hitDice.reduce((n, h) => n + h.count, 0));
+	function surgeDie (faces: number): void {
+		const t = spendDie(s, p, ed, faces, rollDie(faces));
+		if (t.play === p) return;
+		surging++;
+		game.happen({...t.play, uses: {...t.play.uses, "healing-surge": 1}}, `Healing surge: ${t.say[0]} Hit Points.`);
+	}
 	const drain = (by: number) => game.happen({...p, drained: Math.max(0, p.drained + by)});
 </script>
 
@@ -52,6 +62,7 @@
 
 <p class="quick"><span><Term word="Armor Class">Armor Class</Term> <Tap num={s.ac} title="Armor Class" /></span><span><Term word="Initiative">Initiative</Term> <Tap num={s.initiative} title="Initiative" plus /></span><span><Term word="Speed">Speed</Term> <Tap num={s.speed} title="Speed" /></span>{#each s.acOther as o}<span>Armor Class <Tap num={o.num} title="Armor Class, {o.label}" /> {o.label}</span>{/each}</p>
 
+{#if surge && hp > 0 && hp < max && (surging ? surging < Math.floor(diceAll / 2) : !p.uses["healing-surge"])}<p class="act"><span class="soft">Healing surge, an action, up to {Math.floor(diceAll / 2)} Hit Dice:</span>{#each s.hitDice.filter(h => h.count > (p.dice[h.faces] ?? 0)) as h (h.faces)}<button class="words" onclick={() => surgeDie(h.faces)}>Roll a d{h.faces}</button>{/each}{#if surging}<button class="words" onclick={() => (surging = 0)}>That's enough</button>{/if}</p>{/if}
 <div class="rows">
 	{#each s.hitDice as h (h.faces)}<div class="row"><span><Term word="Hit Dice">{ed === "2024" ? "Hit Point Dice" : "Hit Dice"}</Term>, d{h.faces}</span><Pips name="Hit Dice d{h.faces}" max={h.count} spent={Math.min(h.count, p.dice[h.faces] ?? 0)} onset={x => game.happen({...p, dice: {...p.dice, [h.faces]: x}})} /></div>{/each}
 	<div class="row"><span><Term kind={inspiration.kind} uid={inspiration.uid}>{inspiration.name}</Term></span><button class="words" aria-pressed={p.inspired} onclick={() => game.happen({...p, inspired: !p.inspired})}>{p.inspired ? "ready, tap to use it" : "none, tap when you gain it"}</button></div>

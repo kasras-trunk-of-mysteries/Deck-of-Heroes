@@ -1,7 +1,7 @@
 // The order decisions are made in. Worked out fresh from the character each time, so new choices slot in by themselves.
-import {ABILITIES, type Character, type Choice, type Sheet} from "../../../engine/index.ts";
+import {ABILITIES, extrasOf, type Character, type Choice, type Sheet} from "../../../engine/index.ts";
 
-export const GROUPS = ["Class", "Species", "Background", "Abilities", "Training", "Spells", "Gear", "Name"] as const;
+export const GROUPS = ["Class", "Species", "Background", "Abilities", "Training", "Spells", "Gear", "Bastion", "Name"] as const;
 export type Group = (typeof GROUPS)[number];
 export type View = "class" | "level" | "species" | "background" | "abilities" | "raise" | "cards" | "book" | "shop" | "finish" | "hp" | "gained";
 /** `offer`: nothing has to be chosen here, but the player should hear of it once. */
@@ -18,7 +18,7 @@ export const viewOf = (c: Choice): View =>
 export const mostOf = (c: Choice): number => (c.kind === "points" ? c.count : Math.min(c.count, c.options.filter(o => !o.blocked || c.picked.includes(o.id)).length));
 export const choiceDone = (c: Choice): boolean => !!c.optional || c.picked.length >= mostOf(c);
 
-const GROUP_OF: Record<Choice["step"], Group> = {class: "Training", species: "Species", background: "Background", abilities: "Abilities", languages: "Training", features: "Training", spells: "Spells", gear: "Gear"};
+const GROUP_OF: Record<Choice["step"], Group> = {class: "Training", species: "Species", background: "Background", abilities: "Abilities", languages: "Training", features: "Training", spells: "Spells", gear: "Gear", bastion: "Bastion"};
 const stopFor = (c: Choice, group: Group): Stop => ({id: c.id, group, view: viewOf(c), title: c.title, done: choiceDone(c), offer: !!c.optional && !c.picked.length, choice: c});
 
 export function buildPath (c: Character, s: Sheet): Stop[] {
@@ -38,9 +38,12 @@ export function buildPath (c: Character, s: Sheet): Stop[] {
 	const of = (step: Choice["step"]) => s.choices.filter(x => x.step === step && !boost.includes(x) && !world.includes(x)).map(x => stopFor(x, GROUP_OF[step]));
 	out.push({id: "species", group: "Species", view: "species", title: "Species", done: !!s.species}, ...of("species"));
 	out.push({id: "background", group: "Background", view: "background", title: "Background", done: !!s.background}, ...of("background"));
-	out.push({id: "abilities", group: "Abilities", view: "abilities", title: "Ability scores", done: ABILITIES.every(a => c.abilities.scores[a] != null)}, ...boost.map(x => stopFor(x, "Abilities")));
+	out.push({id: "abilities", group: "Abilities", view: "abilities", title: "Ability scores", done: [...ABILITIES, ...extrasOf(c)].every(a => c.abilities.scores[a] != null)}, ...boost.map(x => stopFor(x, "Abilities")));
 	out.push(...of("class"), ...of("features"), ...of("languages"), ...of("spells"), ...of("gear"));
 	if (c.levels.length) out.push({id: "shop", group: "Gear", view: "shop", title: "Gear", done: !!c.sealed?.includes("shop")});
+	// The seal of the Bastion only stays for a table that plays with one
+	const none = c.picks.bastion?.[0] === "no";
+	out.push(...of("bastion").map(x => (none ? {...x, group: "Training" as const} : x)));
 	out.push({id: "finish", group: "Name", view: "finish", title: "Name", done: !!c.name.trim()});
 	return out;
 }

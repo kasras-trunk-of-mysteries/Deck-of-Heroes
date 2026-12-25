@@ -25,7 +25,7 @@
 	const ORDER = ["Class", "Subclass", "Species", "Background", "Feats", "Other"];
 	const features = $derived(s.features.filter(f => !f.quiet).toSorted((a, b) => ORDER.indexOf(sort(a)) - ORDER.indexOf(sort(b))));
 	/** What a group gives stands on the page of the campaign, and again on paper. */
-	const top = $derived(features.filter(f => !f.parent && f.kind !== "group"));
+	const top = $derived(features.filter(f => !f.parent && f.kind !== "group" && f.kind !== "facility"));
 	const under = (f: Feature) => features.filter(x => x.parent === f.uid);
 	const orphans = $derived(features.filter(f => f.parent && !top.some(t => t.uid === f.parent)));
 	const from = $derived(ORDER.filter(g => [...top, ...orphans].some(f => sort(f) === g)));
@@ -103,11 +103,12 @@
 					{#if maybe.length}<h2>If you like</h2><p class="line">You don't have to choose anything here: {#each maybe as c, i}{i ? ", " : ""}<button class="link" onclick={() => game.edit(c.id)}>{c.title}</button>{/each}.</p>{/if}
 					<p class="line more">Look ahead: {#each s.classes as c, i}{i ? ", " : ""}<button class="link" onclick={() => (game.ahead = {cls: c.uid, sub: c.subclass?.uid, now: c.level})}>{c.name}, levels 1 to 20</button>{/each}</p>
 					<p class="line"><button class="link" onclick={() => (game.gifts = true)}>Add something your DM gave you</button></p>
+					<p class="line"><button class="link" onclick={() => (game.drawer = true)}>Change the rules your table plays with</button></p>
 					<h2>Made by you</h2><Mine />
 				{:else if page === "Spells"}
 					{#each s.casters as c (c.id)}
 						<h2>{c.name}</h2>
-						<p class="line"><Term word="Spell save DC">Spell save DC</Term> <Tap num={c.dc} title="Spell save DC" />, <Term word="Spell attack">spell attack</Term> <Tap num={c.attack} title="Spell attack" plus />.{#if c.slots.some(Boolean)} <Term word="Spell Slot">{c.pact ? "Pact Magic slots" : "Slots"}</Term>: {#each s.slotNums.filter(x => x.pact === !!c.pact) as x, i}{i ? ", " : ""}<Tap num={x.num} title="Level {x.level} spell slots" text="{x.num.value} of level {x.level}" />{/each}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
+						<p class="line"><Term word="Spell save DC">Spell save DC</Term> <Tap num={c.dc} title="Spell save DC" />, <Term word="Spell attack">spell attack</Term> <Tap num={c.attack} title="Spell attack" plus />.{#if s.points && !c.pact}{" "}<Tap num={s.points.max} title="Spell points" text="{s.points.max.value} spell points" />: {s.points.cost.slice(0, s.points.top).map((n, i) => `${n} for level ${i + 1}`).join(", ")}.{" "}{:else if c.slots.some(Boolean)} <Term word="Spell Slot">{c.pact ? "Pact Magic slots" : "Slots"}</Term>: {#each s.slotNums.filter(x => x.pact === !!c.pact) as x, i}{i ? ", " : ""}<Tap num={x.num} title="Level {x.level} spell slots" text="{x.num.value} of level {x.level}" />{/each}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
 					{/each}
 					{#each s.casting as c (c.ability)}
 						<p class="line">{c.from.join(", ")}: cast with {ABILITY_NAME[c.ability]}. Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.</p>

@@ -2,7 +2,7 @@
 	// Small papers laid over the table: a rule that was tapped, how a number adds up, and the table rules.
 	import {fly} from "svelte/transition";
 	import art from "../../../art/art.json";
-	import {signed, worldOf} from "../../../engine/index.ts";
+	import {ABILITIES, ABILITY_NAME, signed, worldOf} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Reading from "../text/Reading.svelte";
@@ -13,11 +13,17 @@
 	import Mine from "./Mine.svelte";
 	import Versus from "./Versus.svelte";
 	import Words from "./Words.svelte";
+	import Optional from "./Optional.svelte";
 	const note = $derived(game.notes.at(-1));
 	/** The item being read, if the hero carries it: then the Dungeon Master may change it. While one is being changed, its paper is open already. */
 	const mine = $derived(note?.kind === "item" && !game.making && !note.uid.endsWith("|own") ? game.sheet?.gear.find(g => g.ent && g.key === note.uid) : undefined);
 	/** The weapon behind an attack's number. */
 	const weapon = $derived.by(() => { const m = /^(?:hit|damage):(.+)$/.exec(game.sum?.num.id ?? ""); return m && !game.making ? game.sheet?.gear.find(g => g.ent && g.key === m[1]) : undefined; });
+	/** "Constitution (Athletics)": what the same skill comes to with each other ability. */
+	const others = $derived.by((): [string, string][] => {
+		const k = game.sheet?.skills.find(x => `skill:${x.name.toLowerCase()}` === game.sum?.num.id);
+		return k ? ABILITIES.filter(a => a !== k.ability).map(a => [ABILITY_NAME[a], `${signed(k.num.value - game.sheet!.abilities[k.ability].mod + game.sheet!.abilities[a].mod)}${k.num.die ? ` + ${k.num.die}` : ""}`]) : [];
+	});
 	/** What the paper is about may be the hero's from now on: found, handed out or promised by a rank. */
 	const gift = $derived.by(() => {
 		const h = game.hero, e = note && h && game.stage !== "table" && !game.owning && !game.making ? game.db!.get(note.kind, note.uid) : undefined;
@@ -63,6 +69,7 @@
 			{#if game.hero}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.mixed} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, mixed: on}; }); }}> This hero may use everything: both editions, and older printings that a newer book replaced</label>
 				{#if game.hero.edition === "2014"}<label class="tick"><input type="checkbox" checked={!!game.hero.table?.origin} onchange={e => { const on = e.currentTarget.checked; game.change(c => { c.table = {...c.table, origin: on}; }); }}> This hero may change what their species brings: ability increases, languages and proficiencies ("Customizing Your Origin" from Tasha's Cauldron of Everything)</label>{/if}{/if}
 			{#if game.hero && !game.sheet?.sidekick}<p>Your campaign's world: {worldOf(game.hero)?.name ?? "none chosen"}. <button class="link" onclick={() => { game.drawer = false; game.edit("world"); }}>{worldOf(game.hero) ? "Change it" : "Choose one"}</button></p>{/if}
+			{#if game.hero}<h3>Optional rules</h3><Optional />{/if}
 			{#if game.hero}<h3>Made by you</h3><Mine />{/if}
 			<h3>Movement</h3>
 			<label class="tick"><input type="checkbox" checked={!game.still} onchange={e => { game.still = !e.currentTarget.checked; game.settle(); }}> Cards slide, dice tumble, candles flicker</label>
@@ -89,7 +96,7 @@
 
 {#if game.resting}
 	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.resting = null; }}>
-		<div class="sheet paper" in:fly={go} role="dialog" aria-label="Rest"><Resting /><div class="ends">{#if game.resting !== "which"}<button class="words" onclick={() => (game.resting = "which")}>The other rest</button>{/if}<button class="words" onclick={() => (game.resting = null)}>Not now</button></div></div>
+		<div class={["sheet paper", game.resting === "days" && "broad"]} in:fly={go} role="dialog" aria-label="Rest"><Resting /><div class="ends">{#if game.resting !== "which"}<button class="words" onclick={() => (game.resting = "which")}>{game.resting === "days" ? "Rest instead" : "The other rest"}</button>{/if}<button class="words" onclick={() => (game.resting = null)}>{game.resting === "days" ? "Close" : "Not now"}</button></div></div>
 	</div>
 {/if}
 
@@ -133,6 +140,7 @@
 					<tr><td>{p.label}{#if src?.kind && src.uid && game.db!.get(src.kind, src.uid)}<button class="link small" onclick={() => { game.sum = null; game.read_(src.kind!, src.uid!); }}>{src.label === p.label ? "read the rule" : src.label}</button>{:else if src && src.label !== p.label}<span class="small">{src.label}</span>{/if}</td><td class="n">{i || s.plus ? signed(p.value) : p.value}</td></tr>
 				{/each}
 			</tbody><tfoot><tr><td>Total</td><td class="n">{s.plus ? signed(s.num.value) : s.num.value}</td></tr></tfoot></table>
+			{#if others.length}<p class="other">If your DM asks for this skill with another ability: {others.map(([name, n]) => `${name} ${n}`).join(", ")}.{#if game.hero?.edition === "2014"} <button class="link" onclick={() => { game.sum = null; game.read_("variantrule", "skills with different abilities|phb"); }}>Read the rule</button>{/if}</p>{/if}
 			{#if s.num.id && game.hero}
 				{@const by = s.num.parts.filter(p => p.dm).reduce((t, p) => t + p.value, 0)}
 				{@const rules = Math.round((s.num.value - by) * 100) / 100}
@@ -153,7 +161,7 @@
 {/if}
 
 {#if game.word && (game.stage !== "play" || game.covered && game.word.over)}
-	<div class="word" class:high={game.stage === "sheet"} in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
+	<div class="word" class:high={game.stage === "sheet"} class:top={game.resting === "days"} in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
 {/if}
 
 <style>
@@ -161,6 +169,7 @@
 	.sheet { width: min(620px, 100%); max-height: 100%; padding: 30px 38px 20px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(0 0 0 / .7), inset 0 0 60px rgb(120 84 34 / .3); }
 	.wide { width: min(1080px, 100%); height: min(820px, 100%); }
 	.wide > .ends { margin-top: auto; }
+	.broad { width: min(780px, 100%); }
 	.tall { width: min(700px, 100%); height: min(820px, 100%); }
 	.in { min-height: 0; margin-right: -20px; padding-right: 20px; }
 	.quiet { align-self: flex-start; font-size: 14.5px; opacity: .8; padding-left: 0; }
@@ -187,4 +196,6 @@
 	.shut { align-self: center; margin-top: 14px; }
 	.word { position: fixed; left: 50%; bottom: 26px; translate: -50% 0; z-index: 120; padding: 11px 24px 12px; border-radius: 5px; background: #1c100a; border: 1px solid var(--brass-dark); color: var(--chalk); box-shadow: var(--shadow); }
 	.high { bottom: 96px; }
+	.other { font-size: 15.5px; font-style: italic; color: var(--ink-soft); line-height: 1.35; margin: 8px 0 2px; }
+	.top { bottom: auto; top: 14px; }
 </style>
