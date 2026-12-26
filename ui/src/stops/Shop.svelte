@@ -98,7 +98,7 @@
 		<div class="scroll text">{#if see}<Reading kind="item" uid={mine?.key ?? see._uid} small mine />{:else}<p class="none">Tap anything to read about it.</p>{/if}</div>
 		{#if see}<div class="buy">
 			{#if cost != null && !isMagic(see)}<button class="words" disabled={cost > sheet.coins} onclick={() => add(see._uid, cost)}>Buy for {coins(cost)}</button>{/if}
-			<button class="words" onclick={() => add(see._uid)}>{isMagic(see) ? "Add to the pack" : "Add as a gift"}</button>
+			<button class="words" onclick={() => add(see._uid)}>{isMagic(see) ? "Add to the pack" : "Given by your DM"}</button>
 			<button class="words" onclick={compare}>Compare</button>
 			{#if see._mine}<button class="words quiet" onclick={() => game.openOwn(see._mine)}>Change it</button>
 			{:else if mine}<button class="words quiet" title="Give it another name, other dice, a bonus" onclick={() => (game.making = mine.id.replace("*", ""))}>DM override</button>

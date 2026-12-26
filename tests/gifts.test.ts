@@ -1,6 +1,6 @@
 // What a Dungeon Master can hand out must change the sheet the way its text says. Numbers worked out by hand from the book.
 import {beforeAll, describe, expect, it} from "vitest";
-import {derive, newCharacter, type Character, type Db, type Sheet} from "../engine/index.ts";
+import {derive, EXTRA_KINDS, extraName, extraOptions, newCharacter, type Character, type Db, type Sheet} from "../engine/index.ts";
 import {getDb} from "../tools/read-node.ts";
 
 let db: Db;
@@ -100,5 +100,43 @@ describe("rules that stand beside something temporary", () => {
 		const s = at("2024", "barbarian|xphb", 17, "berserker|barbarian|xphb|xphb");
 		const f = s.features.find(x => x.name === "Improved Brutal Strike")!;
 		expect(JSON.stringify(f.entries)).toContain("At level 17");
+	});
+});
+
+describe("what the DM hands out from the pack and the training ground", () => {
+	const names = (kind: string, edition: "2014" | "2024" = "2014") => extraOptions(db, {...base(), edition, table: {mixed: false}}, kind);
+	const wizard = (extras: string[], gear: string[]) => derive({...newCharacter("2014", "t", "x"), levels: Array.from({length: 5}, () => ({cls: "wizard|phb"})), species: "human|phb", abilities: {method: "dm", scores: {str: 9, dex: 15, con: 13, int: 15, wis: 11, cha: 7}}, extras, gear: gear.map(uid => ({uid, qty: 1}))} as Character, db);
+	it("a single weapon: the attack counts the Proficiency Bonus", () => {
+		// Strength 10 with the human's +1, so +0; Dexterity 16 (+3); Proficiency Bonus +3 at level 5
+		const sword = (s: Sheet) => s.attacks.find(a => a.name === "Longsword")!;
+		expect([sword(wizard([], ["longsword|phb"])).trained, sword(wizard([], ["longsword|phb"])).hit.value]).toEqual([false, 0]);
+		const s = wizard(["weapon:longsword|phb"], ["longsword|phb", "+1 longsword|dmg", "battleaxe|phb"]);
+		expect([sword(s).trained, sword(s).hit.value]).toEqual([true, 3]);
+		expect(s.attacks.find(a => a.name === "+1 Longsword")!.hit.value).toBe(4);
+		expect(s.attacks.find(a => a.name === "Battleaxe")!.trained).toBe(false);
+		expect(s.weapons.map(w => w.name)).toContain("Longsword");
+	});
+	it("every weapon of the book once, and those of other books beside them", () => {
+		const l = names("weapon").map(o => o.label);
+		expect(l.slice(0, 4)).toEqual(["Simple weapons", "Martial weapons", "Firearms", "Improvised weapons"]);
+		expect(l).toEqual(expect.arrayContaining(["Longsword", "Net", "Hoopak", "Double-Bladed Scimitar"]));
+		expect(new Set(l).size).toBe(l.length);
+		expect(names("weapon", "2024").find(o => o.label === "Longsword")!.uid).toBe("longsword|xphb");
+	});
+	it("tools, vehicles and armor", () => {
+		const s = wizard(["tool:smith's tools|phb", "tool:vehicles (land)|phb", "armor:heavy"], []);
+		expect(s.tools.map(t => t.name)).toEqual(expect.arrayContaining(["Smith's Tools", "Vehicles (Land)"]));
+		expect(names("tool").map(o => o.label)).toEqual(expect.arrayContaining(["Smith's Tools", "Thieves' Tools", "Lute", "Dice Set", "Vehicles (Water)"]));
+		expect(s.armor.map(a => a.name)).toContain("Heavy armor");
+	});
+	it("gear and magic items are listed apart, each with the id of the thing itself", () => {
+		const gear = names("gear"), magic = names("magic");
+		expect(gear.find(o => o.label === "Longsword")!.id).toBe("item:longsword|phb");
+		expect(magic.find(o => o.label === "Cloak of Protection")!.id).toBe("item:cloak of protection|dmg");
+		expect(gear.some(o => magic.some(m => m.id === o.id))).toBe(false);
+	});
+	it("has a name for everything that can be given", () => {
+		for (const [kind] of EXTRA_KINDS) for (const o of extraOptions(db, base(), kind)) expect(extraName(db, o.id), o.id).toMatch(/\w/);
+		expect([extraName(db, "weapon:longsword|phb"), extraName(db, "tool:vehicles (land)|phb"), extraName(db, "weapon:martial")]).toEqual(["Longsword proficiency", "Vehicles (Land) proficiency", "Martial weapons"]);
 	});
 });

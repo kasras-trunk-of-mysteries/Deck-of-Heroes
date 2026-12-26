@@ -1,4 +1,4 @@
-// Things a Dungeon Master gives beyond the rules: charms, blessings, dark gifts, an extra feat, a skill, a spell.
+// Things a Dungeon Master gives beyond the rules: gear, charms, blessings, dark gifts, an extra feat, training, a skill, a spell.
 import {plain} from "../text.ts";
 import type {Db, Kind} from "../loader/load.ts";
 import type {Ent} from "../loader/copy.ts";
@@ -7,15 +7,19 @@ import {gainOption} from "./classes.ts";
 import {gainCurse} from "./cursed.ts";
 import {gainFeat, printed} from "./feats.ts";
 import {SKILLS, type Build, type Owner} from "./build.ts";
+import {isMagic} from "./magic.ts";
 import {DAMAGE_TYPES} from "./readers.ts";
 
 /** What can be given, with the heading it is listed under. */
 export const EXTRA_KINDS: [kind: string, title: string][] = [
+	["gear", "Weapons, armor and gear"], ["magic", "Magic items"], ["weapon", "Proficiency with weapons"], ["tool", "Proficiency with tools"], ["armor", "Armor training"],
 	["reward", "Charms, blessings and boons"], ["charoption", "Supernatural gifts and secrets"], ["feat", "Feats"], ["curse", "Lycanthropy and vampirism"], ["optionalfeature", "Class options"], ["spell", "Spells"],
-	["skill", "Skills"], ["expert", "Expertise"], ["save", "Saving throws"], ["tool", "Tools"], ["language", "Languages"], ["armor", "Armor training"], ["weapon", "Weapons"], ["resist", "Resistances"],
+	["skill", "Skills"], ["expert", "Expertise"], ["save", "Saving throws"], ["language", "Languages"], ["resist", "Resistances"],
 ];
 const ARMOR: Record<string, string> = {light: "Light armor", medium: "Medium armor", heavy: "Heavy armor", shield: "Shields"};
-const WEAPON: Record<string, string> = {simple: "Simple weapons", martial: "Martial weapons", firearms: "Firearms"};
+const WEAPON: Record<string, string> = {simple: "Simple weapons", martial: "Martial weapons", firearms: "Firearms", improvised: "Improvised weapons"};
+/** Vehicles have no line of their own among the tools, but backgrounds teach them all the same. */
+const VEHICLES = ["land", "water", "air", "space"].map(v => `vehicles (${v})`);
 const split = (key: string): [string, string] => [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
 
 export function extraName (db: Db, key: string): string {
@@ -25,9 +29,10 @@ export function extraName (db: Db, key: string): string {
 		case "expert": return `Expertise in ${cap(id)}`;
 		case "save": return `${ABILITY_NAME[id as Ability]} saving throws`;
 		case "armor": return ARMOR[id];
-		case "weapon": return WEAPON[id];
+		case "weapon": return WEAPON[id] ?? `${db.get("item", id)?.name ?? cap(id.split("|")[0])} proficiency`;
 		case "resist": return `Resistance to ${id}`;
-		case "tool": return db.get("item", id)?.name ?? cap(id.split("|")[0]);
+		case "tool": return `${db.get("item", id)?.name ?? cap(id.split("|")[0])} proficiency`;
+		case "item": return db.get("item", id)?.name ?? cap(id.split("|")[0]);
 		default: { const e = db.get(kind as Kind, id); return e ? printed(e) : cap(id.split("|")[0]); }
 	}
 }
@@ -40,9 +45,17 @@ export function extraList (db: Db, kind: string, shut: (e: Ent) => boolean, newe
 		case "skill": case "expert": return Object.keys(SKILLS).map(s => ({id: `${kind}:${s}`, label: cap(s), kind: "skill" as const, uid: `${s}|${core}`.toLowerCase()}));
 		case "save": return plainly(ABILITIES);
 		case "armor": return plainly(Object.keys(ARMOR));
-		case "weapon": return plainly(Object.keys(WEAPON));
+		case "weapon": {
+			const all = db.all("item").filter(i => (i._isBase || i._mine) && i.weapon && !shut(i)), named = new Map<string, Ent>();
+			// The same weapon stands in several books: the hero's own Player's Handbook comes first
+			for (const i of [...all.filter(i => i.source === core), ...all.filter(i => i.source !== core)]) if (!named.has(i.name)) named.set(i.name, i);
+			return [...Object.keys(WEAPON).map(w => ({id: `weapon:${w}`, label: WEAPON[w], note: "all of them"})), ...[...named.values()].map(i => ({id: `weapon:${i._uid}`, label: i.name as string, note: i.weaponCategory ? `${i.weaponCategory} weapon` : undefined, kind: "item" as const, uid: i._uid as string})).sort((x, y) => x.label.localeCompare(y.label))];
+		}
 		case "resist": return plainly(DAMAGE_TYPES.map(cap));
-		case "tool": return entries("item", db.all("item").filter(i => (i.source === core || i._mine) && !i._isGroup && /^(AT|INS|GS|T)(\||$)/.test(i.type || "")));
+		case "tool": return [...entries("item", db.all("item").filter(i => (i.source === core || i._mine) && !i._isGroup && /^(AT|INS|GS|T)(\||$)/.test(i.type || ""))), ...VEHICLES.map(v => ({id: `tool:${v}|${core.toLowerCase()}`, label: cap(v)}))];
+		// Things for the pack. They are kept there, not among the gifts
+		case "gear": case "magic": return db.all("item").filter(i => !i._isGroup && !i._isVariant && !i.type?.startsWith("$") && isMagic(i) === (kind === "magic") && (kind === "magic" || i.source === core || !db.get("item", `${i.name}|${core}`.toLowerCase())) && !shut(i))
+			.map(i => ({id: `item:${i._uid}`, label: i.name as string, note: kind === "magic" ? cap(i.rarity) : undefined, kind: "item" as const, uid: i._uid as string, book: db.bookName(i.source)})).sort((x, y) => x.label.localeCompare(y.label));
 		// An answer of one's own belongs to its question
 		case "charoption": return entries("charoption", db.all("charoption").filter(e => !e.optionType?.includes("OWN")));
 		default: return entries(kind as Kind);
@@ -90,7 +103,7 @@ export function gainExtras (b: Build): void {
 			case "tool": b.trainTool(id, given); break;
 			case "language": { const l = b.db.get("language", id); if (l) b.addLanguage(l.name, given); break; }
 			case "armor": b.trainArmor(id, given); break;
-			case "weapon": b.trainWeapon(id, WEAPON[id] ?? cap(id), given); break;
+			case "weapon": b.trainWeapon(id, WEAPON[id] ?? b.db.get("item", id)?.name ?? cap(id.split("|")[0]), given); break;
 			case "resist": b.addResist(id, given); break;
 		}
 	}

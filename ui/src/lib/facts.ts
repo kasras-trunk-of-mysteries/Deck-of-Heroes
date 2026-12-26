@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isMagic, isShield, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
+import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isMagic, isShield, isWeapon, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -73,7 +73,7 @@ function increase (e: Ent): string {
 
 export function itemLine (db: Db, i: Ent): string {
 	const t = i.type ? db.get("itemType", i.type.includes("|") ? i.type : `${i.type}|phb`)?.name ?? "" : "";
-	if (i.weapon) return `${cap(i.weaponCategory)} ${/^R/.test(i.type) ? "Ranged" : "Melee"} Weapon`;
+	if (isWeapon(i) && i.weaponCategory) return `${cap(i.weaponCategory)} ${/^R(\||$)/.test(String(i.type)) ? "Ranged" : "Melee"} Weapon`;
 	return t || (i.wondrous ? "Wondrous Item" : "Adventuring Gear");
 }
 /** One cell of a class's level table. */
@@ -84,7 +84,7 @@ export const masteryUid = (m: any): string => String(m.uid ?? m);
 /** What a changed item adds, which no text of the book mentions. */
 function madeFacts (e: Ent): Fact[] {
 	const m = bookOf(e), plus = (n = 0) => (n ? signed(n) : ""), out: Fact[] = [];
-	if (e.weapon) out.push(["To hit", plus(m.hit)], ["Added damage", plus(m.damage)], ["Critical Hit", m.crit! < 20 ? `${m.crit} to 20` : ""]);
+	if (isWeapon(e)) out.push(["To hit", plus(m.hit)], ["Added damage", plus(m.damage)], ["Critical Hit", m.crit! < 20 ? `${m.crit} to 20` : ""]);
 	const g = m.gives!;
 	out.push([isArmor(e) || isShield(e) ? "Bonus to Armor Class" : "Armor Class", plus(g.ac)], ["Saving throws", plus(g.saves)], ["Ability checks", plus(g.checks)], ["Spell attack", plus(g.spellAttack)], ["Spell save DC", plus(g.spellDc)], ["Speed", e._made.gives?.speed ? `${signed(e._made.gives.speed)} feet` : ""], ["Attunement", e.reqAttune ? "Needed" : ""]);
 	return out;

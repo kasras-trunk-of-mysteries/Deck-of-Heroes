@@ -79,6 +79,8 @@ export function bundleOf (db: Db, i: Ent): {uid: string; n: number} | undefined 
 	return shelfOf(i) === "ammo" && c?.item && db.get("item", c.item) ? {uid: String(c.item).toLowerCase(), n: c.quantity ?? 1} : undefined;
 }
 
+/** A plain thing that was given, not bought, changed or written on a scroll. */
+export const given = (g: Character["gear"][number]): boolean => g.paid == null && !g.tag && !g.spell;
 /** Puts something in the pack, on top of others of its kind. What was paid for stays apart, since it can be handed back. */
 export function putIn (c: Character, uid: string, o: {qty?: number; paid?: number; spell?: string} = {}): void {
 	const had = c.gear.find(g => g.uid === uid && g.spell === o.spell && !g.tag && (g.paid == null) === (o.paid == null)), n = o.qty ?? 1;

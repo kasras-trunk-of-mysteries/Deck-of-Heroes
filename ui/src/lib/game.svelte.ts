@@ -1,5 +1,5 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, dropOwn, freshTag, itemAt, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told, whole} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropGear, dropOwn, given, freshTag, itemAt, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told, whole} from "../../../engine/index.ts";
 import {grimoire} from "./grimoire.svelte.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
@@ -46,7 +46,8 @@ class Game {
 	rest = $state.raw<{id: string; before: Record<string, string[]>} | null>(null);
 
 	/** The list of things a Dungeon Master can give. */
-	gifts = $state(false);
+	/** What the Dungeon Master gives is being chosen; a word names the shelf that lies open. */
+	gifts = $state<boolean | string>(false);
 	/** The list of everyone a hero can belong to. */
 	joining = $state(false);
 	/** The piece of gear the Dungeon Master is changing, by its id. */
@@ -314,7 +315,13 @@ class Game {
 	/** The Dungeon Master allows an option the rules forbid, or takes that back. */
 	allow (choice: string, option: string): void { const key = `${choice}>${option}`; this.change(c => { const a = c.dm?.allow ?? []; c.dm = {...c.dm, allow: a.includes(key) ? a.filter(x => x !== key) : [...a, key]}; }); }
 	/** Adds something the Dungeon Master gave beyond the rules, or takes it back. */
-	give (key: string): void { this.change(c => { const e = c.extras ?? []; c.extras = e.includes(key) ? e.filter(k => k !== key) : [...e, key]; }); }
+	give (key: string): void {
+		if (key.startsWith("item:")) {
+			const uid = key.slice(5), g = this.sheet!.gear.find(x => x.id === `own:${this.hero!.gear.findIndex(o => given(o) && o.uid === uid)}`);
+			return this.stock("", c => (g ? dropGear(c, g) : putIn(c, uid)));
+		}
+		this.change(c => { const e = c.extras ?? []; c.extras = e.includes(key) ? e.filter(k => k !== key) : [...e, key]; });
+	}
 	/** Joins a group, or leaves it. */
 	join (uid: string): void { this.change(c => { const l = c.groups ?? []; c.groups = l.some(g => g.uid === uid) ? l.filter(g => g.uid !== uid) : [...l, {id: uid, uid}]; if (!c.groups.length) delete c.groups; }); }
 	/** Changes the Bastion beyond the rooms chosen for it. */

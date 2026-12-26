@@ -29,13 +29,13 @@ export const list = (s: string): string[] => s.replace(/,? (?:and|or|and\/or) /g
 const skillsIn = (s: string): string[] | null => { const l = list(s).map(x => x.toLowerCase()); return l.length && l.every(x => x in SKILLS) ? l : null; };
 export const DAMAGE_TYPES = ["acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"];
 const CONDITIONS = ["blinded", "charmed", "deafened", "exhaustion", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"];
-const damageIn = (s: string): string[] | null => { const l = list(s.replace(/ damage/g, "")).map(x => x.toLowerCase()); return l.length && l.every(x => DAMAGE_TYPES.includes(x)) ? l : null; };
-const conditionsIn = (s: string): string[] | null => { const l = list(s.replace(/ conditions?/g, "")).map(x => x.toLowerCase()); return l.length && l.every(x => CONDITIONS.includes(x)) ? l : null; };
+export const damageIn = (s: string): string[] | null => { const l = list(s.replace(/ damage/g, "")).map(x => x.toLowerCase()); return l.length && l.every(x => DAMAGE_TYPES.includes(x)) ? l : null; };
+export const conditionsIn = (s: string): string[] | null => { const l = list(s.replace(/ conditions?/g, "")).map(x => x.toLowerCase()); return l.length && l.every(x => CONDITIONS.includes(x)) ? l : null; };
 
 const ARMOR: Record<string, string> = {"light armor": "light", "medium armor": "medium", "heavy armor": "heavy", "shields": "shield", "shield": "shield", "all armor": "all", "light": "light", "medium": "medium", "heavy": "heavy"};
 type Train = (b: Build, o: Owner) => void;
 /** One thing a character can be proficient with: a kind of armor, weapons, a named weapon or a tool. */
-function training (word: string, b: Pick<Build, "db" | "coreSource">): Train | null {
+export function training (word: string, b: Pick<Build, "db" | "coreSource">): Train | null {
 	const w = word.toLowerCase().replace(/^(?:training|proficiency) with /, "").replace(/^(?:the|all) (?!armor)/, "").replace(/’/g, "'");
 	if (ARMOR[w]) return (x, o) => { for (const k of ARMOR[w] === "all" ? ["light", "medium", "heavy"] : [ARMOR[w]]) x.trainArmor(k, o.src); };
 	const kind = /^(simple|martial) (?:melee |ranged )?weapons?$/.exec(w);
@@ -454,7 +454,7 @@ export function spellUids (names: string[], b: Pick<Build, "db" | "coreSource">)
 /** Halves of a sentence that give something to do or notice in play, but no number. */
 const HARMLESS = /^(?:Your hit point maximum can't be reduced|You don't (?:suffer|provoke|gain|require)|Magic can't put you to sleep|You (?:no longer|cease|can't be aged))|^You (?:can (?:breathe|hold your breath|see|speak|understand|communicate|move|cast|sense|hear|read)|don't need|always know|instinctively)\b/;
 
-function readOne (s: Said, b: Pick<Build, "db" | "coreSource">): Read | null {
+export function readOne (s: Said, b: Pick<Build, "db" | "coreSource">): Read | null {
 	for (const r of READERS) {
 		const m = r.re.exec(s.text);
 		if (!m) continue;

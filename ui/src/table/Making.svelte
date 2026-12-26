@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One piece of gear as the Dungeon Master made it: another name, other dice, a bonus. Whatever is left alone stays as the book has it.
 	import {fade} from "svelte/transition";
-	import {bookOf, DAMAGE, damageText, diceOf, isArmor, isShield, plain, signed, type Made} from "../../../engine/index.ts";
+	import {bookOf, DAMAGE, damageText, diceOf, isArmor, isShield, isWeapon, plain, signed, type Made} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Reading from "../text/Reading.svelte";
@@ -79,7 +79,7 @@
 				<div class="scroll list">
 					{@render words("name", "Name", base.name)}
 					{#if many > 1}<div class="line"><span>Your hero has {many}</span><span class="pick"><button class={["words", !one && "on"]} aria-pressed={!one} onclick={() => { one = false; set(() => {}); }}>change all</button><button class={["words", one && "on"]} aria-pressed={one} onclick={() => { one = true; set(() => {}); }}>only one</button></span></div>{/if}
-					{#if base.weapon}
+					{#if isWeapon(base)}
 						<h3>Attack</h3>
 						{@render step("Added to hit", now.hit, book.hit, n => set(x => { x.hit = n; }), signed(now.hit), signed(book.hit))}
 						{@render step("Added to damage", now.damage, book.damage, n => set(x => { x.damage = n; }), signed(now.damage), signed(book.damage))}

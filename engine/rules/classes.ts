@@ -1,7 +1,7 @@
 // The base classes of both editions: what exists only as prose. Tables, proficiencies and spell lists come from the data.
 import {ABILITY_NAME, num, sum, type Ability} from "../model.ts";
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
-import {adv, cls, column, columnText, die, hooks, isMelee, least1, level, levelPart, plus, prop, steps} from "./kit.ts";
+import {adv, cls, column, columnText, die, hooks, isMelee, least1, level, levelPart, plus, prop, steps, weaponName} from "./kit.ts";
 import {wildShape} from "../derive/companions.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest", BOTH = "Long Rest, one on a Short Rest";
@@ -157,7 +157,7 @@ export const CLASSES: Rule[] = [
 
 	// ------------------------------------------------------------------ Monk
 	cls("monk|phb", 1, "martial arts", ["You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.", "You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon.", "which are shortswords and any simple melee weapons that don't have the two-handed or heavy property."], {
-		gain: (b, o) => b.onFinish(() => martialArts(b, o, i => isMelee(i) && (/^shortsword\b/i.test(i._baseName ?? i.name) || (i.weaponCategory === "simple" && !prop(i, "2H") && !prop(i, "H"))))),
+		gain: (b, o) => b.onFinish(() => martialArts(b, o, i => isMelee(i) && (weaponName(i) === "shortsword" || (i.weaponCategory === "simple" && !prop(i, "2H") && !prop(i, "H"))))),
 	}),
 	cls("monk|xphb", 1, "martial arts", ["mastery of combat styles that use your Unarmed Strike and Monk weapons", "You gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield."], {
 		gain: (b, o) => b.onFinish(() => martialArts(b, o, i => isMelee(i) && (i.weaponCategory === "simple" || prop(i, "L")))),

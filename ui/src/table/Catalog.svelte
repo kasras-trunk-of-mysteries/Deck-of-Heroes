@@ -8,6 +8,7 @@
 
 <script lang="ts">
 	// Long lists to search, read and take from: on the left what there is, on the right what the book says about it.
+	import {untrack} from "svelte";
 	import {fade} from "svelte/transition";
 	import {spellLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -15,16 +16,16 @@
 	import {isIt} from "../lib/forms.ts";
 	import {search} from "../lib/search.ts";
 	import Reading from "../text/Reading.svelte";
-	let {label, title, unit, shelves, first, has = new Set(), had = "Already yours", hint, foot, take, close, own}: {label: string; title: string; /** "gifts" */ unit: string; shelves: Shelf[]; /** Shown open above the shelves. */ first?: {title: string; list: Option[]}[]; has?: Set<string>; had?: string; hint: string; foot?: string; /** Without it the list is only for reading. */ take?: (o: Option) => void; close: () => void; /** What "Make it yourself" makes when a search finds nothing. */ own?: string} = $props();
+	let {label, title, unit, shelves, first, has = new Set(), had = "Already yours", hint, foot, take, close, own, start = ""}: {label: string; title: string; /** "gifts" */ unit: string; shelves: Shelf[]; /** Shown open above the shelves. */ first?: {title: string; list: Option[]}[]; has?: Set<string>; had?: string; hint: string; foot?: string; /** Without it the list is only for reading. */ take?: (o: Option) => void; close: () => void; /** What "Make it yourself" makes when a search finds nothing. */ own?: string; /** The shelf that lies open at first. */ start?: string} = $props();
 	const db = game.db!;
-	let find = $state(""), open = $state(""), shown = $state<Option | null>(null);
+	let find = $state(""), open = $state(untrack(() => start)), shown = $state<Option | null>(null);
 	const every = $derived(shelves.flatMap(g => g.list));
 	const found = $derived.by(() => {
 		if (!find.trim()) return null;
 		const f = search(find, every, o => o.label, o => about(db, o.kind, o.uid)), hits = new Set(f.hits);
 		return {guess: f.guess, best: shelves.length > 1 && !f.guess ? [] : f.hits, groups: f.guess || shelves.length < 2 ? [] : shelves.map(g => ({...g, list: f.hits.filter(o => hits.has(o) && g.list.includes(o))})).filter(g => g.list.length), also: f.also.slice(0, 60)};
 	});
-	const make = (s: Start, name = "") => game.makeOwn({...s, name}, tag => { const o = every.find(x => isIt(tag)({id: x.id.slice(x.id.indexOf(":") + 1), uid: x.uid}) || x.label === game.ownOf(tag)?.name.trim()); find = ""; if (o) { shown = o; open = shelves.find(g => g.list.includes(o))?.kind ?? open; if (take && !has.has(o.id)) take(o); } });
+	const make = (s: Start, name = "", from = "") => game.makeOwn({...s, name}, tag => { const o = [...shelves.find(g => g.kind === from)?.list ?? [], ...every].find(x => isIt(tag)({id: x.id.slice(x.id.indexOf(":") + 1), uid: x.uid}) || x.label === game.ownOf(tag)?.name.trim()); find = ""; if (o) { shown = o; open = shelves.find(g => g.list.includes(o))?.kind ?? open; if (take && !has.has(o.id)) take(o); } });
 	const note = (o: Option): string => o.note ?? (o.kind === "spell" ? spellLine(db.need("spell", o.uid!)) : o.book ?? "");
 	const spare = $derived(shelves.find(g => g.kind === own)?.own);
 </script>
@@ -48,11 +49,11 @@
 					{#each keyed(found.groups, g => g.kind) as {one: g, nth} (nth)}<h3>{g.title}</h3>{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/each}
 					{#if found.also.length}<h3>Mentioned in their text</h3>{#each keyed(found.also, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/if}
 				{:else}
-					{#if take && has.size}<h3>{had}</h3>{#each keyed(every.filter(o => has.has(o.id)), o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}<hr>{/if}
+					{#if take && every.some(o => has.has(o.id))}<h3>{had}</h3>{#each keyed(every.filter(o => has.has(o.id)), o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}<hr>{/if}
 					{#each keyed((first ?? []).filter(g => g.list.length), g => g.title) as {one: g, nth} (nth)}<h3>{g.title}</h3>{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/each}
 					{#each keyed(shelves, g => g.kind) as {one: g, nth} (nth)}
 						<button class="kind" aria-expanded={open === g.kind} onclick={() => (open = open === g.kind ? "" : g.kind)}><span>{g.title}</span><small>{g.list.length}</small></button>
-						{#if open === g.kind}{#if g.own}<button class="words" onclick={() => make(g.own!)}>Make your own</button>{/if}{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/if}
+						{#if open === g.kind}{#if g.own}<button class="words" onclick={() => make(g.own!, "", g.kind)}>Make your own</button>{/if}{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/if}
 					{/each}
 					{#if foot}<p class="soft">{foot}</p>{/if}
 				{/if}

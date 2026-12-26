@@ -10,7 +10,7 @@
 	/** These two columns come out equally tall: twelve rows each. */
 	const COLUMNS: Ability[][] = [["str", "dex", "int"], ["con", "wis", "cha"]];
 	const mark = (t: Src | null, x?: Src | null) => (x ? "expert" : t ? "trained" : "");
-	const about = (on: string): string => (on.startsWith("skill:") ? cap(on.slice(6)) : on.startsWith("save:") ? `${ABILITY_NAME[on.slice(5) as Ability]} saves` : ({saves: "Saving throws", checks: "Ability checks", spells: "Spells", speed: "Speed", attack: "Attacks", mastery: "At will while prepared", death: "Death Saving Throws", initiative: "Initiative"} as Record<string, string>)[on] ?? cap(on));
+	const about = (on: string): string => (on.startsWith("skill:") ? cap(on.slice(6)) : on.startsWith("save:") ? `${ABILITY_NAME[on.slice(5) as Ability]} saves` : ({saves: "Saving throws", checks: "Ability checks", spells: "Spells", speed: "Speed", attack: "Attacks", mastery: "At will while prepared", death: "Death Saving Throws", initiative: "Initiative", ac: "Armor Class"} as Record<string, string>)[on] ?? cap(on));
 	/** The same words for several rolls are written once. */
 	const notes = $derived([...Map.groupBy(s.notes, n => `${n.text}|${n.from.label}`).values()].map(l => ({on: l.map(n => about(n.on)).join(", "), text: l[0].text, from: l[0].from.label})));
 </script>

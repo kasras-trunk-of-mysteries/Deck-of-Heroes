@@ -1,9 +1,12 @@
-// What magic items do for whoever carries, wears or is attuned to them. All of it comes from the item's own data fields.
+// What magic items do for whoever carries, wears or is attuned to them. Their sentences decide (see worn.ts), charges and spells come from the data.
 import type {Ent} from "../loader/copy.ts";
 import {ABILITIES, ABILITY_NAME, cap, num, signed, sum, type Ability, type GearItem, type GrantedSpell, type Src} from "../model.ts";
 import {plain, sentences, textBits} from "../text.ts";
 import {gainAll} from "./gains.ts";
-import type {Build, Owner} from "./build.ts";
+import type {Build, Owner, Rule} from "./build.ts";
+import {chooseWorn} from "./combat.ts";
+import {shelfOf} from "./supplies.ts";
+import {itemLines, notNow, type Effect} from "./worn.ts";
 
 export const isMagic = (i: Ent | null): boolean => !!i?.rarity && !["none", "unknown"].includes(i.rarity);
 export const plusOf = (v: unknown): number => Number(String(v ?? 0).replace("−", "-")) || 0;
@@ -44,28 +47,62 @@ export function attunements (b: Build, gear: GearItem[]): Attunement[] {
 	});
 }
 
-export function wearMagic (b: Build, gear: GearItem[]): void {
+/** The rule written by hand for an item, or for what a +1 longsword was made from. */
+const ruleOf = (b: Build, i: Ent): Rule | undefined => b.rules.get(`item:${i._uid}`) ?? b.rules.get(`item:${i._like}`) ?? (i.genericVariant ? b.rules.get(`item:${i.genericVariant.name}|${i.genericVariant.source}`.toLowerCase()) : undefined);
+
+/** Everything the sentences of an item do for this hero. What a rule written by hand quotes is that rule's own work. */
+export function effectsOf (i: Ent, b: Pick<Build, "db" | "coreSource">, rule?: Rule, holds = rule?.holds): Effect[] {
+	// Words typed by the Dungeon Master or the player are shown, never read
+	const book = i._made ? b.db.get("item", i._uid) : i._mine ? (i._like ? b.db.get("item", i._like) : undefined) : i;
+	if (!book) return [];
+	return itemLines(book, b).filter(l => l.effects && (!l.doubt || holds?.some(q => l.s.full.includes(q))) && !rule?.quotes.some(q => l.s.full.includes(q))).flatMap(l => l.effects!);
+}
+/** The values of the data that no sentence confirmed. Only for something made or changed at the table do they count by themselves. */
+function leftOver (b: Build, i: Ent, said: Effect[], rule?: Rule): Ent | null {
+	const base = i._made ? b.db.get("item", i._uid) : i._like ? b.db.get("item", i._like) : undefined;
+	if (!i._made && !i._mine) return null;
+	const out: Ent = {...i};
+	for (const f of FIELDS) if (out[f] != null && (rule?.replaces?.includes(f) || said.some(e => e.field === f) || JSON.stringify(base?.[f]) === JSON.stringify(out[f]))) delete out[f];
+	return out;
+}
+export const FIELDS = ["ability", "bonusAc", "bonusSavingThrow", "bonusSavingThrowConcentration", "bonusAbilityCheck", "bonusSpellAttack", "bonusSpellSaveDc", "bonusSpellDamage", "bonusProficiencyBonus", "resist", "immune", "vulnerable", "conditionImmune", "modifySpeed"];
+
+/** A spellbook that lets its owner prepare more spells has to be known before they are chosen. */
+export function studyGear (b: Build): void {
 	const done = new Set<string>();
+	for (const g of b.char.gear) {
+		const i = b.db.get("item", g.uid), key = g.tag ? `${g.uid}#${g.tag}` : g.uid, rule = i && ruleOf(b, i);
+		if (!rule?.study || done.has(key) || i!.reqAttune && !b.char.attuned?.includes(key)) continue;
+		done.add(key);
+		rule.study(b, {label: i!.name, kind: "item", uid: key});
+	}
+}
+
+export function wearMagic (b: Build, gear: GearItem[]): void {
+	const done = new Set<string>(), all: {g: GearItem; i: Ent; o: Owner; rule?: Rule; said: Effect[]}[] = [];
 	for (const g of gear) {
 		const i = g.ent;
-		if (!i || !isMagic(i) && !g.made && !i._gains || done.has(g.key) || !working(b, g)) continue;
+		if (!i || !isMagic(i) && !g.made && !i._gains || done.has(g.key)) continue;
 		done.add(g.key);
-		const src: Src = {label: g.name, kind: "item", uid: g.key};
-		const o: Owner = {id: `item:${g.key}`, src, ent: i, step: "gear", level: b.level, from: g.name};
-		if (i.ability) scores(b, i, o);
-		if (plusOf(i.bonusAc) && !inHand(i)) b.acBonus.push({value: plusOf(i.bonusAc), src, when: () => true});
-		if (plusOf(i.bonusSavingThrow)) b.saveBonus.push({on: "all", part: () => ({label: g.name, value: plusOf(i.bonusSavingThrow), src})});
-		if (i.bonusSavingThrowConcentration) b.note("save:con", `${i.bonusSavingThrowConcentration} to keep Concentration`, src);
-		if (plusOf(i.bonusAbilityCheck)) { b.skillBonus.push({on: () => true, part: () => ({label: g.name, value: plusOf(i.bonusAbilityCheck), src})}); b.initiative.push({label: g.name, value: plusOf(i.bonusAbilityCheck), src}); b.note("checks", `${signed(plusOf(i.bonusAbilityCheck))} to every ability check`, src); }
-		if (plusOf(i.bonusSpellAttack)) b.spellAttack.push({label: g.name, value: plusOf(i.bonusSpellAttack), src});
-		if (plusOf(i.bonusSpellSaveDc)) b.spellDc.push({label: g.name, value: plusOf(i.bonusSpellSaveDc), src});
-		if (i.bonusSpellDamage) b.note("spells", `${i.bonusSpellDamage} to spell damage`, src);
-		if (i.bonusProficiencyBonus) b.pbMore.push({label: g.name, value: plusOf(i.bonusProficiencyBonus), src});
-		for (const r of [i.resist ?? []].flat()) if (typeof r === "string") b.addResist(cap(r), src);
-		for (const r of [i.immune ?? []].flat()) if (typeof r === "string") b.addDefense("immune", cap(r), src);
-		for (const r of [i.vulnerable ?? []].flat()) if (typeof r === "string") b.addDefense("vulnerable", cap(r), src);
-		for (const r of [i.conditionImmune ?? []].flat()) if (typeof r === "string") b.addDefense("condition", cap(r), src);
-		if (i.modifySpeed) speed(b, i.modifySpeed, src);
+		const o: Owner = {id: `item:${g.key}`, src: {label: g.name, kind: "item", uid: g.key}, ent: i, step: "gear", level: b.level, from: g.name}, rule = ruleOf(b, i);
+		if (!working(b, g)) { rule?.unattuned?.(b, o); continue; }
+		// A potion in the pack does nothing yet, and a poison never does anything for its owner
+		all.push({g, i, o, rule, said: shelfOf(i) ? [] : effectsOf(i, b, rule, rule?.when && !rule.when(b, o) ? [] : rule?.holds)});
+		for (const f of rule?.replaces ?? []) notNow(b, i, f);
+	}
+	// Scores and training come first, because they decide which armor is the best
+	for (const x of all) for (const e of x.said) if (e.early) e.run(b, x.o, x.i);
+	for (const x of all) if (x.i._mine || x.i._made) { const l = leftOver(b, x.i, x.said, x.rule); if (l?.ability) scores(b, l, x.o); }
+	for (const x of all) x.rule?.early?.(b, x.o);
+	b.worn = chooseWorn(b, gear);
+	const worn = [b.worn.armor?.key, b.worn.shield?.key];
+	for (const {g, i, o, rule, said} of all) {
+		const src = o.src;
+		if (inHand(i) && !worn.includes(g.key)) continue;
+		for (const e of said) if (!e.early) e.run(b, o, i);
+		if (rule) { rule.gain?.(b, o); b.onFinish(() => rule.finish?.(b, o)); }
+		const l = shelfOf(i) ? null : leftOver(b, i, said, rule);
+		if (l) fields(b, l, o);
 		if (i.charges) {
 			const n = Number(i.charges);
 			b.resource(`${o.id}:charges`, `${g.name}: charges`, num(n || 0, n ? "Charges" : `Roll ${plain(String(i.charges))} once and enter the result`, src), recharge(i), src);
@@ -73,8 +110,26 @@ export function wearMagic (b: Build, gear: GearItem[]): void {
 			if (!n) b.resources.find(r => r.id === `${o.id}:charges`)!.roll = plain(String(i.charges));
 		}
 		if (i.attachedSpells) spells(b, i, src, o.id);
-		gainAll(b, i._gains, o);
+		if (!shelfOf(i)) gainAll(b, i._gains, o);
 	}
+}
+
+/** What the data says of something made at the table, where there is no book's sentence to go by. */
+function fields (b: Build, i: Ent, o: Owner): void {
+	const src = o.src;
+	if (plusOf(i.bonusAc) && !inHand(i)) b.acBonus.push({value: plusOf(i.bonusAc), src, when: () => true});
+	if (plusOf(i.bonusSavingThrow)) b.saveBonus.push({on: "all", part: () => ({label: src.label, value: plusOf(i.bonusSavingThrow), src})});
+	if (i.bonusSavingThrowConcentration) b.note("save:con", `${i.bonusSavingThrowConcentration} to keep Concentration`, src);
+	if (plusOf(i.bonusAbilityCheck)) { b.skillBonus.push({on: () => true, part: () => ({label: src.label, value: plusOf(i.bonusAbilityCheck), src})}); b.initiative.push({label: src.label, value: plusOf(i.bonusAbilityCheck), src}); b.note("checks", `${signed(plusOf(i.bonusAbilityCheck))} to every ability check`, src); }
+	if (plusOf(i.bonusSpellAttack)) b.spellAttack.push({label: src.label, value: plusOf(i.bonusSpellAttack), src});
+	if (plusOf(i.bonusSpellSaveDc)) b.spellDc.push({label: src.label, value: plusOf(i.bonusSpellSaveDc), src});
+	if (i.bonusSpellDamage) b.note("spells", `${i.bonusSpellDamage} to spell damage`, src);
+	if (i.bonusProficiencyBonus) b.pbMore.push({label: src.label, value: plusOf(i.bonusProficiencyBonus), src});
+	for (const r of [i.resist ?? []].flat()) if (typeof r === "string") b.addResist(cap(r), src);
+	for (const r of [i.immune ?? []].flat()) if (typeof r === "string") b.addDefense("immune", cap(r), src);
+	for (const r of [i.vulnerable ?? []].flat()) if (typeof r === "string") b.addDefense("vulnerable", cap(r), src);
+	for (const r of [i.conditionImmune ?? []].flat()) if (typeof r === "string") b.addDefense("condition", cap(r), src);
+	if (i.modifySpeed) speed(b, i.modifySpeed, src);
 }
 
 /** When charges come back. Items with a rule of their own, or none, are left to their text. */

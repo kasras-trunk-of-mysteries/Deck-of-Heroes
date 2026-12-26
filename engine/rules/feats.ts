@@ -3,7 +3,7 @@ import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability} from "../model.ts"
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
 import {askFeat} from "../derive/classes.ts";
 import type {Ent} from "../loader/copy.ts";
-import {adv, die, feat, hooks, isMelee, isRanged, least1, level, option, plus, prop} from "./kit.ts";
+import {adv, die, feat, hooks, isMelee, isRanged, least1, level, option, plus, prop, weaponName} from "./kit.ts";
 import {table} from "./subclasses.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest";
@@ -60,7 +60,7 @@ export const FEATS_OLDER: Rule[] = [
 	feat("medium armor master|phb", ["When you wear medium armor, you can add 3, rather than 2, to your AC if you have a Dexterity of 16 or higher.", "Wearing medium armor doesn't impose disadvantage on your Dexterity (Stealth) checks."], {gain: (b, o) => { b.mediumDexCap = {value: 3, src: o.src}; b.flag("quiet medium armor", o.src); }}),
 	feat("observant|phb", ["You have a +5 bonus to your passive Wisdom (Perception) and passive Intelligence (Investigation) scores."], {gain: (b, o) => { b.passiveBonus.push({label: "Observant", value: 5, src: o.src}); b.note("skill:investigation", "+5 to the passive score", o.src); }}),
 	feat("polearm master|phb", ["you can use a bonus action to make a melee attack with the opposite end of the weapon", "The weapon's damage die for this attack is a d4, and the attack deals bludgeoning damage."], {
-		gain: (b, o) => { hooks(b).notes.push(i => (["glaive", "halberd", "quarterstaff", "spear"].includes(i.name.toLowerCase()) ? {on: "damage", text: "Bonus Action after attacking: hit with the other end for a d4 of bludgeoning damage", from: o.src} : null)); },
+		gain: (b, o) => { hooks(b).notes.push(i => (["glaive", "halberd", "quarterstaff", "spear"].includes(weaponName(i)) ? {on: "damage", text: "Bonus Action after attacking: hit with the other end for a d4 of bludgeoning damage", from: o.src} : null)); },
 	}),
 	feat("tavern brawler|phb", ["You are proficient with improvised weapons.", "Your unarmed strike uses a d4 for damage."], {gain: (b, o) => { b.trainWeapon("improvised", "Improvised weapons", o.src); hooks(b).unarmed.push({dice: "1d4", src: o.src}); }}),
 	feat("tough|phb", ["Your hit point maximum increases by an amount equal to twice your level when you gain this feat.", "Whenever you gain a level thereafter, your hit point maximum increases by an additional 2 hit points."], {finish: (b, o) => { b.hp.push({label: `Tough: 2 × level ${b.level}`, value: 2 * b.level, src: o.src}); }}),
@@ -83,7 +83,7 @@ export const FEATS_OLDER: Rule[] = [
 	feat("eldritch adept|tce", ["you learn one Eldritch Invocation option of your choice from the warlock class."], {by: "The feat's own list asks for it"}),
 	feat("artificer initiate|tce", ["You learn one cantrip of your choice from the artificer spell list, and you learn one 1st-level spell of your choice from that list.", "You gain proficiency with one type of artisan's tools of your choice"], {by: "The feat's own fields ask for them"}),
 	feat("revenant blade|erlw", ["While you are holding a double-bladed scimitar with two hands, you gain a +1 bonus to Armor Class.", "A double-bladed scimitar has the finesse property when you wield it."], {
-		gain: (b, o) => { b.acSometimes.push({label: "holding a double-bladed scimitar", part: () => ({label: "Revenant Blade", value: 1, src: o.src})}); hooks(b).ability.push(i => (i !== "unarmed" && /double-bladed scimitar/i.test(i._baseName ?? i.name) ? {use: "dex", src: o.src} : null)); },
+		gain: (b, o) => { b.acSometimes.push({label: "holding a double-bladed scimitar", part: () => ({label: "Revenant Blade", value: 1, src: o.src})}); hooks(b).ability.push(i => (i !== "unarmed" && weaponName(i) === "double-bladed scimitar" ? {use: "dex", src: o.src} : null)); },
 	}),
 	feat("aberrant dragonmark|erlw", ["You learn a cantrip of your choice from the sorcerer spell list.", "choose a 1st-level spell from the sorcerer spell list."], {by: "The feat's own spell field asks for both"}),
 	feat("aberrant dragonmark|efa", ["You know one cantrip of your choice from the Sorcerer spell list.", "choose a level 1 spell from that spell list.", "You always have that spell prepared."], {by: "The feat's own spell field asks for both"}),

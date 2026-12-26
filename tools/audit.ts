@@ -50,10 +50,10 @@ export async function audit (): Promise<{problems: string[]; open: string[]; rea
 			// Swap rules for a class or subclass are written in its features
 			if (swaps.length) text += "\n" + ["classFeature", "subclassFeature"].flatMap(k => db.all(k as "classFeature")).filter(f => JSON.stringify([f.className, f.subclassShortName]).toLowerCase().includes(r.uid.split("|")[0])).map(allText).join("\n");
 		}
-		if (!r.quotes.length && !swaps.length && !r.quiet && !r.replaces && !r.gear) problems.push(`Rule for "${key}" quotes nothing`);
+		if (!r.quotes.length && !r.holds?.length && !swaps.length && !r.quiet && !r.replaces && !r.gear) problems.push(`Rule for "${key}" quotes nothing`);
 		// A quote must lead to something, or it would hide a rule nobody carried out
-		if (!r.gain && !r.finish && !r.replaces && !r.uses && !r.swaps && !r.gear && !r.quiet && !r.by && !r.choose && !r.schools) problems.push(`Rule for "${key}" quotes text but does nothing with it`);
-		for (const q of [...r.quotes, ...swaps]) if (!text.includes(q)) problems.push(`"${key}" quotes text that isn't in the book: ${q}`);
+		if (!r.gain && !r.finish && !r.early && !r.study && !r.holds && !r.replaces && !r.uses && !r.swaps && !r.gear && !r.quiet && !r.by && !r.choose && !r.schools) problems.push(`Rule for "${key}" quotes text but does nothing with it`);
+		for (const q of [...r.quotes, ...r.holds ?? [], ...swaps]) if (!text.includes(q)) problems.push(`"${key}" quotes text that isn't in the book: ${q}`);
 	}
 
 	// 2. Every entry has a status and only known fields; what nothing carries out is listed

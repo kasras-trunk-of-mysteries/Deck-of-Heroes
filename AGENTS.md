@@ -21,9 +21,11 @@ The old browser version is on the `master` branch.
   - `derive/`: the calculation. `build.ts` has the `Build` class that rules talk to (`pick`, `note`, `flag`, `modPart`...)
   - `derive/readers.ts` and `derive/autonumbers.ts`: read lasting effects, save DCs, limited uses and free castings from the wording
   - `derive/when.ts` and `derive/turn.ts`: "My turn". What a sentence costs is read from its wording; anything unclear goes to "check the text", never into a guess
+  - `derive/worn.ts`: reads what a magic item does from its sentences, `rules/items.ts` has the rules for those that ask something, lean on another item, or are only true at times. The data's own fields (`bonusAc`, `resist`...) are never applied by themselves: they don't say when they hold. A doubtful sentence counts only if a rule names it in `holds`, a field that isn't always there is named in `replaces`. `Attack.extras` are dice that come with a condition
   - `derive/made.ts`: gear changed by the Dungeon Master (`Character.made`). Only differences from the book are saved; the changed copy has the key `uid#tag`
   - `derive/worlds.ts`: the campaign's world and the rules that stand only in the chapters of its book. A quote's `book` may name a chapter file such as `adventure/adventure-dsotdq`
   - `chapters/`: cuts out of the books' chapters what stands in no list of the data. `tools/chapters.ts` packs it into `chapters.json`; a heading that moved stops the build. The kind `group`: factions, guilds, houses, gods, patrons, company positions, students. The kind `section` (`chapters/sections.ts`): rules a player reads, so far for Bastions
+  - `derive/extras.ts`: what the DM hands out (`Character.extras`): training, feats, blessings... Gear from there goes into the pack like any other (`item:` keys, `game.give`)
   - `derive/beyond.ts`: what the DM allowed although the rules don't. `derive/trinkets.ts`: which trinket table a hero rolls on
   - `derive/supplies.ts`: everything that is used up, by shelf. A scroll is `Character.gear[].spell` beside the scroll's uid, its key is `uid#spelluid`; what was used up is `Character.used`
   - `loader/more.ts`: every list a hero doesn't need, read only when the Grimoire opens. Each entry gets `_line` and `_page`, built from all its fields. `LEFT` names the files left out, each with its reason

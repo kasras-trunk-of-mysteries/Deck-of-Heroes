@@ -147,7 +147,7 @@ function attacksIn (list: any[], g: Growth | undefined, src: Src, own?: {hit: Nu
 		}
 		const left = plain(g ? grown(rest, g) : rest).replace(/^[.,;]?\s*(?:and )?/, ""), reach = /reach (\d+)/.exec(where)?.[1], range = /ranged? (\d+(?:\/\d+)?)/.exec(where)?.[1];
 		out.push({
-			id: `own:${name.toLowerCase()}`, name, kind: reach && range ? "both" : range ? "ranged" : "melee", reach: reach ? Number(reach) : undefined, range, properties: [], trained: true, damage,
+			id: `own:${name.toLowerCase()}`, name, kind: reach && range ? "both" : range ? "ranged" : "melee", reach: reach ? Number(reach) : undefined, range, properties: [], extras: [], trained: true, damage,
 			hit: own?.hit ?? grow(hit, !g ? [] : [...(g.up ? [{label: "Proficiency Bonus gained", value: g.up}] : []), ...(g.hit ? [{label: "Attacker", value: g.hit}] : [])]),
 			notes: left ? [{on: "attack", text: left[0].toUpperCase() + left.slice(1), from: {...src, label: name}}] : [],
 		});

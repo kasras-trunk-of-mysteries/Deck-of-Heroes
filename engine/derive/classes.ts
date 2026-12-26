@@ -463,6 +463,8 @@ function addCaster (b: Build, c: ClassState, e: Ent, id: string, kind: Kind): vo
 	};
 	const words = (n: number) => (top === 1 ? "level 1" : n === top ? `level ${top}` : `level ${n} to ${top}`);
 	const ask = (what: "cantrips" | "spells", n: number, options: () => Ent[], line: string) => b.defer(what === "cantrips" ? 41 : 43, () => {
+		const more = what === "spells" ? (b.morePrepared.get(e._uid) ?? []).reduce((x, p) => x + p.value, 0) : 0;
+		if (more) { line = line.replace(String(n), String(n + more)); n += more; caster.prepared = n; }
 		const got = b.pick({
 			id: `${id}:${what}`, kind: what === "cantrips" ? "cantrip" : "spell", title: `${e.name}: ${what === "cantrips" ? "cantrips" : "spells"}`,
 			ask: line, count: n, options: what === "spells" ? strict(options()) : b.spellOptions(options(), taken, recommendedIn(features)), owner: o, step: "spells", swap: rule(what),

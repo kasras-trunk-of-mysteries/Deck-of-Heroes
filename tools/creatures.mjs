@@ -78,6 +78,16 @@ const jobs = {
 		await p.locator(".plate", {hasText: "Done"}).click();
 		say(/Given by your DM\s+Lucky/.test(await right(p).innerText()), "Gifts: a mistyped feat is found and given");
 		await shot("given");
+		await tab(p, "Gear");
+		await p.getByRole("button", {name: "a proficiency"}).click(); await shot("training");
+		await p.locator(".row", {hasText: /^Longsword/}).first().click();
+		await p.locator(".kind", {hasText: "Weapons, armor and gear"}).click(); await p.locator(".row", {hasText: /^Longsword/}).last().click();
+		await p.locator(".find").fill("clock of protecton"); await p.waitForTimeout(400); await p.locator(".row", {hasText: /^Cloak of Protection/}).first().click(); await shot("hand out gear");
+		await p.locator(".plate", {hasText: "Done"}).click(); await p.waitForTimeout(300);
+		const pack = await right(p).innerText();
+		say(/Longsword\s/.test(pack.split("Training")[0]) && /Cloak of Protection/.test(pack), "Gifts: a longsword and a cloak lie in the pack");
+		say(/Weapons\.[^\n]*Longsword/.test(pack.split("Training")[1]), "Gifts: trained with the longsword");
+		await shot("handed out");
 	},
 	async sidekick () {
 		const {p, shot} = await page("sidekick");

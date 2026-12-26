@@ -4,7 +4,7 @@ import {ABILITY_NAME, cap, num, sum, type Ability} from "../model.ts";
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
 import type {Ent} from "../loader/copy.ts";
 import {plain} from "../text.ts";
-import {adv, column, columnText, die, hooks, isMelee, isRanged, least1, level, levelPart, plus, prop, steps, sub, swapGranted} from "./kit.ts";
+import {adv, column, columnText, die, hooks, isMelee, isRanged, least1, level, levelPart, plus, prop, steps, sub, swapGranted, weaponName} from "./kit.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest", BOTH = "Long Rest, one on a Short Rest";
 const NONMAGIC = "from nonmagical attacks";
@@ -235,7 +235,7 @@ export const SUBCLASSES: Rule[] = [
 			if (more) got.push(...b.pick({id: `${o.id}:more`, kind: "tool", title: "More kensei weapons", ask: `Choose ${more} more.`, count: more, options: opt(ok).map(x => ({...x, blocked: got.includes(x.id) ? "Already a kensei weapon" : undefined})), owner: o}));
 			for (const u of got) b.trainWeapon(u, b.db.need("item", u).name, o.src);
 			b.askProf(`${o.id}:tool`, "tool", ["calligrapher's supplies", "painter's supplies"], 1, o);
-			b.onFinish(() => { const mine = (i: any) => i !== "unarmed" && got.includes(`${i._baseName ?? i.name}|${b.coreSource}`.toLowerCase()); hooks(b).ability.push(i => (mine(i) ? {use: "dex", src: o.src} : null)); hooks(b).die.push(i => (mine(i) ? {dice: columnText(b, o, "Martial Arts"), src: o.src} : null)); });
+			b.onFinish(() => { const mine = (i: any) => i !== "unarmed" && got.includes(`${weaponName(i)}|${b.coreSource}`); hooks(b).ability.push(i => (mine(i) ? {use: "dex", src: o.src} : null)); hooks(b).die.push(i => (mine(i) ? {dice: columnText(b, o, "Martial Arts"), src: o.src} : null)); });
 		},
 	}),
 	sub("monk|xphb", "mercy|xphb", 3, "implements of mercy", ["You gain proficiency in the Insight and Medicine skills and proficiency with the Herbalism Kit."], {gain: (b, o) => { b.trainSkill("insight", o.src); b.trainSkill("medicine", o.src); b.trainTool("herbalism kit|xphb", o.src); }}),

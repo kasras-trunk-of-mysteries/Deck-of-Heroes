@@ -132,6 +132,7 @@
 					{#if s.attunement.items.length}<p class="line"><strong><Term word="Attunement">Attuned</Term>.</strong> {s.attunement.items.filter(a => a.on).length} of {s.attunement.max.value}</p>{/if}
 					<h2>Training</h2>
 					{#each [["Armor", s.armor], ["Weapons", s.weapons], ["Tools", s.tools], ["Languages", s.languages]] as const as [k, l]}{#if l.length}<p class="line"><strong>{k}.</strong> {l.map(x => x.name).join(", ")}</p>{/if}{/each}
+					<p class="line hint">Did your DM hand you something? <button class="link" onclick={() => (game.gifts = "magic")}>Add gear</button> or <button class="link" onclick={() => (game.gifts = "weapon")}>a proficiency</button>.</p>
 				{:else}
 					<h2>{hero.name || "Unnamed hero"}</h2>
 					{#each [["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong><Term word={k!}>{k}</Term>.</strong> {v}</p>{/if}{/each}

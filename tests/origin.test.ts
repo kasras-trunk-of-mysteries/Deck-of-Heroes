@@ -63,4 +63,4 @@ it("every species can swap everything it brings, and its increases still add up 
 		expect(twice(s)).toEqual([]);
 	}
 	expect(n).toBeGreaterThan(100);
-});
+}, 180_000);

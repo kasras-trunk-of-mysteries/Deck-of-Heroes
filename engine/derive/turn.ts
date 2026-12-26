@@ -4,6 +4,7 @@ import type {Ent} from "../loader/copy.ts";
 import type {Db, Kind} from "../loader/load.ts";
 import type {Attack, Edition, Feature, FeatureNumber, GrantedSpell, Num, Resource, Sheet} from "../model.ts";
 import {plain} from "../text.ts";
+import {isWeapon} from "./combat.ts";
 import {readWhen, type When} from "./when.ts";
 
 export type {When} from "./when.ts";
@@ -108,7 +109,7 @@ export function turnOf (s: Sheet, db: Db, edition: Edition): Turn {
 	}
 
 	// A second weapon in the other hand
-	const light = s.gear.filter(g => g.ent?.weapon && (g.ent.property ?? []).some((p: any) => /^L\b/.test(String(p.uid ?? p))) && (edition === "2024" || !/^R/.test(g.ent.type)));
+	const light = s.gear.filter(g => isWeapon(g.ent) && (g.ent!.property ?? []).some((p: any) => /^L\b/.test(String(p.uid ?? p))) && (edition === "2024" || !/^R/.test(String(g.ent!.type))));
 	if (light.reduce((n, g) => n + g.qty, 0) > 1) {
 		const rule = edition === "2024" ? db.get("itemProperty", "l|xphb") : db.get("action", "two-weapon fighting|phb");
 		if (rule) {

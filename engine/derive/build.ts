@@ -16,6 +16,7 @@ import {readDcs, readFree, readUses, type Uses} from "./autonumbers.ts";
 import {tellWhence} from "./whence.ts";
 import {limitCasting, mergeSame, namedIn, rootOf, sameRoot, settleCosts, settleFree} from "./free.ts";
 import {inField, readable} from "./readers.ts";
+import {baseWeapon, type Worn} from "./combat.ts";
 import {stranger} from "./beyond.ts";
 
 /** Something that grants rules: a species, a feat taken in one place, a class feature and so on. */
@@ -33,6 +34,9 @@ export interface Owner {
 	ability?: Ability;
 	from: string;
 }
+
+/** A bonus to spells, for all of them or only for those of some classes or of one ability. */
+export interface SpellPart extends Part { only?: {classes?: string[]; ability?: Ability} }
 
 export interface Rule {
 	kind: Kind;
@@ -61,6 +65,16 @@ export interface Rule {
 	swaps?: Record<string, NonNullable<Choice["swap"]>>;
 	/** Limited uses, when the plain reading of the text would miss a table or a later increase. */
 	uses?: (b: Build, o: Owner) => {name?: string; max: Num; back: string; die?: string}[];
+	/** Sentences of an item that are true for this hero although something has to happen or be so first. The reader carries them out. */
+	holds?: string[];
+	/** Whether what `holds` names is true for this hero. Without it, it always is. */
+	when?: (b: Build, o: Owner) => boolean;
+	/** What an item does before anyone can say which armor is worn: scores and training. */
+	early?: (b: Build, o: Owner) => void;
+	/** What an item changes about how many spells a class prepares. Runs before they are chosen, long before the rest of the gear. */
+	study?: (b: Build, src: Src) => void;
+	/** What an item does for somebody who isn't attuned to it. */
+	unattuned?: (b: Build, o: Owner) => void;
 	/** This rule says itself how its spells are cast without a slot, so their wording isn't read again. */
 	casts?: boolean;
 }
@@ -112,6 +126,12 @@ export class Build {
 	tools = new Map<string, {name: string; uid: string; from: Src; expert?: Src}>();
 	languages = new Map<string, {name: string; from: Src}>();
 	armor = new Map<string, Src>();
+	/** Single suits the hero can wear without being trained in their kind, by item key. */
+	armorAs = new Map<string, Src>();
+	/** The armor and shield worn now, chosen as soon as every score is known. */
+	worn: Worn | null = null;
+	/** Numbers of an item that its data has but that aren't always there, by item key. */
+	notNow = new Map<string, Set<string>>();
 	weapons = new Map<string, {name: string; from: Src}>();
 	/** Weapons covered by a group such as "Martial weapons that are Finesse or Light". */
 	weaponsQuiet = new Set<string>();
@@ -172,9 +192,11 @@ export class Build {
 	warnings: {text: string; from?: Src}[] = [];
 	/** Spells a feature takes out of the number a caster may choose freely, by caster. */
 	fewer = new Map<string, number>();
+	/** Spells a class may prepare on top of its table, such as with a Grimoire Infinitus. */
+	morePrepared = new Map<string, Part[]>();
 	/** What magic items add to spells and to the Proficiency Bonus. */
-	spellAttack: Part[] = [];
-	spellDc: Part[] = [];
+	spellAttack: SpellPart[] = [];
+	spellDc: SpellPart[] = [];
 	pbMore: Part[] = [];
 	/** Spell slots beyond what the classes give. */
 	slotMore: {level: number; value: number; src: Src}[] = [];
@@ -345,7 +367,10 @@ export class Build {
 		const had = this.senses.get(name);
 		if (!had || had.num.value < range) this.senses.set(name, {num: num(range, src.label, src)});
 	}
+	/** Every source of a resistance, also those that add nothing: "if you already have resistance from another source". */
+	resistFrom: {type: string; from: Src}[] = [];
 	addResist (type: string, src: Src, when?: string): void {
+		if (!when) this.resistFrom.push({type, from: src});
 		if (!this.resist.some(r => r.type === type && r.when === when)) this.resist.push({type, from: src, when});
 	}
 	addDefense (kind: Defense["kind"], type: string, from: Src, when?: string): void {
@@ -869,7 +894,7 @@ export class Build {
 		});
 	}
 	knowsWeapon (i: Ent): boolean {
-		const base = i._isBase ? i.name : i._baseName ?? String(i.baseItem ?? i.name).split("|")[0];
+		const base = baseWeapon(i).split("|")[0];
 		return this.weapons.has(i.weaponCategory) || this.weapons.has(i._uid) || this.weapons.has(i.name.toLowerCase()) || this.weapons.has(base.toLowerCase()) || this.weapons.has(`${base}|${this.coreSource}`.toLowerCase())
 			|| this.weaponsQuiet.has(`${base}|${this.coreSource}`.toLowerCase()) || (!!i.firearm && this.weapons.has("firearms"));
 	}

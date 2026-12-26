@@ -4,13 +4,13 @@ import type {Ent} from "../loader/copy.ts";
 import {gainAll} from "./gains.ts";
 import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Caster, type Character, type Num, type Part, type Save, type Sheet, type Skill, type Src} from "../model.ts";
 import {plain, sentences, textBits} from "../text.ts";
-import {Build, SKILLS, type Owner, type Rule} from "./build.ts";
+import {Build, SKILLS, type Owner, type Rule, type SpellPart} from "./build.ts";
 import {fixedHp, finishClass, gainClassLevel, recommendedIn, tableValue, type ClassState} from "./classes.ts";
 import {armorClass, attacks, newHooks, type WeaponHooks} from "./combat.ts";
 import {featField} from "./feats.ts";
 import {ownOrigin} from "./origin.ts";
 import {askPackage, Bag, carrying} from "./gear.ts";
-import {attunements, wearMagic} from "./magic.ts";
+import {attunements, studyGear, wearMagic} from "./magic.ts";
 import {askSidekick, companions, gainSidekick, growthOf} from "./companions.ts";
 import {gainExtras, gainGift} from "./extras.ts";
 import {gainGroups, pointedAt} from "./groups.ts";
@@ -185,6 +185,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	b.settle();
 	const bastion = first?.isSidekick ? null : gainBastion(b, groups.map(g => ({name: g.ent.name, score: g.score?.value})));
 	b.settle();
+	studyGear(b);
 	for (const c of classes) finishClass(b, c);
 	b.settle(true);
 	gainOptional(b);
@@ -210,7 +211,9 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	const attunement = attunements(b, bag.items);
 	b.finish();
 	if (classes.length > 1) b.rules.get(`variantrule:multiclassing-${char.edition}`)?.finish?.(b, {id: "multiclass", src: {label: "Multiclassing"}, ent: {name: "Multiclassing"}, step: "class", level: 1, from: "Multiclassing"});
-	for (const c of b.casters) { if (b.spellAttack.length) c.attack = sum([...c.attack.parts, ...b.spellAttack]); if (b.spellDc.length) c.dc = sum([...c.dc.parts, ...b.spellDc]); }
+	// "Your warlock spells" are those of the class, and some items only help one ability
+	const helps = (l: SpellPart[], ability: Ability, cls?: string): SpellPart[] => l.filter(p => !p.only || (p.only.classes ? !!cls && p.only.classes.includes(cls) : p.only.ability === ability));
+	for (const c of b.casters) { const cls = c.id.split("|")[0], hit = helps(b.spellAttack, c.ability, cls), dc = helps(b.spellDc, c.ability, cls); if (hit.length) c.attack = sum([...c.attack.parts, ...hit]); if (dc.length) c.dc = sum([...c.dc.parts, ...dc]); }
 	b.attuneMax = b.tuned("attune", b.attuneMax);
 	const onNow = attunement.filter(a => a.on).length;
 	if (onNow > b.attuneMax.value) b.warnings.push({text: `You are attuned to ${onNow} magic items, but can only be attuned to ${b.attuneMax.value} at a time.`});
@@ -259,8 +262,8 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 	const carry = b.tuned("carry", carrying(b, size ?? "M"));
 	for (const c of casters) { c.dc = b.tuned(`dc:${c.id}`, c.dc); c.attack = b.tuned(`attack:${c.id}`, c.attack); }
 	const casting = ABILITIES.filter(a => b.spells.some(s => s.ability === a) && !casters.some(c => c.ability === a)).map(a => ({
-		ability: a, from: [...new Set(b.spells.filter(s => s.ability === a).map(s => s.from.label))], dc: b.tuned(`dc:${a}`, sum([...b.dc(a).parts, ...b.spellDc])),
-		attack: b.tuned(`attack:${a}`, sum([b.modPart(a), {label: "Proficiency Bonus", value: b.pb}, ...b.spellAttack])),
+		ability: a, from: [...new Set(b.spells.filter(s => s.ability === a).map(s => s.from.label))], dc: b.tuned(`dc:${a}`, sum([...b.dc(a).parts, ...helps(b.spellDc, a)])),
+		attack: b.tuned(`attack:${a}`, sum([b.modPart(a), {label: "Proficiency Bonus", value: b.pb}, ...helps(b.spellAttack, a)])),
 	}));
 	// "A number of times equal to your Intelligence modifier" may come to -1. That means never, not less than never
 	const never = (n: Num): Num => (n.value < 0 ? {...n, value: 0, parts: [...n.parts, {label: "Never less than none", value: -n.value}]} : n);

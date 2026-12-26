@@ -244,6 +244,8 @@ export interface Skill { name: string; ability: Ability; num: Num; trained: Src 
 export interface Save { ability: Ability; num: Num; trained: Src | null; notes: Note[] }
 
 export interface Damage { label: string; dice: string; bonus: Num; type: string; /** Dice of another kind on top, such as "1d6 Fire". */ more?: string; when?: string }
+/** More damage on a hit than the weapon's own. Without `when` it is always there. `instead`: takes the place of the one before it. */
+export interface Extra { dice: string; type: string; when?: string; instead?: boolean; from: Src; /** The book's sentence. */ says?: string }
 export interface Attack {
 	id: string;
 	name: string;
@@ -253,6 +255,7 @@ export interface Attack {
 	range?: string;
 	hit: Num;
 	damage: Damage[];
+	extras: Extra[];
 	properties: string[];
 	mastery?: {name: string; known: boolean; text: string; num?: FeatureNumber};
 	notes: Note[];

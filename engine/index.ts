@@ -18,6 +18,7 @@ import {MULTICLASS} from "./rules/multiclass.ts";
 import {CREATURES} from "./rules/creatures.ts";
 import {GIFTS} from "./rules/gifts.ts";
 import {FREECASTS} from "./rules/freecasts.ts";
+import {ITEMS} from "./rules/items.ts";
 import {PETS} from "./rules/pets.ts";
 import {WORLD_RULES} from "./derive/worlds.ts";
 import {TRINKET_RULES} from "./derive/trinkets.ts";
@@ -36,7 +37,7 @@ export {missing, SIZE, lineageName, speciesName, traitLevel} from "./derive/deri
 export {coins, price} from "./derive/gear.ts";
 export {bookOf, changed, diceOf, dropGear, setMade} from "./derive/made.ts";
 export {printed} from "./derive/feats.ts";
-export {damageText, isArmor, isShield, armorKind, DAMAGE} from "./derive/combat.ts";
+export {damageText, isArmor, isShield, isWeapon, armorKind, DAMAGE} from "./derive/combat.ts";
 export {SKILLS} from "./derive/build.ts";
 export {multiclassNeeds} from "./rules/multiclass.ts";
 export {isMagic} from "./derive/magic.ts";
@@ -58,7 +59,7 @@ export {chaptersOf, marksOf, pageAt, passages, soft, tomes, Words, type Page, ty
 export {LEFT, loadMore, measured, MORE} from "./loader/more.ts";
 export {loadRules, DATA_VERSION, type Db, type Kind, type ReadJson} from "./loader/load.ts";
 export type {Ent} from "./loader/copy.ts";
-export {bundleOf, doseOf, itemAt, putIn, readingOf, severalIn, shelfOf, SHELVES, suppliesOf, useUp, type Shelf, type Supply} from "./derive/supplies.ts";
+export {bundleOf, doseOf, given, itemAt, putIn, readingOf, severalIn, shelfOf, SHELVES, suppliesOf, useUp, type Shelf, type Supply} from "./derive/supplies.ts";
 export {beyond, hasBeyond} from "./derive/beyond.ts";
 export {trinketsFor, type Trinkets} from "./derive/trinkets.ts";
 export * from "./play.ts";
@@ -67,7 +68,7 @@ export * from "./days.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
-export const RULES: Rule[] = [...FREECASTS, ...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
+export const RULES: Rule[] = [...ITEMS, ...FREECASTS, ...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

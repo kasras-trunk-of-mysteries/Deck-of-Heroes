@@ -4,6 +4,7 @@ import type {Build, Owner, Rule} from "../derive/build.ts";
 import {tableValue} from "../derive/classes.ts";
 import {cell, hooksOf} from "../derive/derive.ts";
 import type {Ent} from "../loader/copy.ts";
+import {baseWeapon} from "../derive/combat.ts";
 import {parseSpellFilter, spellsFor} from "../derive/spellfilter.ts";
 
 type Extra = Omit<Rule, "kind" | "uid" | "quotes">;
@@ -36,7 +37,9 @@ export const plus = (label: string, ...parts: Part[]) => ({label, num: sum(parts
 export const levelPart = (b: Build, o: Owner, times = 1): Part => ({label: `${times === 1 ? "" : `${times} × `}${o.cls ? b.db.need("class", o.cls).name : "Character"} level ${level(b, o)}`, value: level(b, o) * times});
 export const hooks = (b: Build) => hooksOf.get(b)!;
 export const prop = (i: Ent, p: string): boolean => (i.property || []).some((x: any) => String(x.uid ?? x).split("|")[0] === p);
-export const isMelee = (i: Ent): boolean => String(i.type).split("|")[0] === "M";
+export const isMelee = (i: Ent): boolean => String(i.type).split("|")[0] === "M" || !!i.dmg1 && !isRanged(i);
+/** "quarterstaff" for the plain weapon and for everything magic made from it. */
+export const weaponName = (i: Ent): string => baseWeapon(i).split("|")[0];
 export const isRanged = (i: Ent): boolean => String(i.type).split("|")[0] === "R";
 /** "Whenever you gain a sorcerer level, you can replace one spell you gained from this feature": the spells it gave, each swappable for one of the same level. */
 export function swapGranted (b: Build, o: Owner, schools: string[], lists: string[]): void {

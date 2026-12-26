@@ -1,6 +1,6 @@
 // Gear changed by the Dungeon Master. Every number is worked out by hand from the hero below: Strength 15 (+2), Dexterity 14 (+2), Proficiency Bonus 2 at level 1.
 import {describe, expect, it} from "vitest";
-import {damageText, derive, diceOf, dropGear, newCharacter, setMade, type Attack, type Character, type Made, type Sheet} from "../engine/index.ts";
+import {damageText, derive, diceOf, dropGear, isWeapon, newCharacter, setMade, type Attack, type Character, type Made, type Sheet} from "../engine/index.ts";
 import {fighter} from "./helpers.ts";
 import {getDb} from "../tools/read-node.ts";
 
@@ -174,7 +174,7 @@ describe("every item of the book can be changed", () => {
 			const s = derive(m, db);
 			for (const [n, i] of some.entries()) {
 				expect(s.gear.find(g => g.id === `own:${n}`)!.name, i._uid).toBe(`Changed ${n}`);
-				expect(s.attacks.some(a => a.name === `Changed ${n}`), i._uid).toBe(!!i.weapon);
+				expect(s.attacks.some(a => a.name === `Changed ${n}`), i._uid).toBe(isWeapon(i));
 				setMade(m, s.gear, s.gear.find(g => g.id === `own:${n}`)!, {}, i);
 			}
 			expect(m, some[0]._uid).toEqual(c);

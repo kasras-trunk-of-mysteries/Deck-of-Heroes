@@ -1,5 +1,6 @@
 // 2024 feats whose effects exist only as prose. Everything else about feats comes from the data's own fields.
 import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability, type Option} from "../../model.ts";
+import {weaponName} from "../kit.ts";
 import {SKILLS, type Build, type Owner, type Rule} from "../../derive/build.ts";
 import {hooksOf} from "../../derive/derive.ts";
 import {parseSpellFilter} from "../../derive/spellfilter.ts";
@@ -69,7 +70,7 @@ export const FEATS_2024: Rule[] = [
 	}),
 	feat("crossbow expert", ["When you make the extra attack of the Light property, you can add your ability modifier to the damage of the extra attack if that attack is with a crossbow that has the Light property and you aren't already adding that modifier to the damage.", "Being within 5 feet of an enemy doesn't impose Disadvantage on your attack rolls with crossbows."], {
 		gain: (b, o) => {
-			const crossbow = (i: Ent) => ["hand crossbow", "heavy crossbow", "light crossbow"].includes(i.name.toLowerCase());
+			const crossbow = (i: Ent) => ["hand crossbow", "heavy crossbow", "light crossbow"].includes(weaponName(i));
 			const h = hooksOf.get(b)!;
 			h.offhandMod.push(i => crossbow(i) && has(i, "L"));
 			h.notes.push(i => (crossbow(i) ? {on: "attack", text: "Ignores Loading, and no Disadvantage next to an enemy", from: o.src} : null));
@@ -128,7 +129,7 @@ export const FEATS_2024: Rule[] = [
 	}),
 	feat("polearm master", ["you can use a Bonus Action to make a melee attack with the opposite end of the weapon.", "The weapon deals Bludgeoning damage, and the weapon's damage die for this attack is a d4."], {
 		gain: (b, o) => {
-			hooksOf.get(b)!.notes.push(i => (["quarterstaff", "spear"].includes(i.name.toLowerCase()) || (has(i, "H") && has(i, "R"))
+			hooksOf.get(b)!.notes.push(i => (["quarterstaff", "spear"].includes(weaponName(i)) || (has(i, "H") && has(i, "R"))
 				? {on: "damage", text: "Bonus Action after attacking: hit with the other end for a d4 of Bludgeoning damage", from: o.src} : null));
 		},
 	}),

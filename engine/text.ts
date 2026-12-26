@@ -139,6 +139,8 @@ export interface Said {
 	from: number;
 	/** Something under the same heading only lasts for a while, so this sentence may too. */
 	passing: boolean;
+	/** Which paragraph it stands in, counted through the entry. */
+	at: number;
 }
 
 const LEAD = /^(?:(?:Starting|Beginning) (?:at|when|from|with)|At|By the time|By|When you (?:choose|take|adopt|select|join|enter|swear|make|begin|reach|become|gain this|gain a level)|Upon reaching|Also(?: (?:starting )?at)?|Thanks to|Because of|Adapted to|Channeling|Trained for|As an? (?=embodiment|result)|Due to|Additionally|In addition|Moreover|Furthermore|Finally|As a result|Thereafter|Eventually)\b[^,.:;]*,\s*(?=\S)/;
@@ -148,9 +150,11 @@ const levelIn = (s: string): number => Number(/(?:(\d+)(?:st|nd|rd|th)[ -]level|
 /** Every sentence of an entry, outside tables and references to other entries. */
 export function said (entries: any): Said[] {
 	const out: Said[] = [];
+	let at = -1;
 	const go = (x: any, head: string, intro: string): void => {
 		if (x == null) return;
 		if (typeof x === "string") {
+			at++;
 			for (const full of sentences(plain(x))) {
 				let text = full, from = 0;
 				for (let m = LEAD.exec(text); m; m = LEAD.exec(text)) {
@@ -158,7 +162,7 @@ export function said (entries: any): Said[] {
 					text = text.slice(m[0].length);
 					text = text[0].toUpperCase() + text.slice(1);
 				}
-				out.push({full, text, head, intro, from, passing: false});
+				out.push({full, text, head, intro, from, passing: false, at});
 			}
 			return;
 		}
