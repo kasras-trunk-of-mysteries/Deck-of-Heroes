@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/banner.jpg" alt="Deck of Heroes: build a hero card by card at a candle-lit table"></p>
 
 <p align="center">
-<a href="../../actions/workflows/check.yml"><img src="../../actions/workflows/check.yml/badge.svg" alt="Check"></a>
+<a href="https://github.com/kasras-trunk-of-mysteries/Deck-of-Heroes/actions/workflows/check.yml"><img src="https://github.com/kasras-trunk-of-mysteries/Deck-of-Heroes/actions/workflows/check.yml/badge.svg" alt="Check"></a>
 <img src="https://img.shields.io/badge/version-1.6.0-c8a154?style=flat-square&labelColor=2b1d11" alt="Version 1.6.0">
 <img src="https://img.shields.io/badge/rules-2014_and_2024-8d221c?style=flat-square&labelColor=2b1d11" alt="Rules of 2014 and 2024">
 <img src="https://img.shields.io/badge/Windows_11-one_file,_no_install-7a5a22?style=flat-square&labelColor=2b1d11" alt="Windows 11, one file, no install">

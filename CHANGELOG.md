@@ -61,7 +61,7 @@ What happened to the deck, newest first. The format follows [Keep a Changelog](h
 - Bastions with rooms from every book, orders, builders and events.
 - Optional table rules, lycanthropes and vampires.
 
-## 1.2.0: *What the DM Rolled* (2026-12-24)
+## 1.2.0: *What the DM Rolled* (2026-12-25)
 
 ### Added
 - Scores handed out by the DM, with the bonuses and the sum shown beside them.
