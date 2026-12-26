@@ -12,7 +12,7 @@ But the rules ledger only watches the lists the program loads. A list it never l
 - Each new choice uses the existing `pick` system, so undo, search, "Decide later" and the DM override work without extra code.
 - Saved heroes stay valid. New fields in `Character` are optional, and all choice ids stay as they are.
 - What the hero decided goes into `Character`. What happens during play goes into `Play`.
-- After every step: all tests, the audit, the click-throughs, the exe tests, then a commit. The exe in the user's folder is replaced only when a step is finished and passes.
+- After every step: all tests, the audit, the click-throughs, the exe tests, then a commit. A new exe is handed out only when a step is finished and passes.
 
 ## Step 1: A list of everything, so nothing can hide again
 - Give each of the 94 kinds of list in the data a status: in the program, in the library (step 9), or left out with a reason. The build fails if a list has none.

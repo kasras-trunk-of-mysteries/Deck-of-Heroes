@@ -1,0 +1,18 @@
+name: "🔥 Something broke"
+description: A page won't open, a button does nothing, something looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened?}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: "What did you click before it happened?"}
+    validations: {required: true}
+  - type: textarea
+    id: note
+    attributes: {label: What the note says, description: "If a note stands where the page should be, it can copy what went wrong. Paste it here", render: text}
+  - type: input
+    id: version
+    attributes: {label: Version, description: "Right-click the exe, Properties, Details", placeholder: "1.6.0"}

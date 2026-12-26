@@ -2,14 +2,14 @@
 
 All rules for the hero itself in both editions, search, "Decide later", DM override, creatures, gifts, pictures, backups, game words, levels 1 to 20, comparing, "My turn", play mode, the PDF, scores handed out by the DM, custom gear, campaign worlds, "Make your own", factions and renown, Bastions, optional table rules, lycanthropes and vampires, DM allowance on everything, the deck of potions, scrolls and supplies, and the Omniscient Grimoire are done (2026-12-25). The program is one exe with the rules inside.
 
-## Next, asked for on 2026-12-26 and stopped there to save the player's limit
+## Next, asked for on 2026-12-26 and paused there
 Magic items on the sheet and gear and proficiencies handed out by the DM are done and tested, but not yet built into the exe.
 - [ ] The rule check: `IN_PLAY` notes and accepted sentences (`readKey`) must count per entry and sentence, not for the same words everywhere: that is how the monk's blindsight hid. Items need a place in the ledger (`RULE_KINDS`), and one field must not settle a sentence that promises two things (2024 Abjurer)
 - [ ] Two missing features: Ascendant Dragon monk 17 "You gain blindsight out to 10 feet." (`ascendant aspect`), 2024 Abjurer 14 Spell Resistance (model: the 2014 one in `rules/subclasses.ts`)
 - [ ] Nine choices never asked: astral elf (AAG), eladrin, sea elf and shadar-kai (MPMM) proficiencies after a rest, kalashtar (EFA) skill, Planar Wanderer (SatO) resistance, 2024 Wild Heart barbarian 6, Path of the Beast barbarian 6, Mystic Nomad 1. Githyanki already works and is the model
 - [ ] Tap an attack to throw exactly its dice, `Attack.extras` as things to switch on
 - [ ] Read all hand-written rules again beside their sources, also the sentences with "if", "when" and "while"
-- [ ] Then all click-throughs, the exe tests, version 1.7.0 and the player's folder
+- [ ] Then all click-throughs, the exe tests, version 1.7.0 and its line in CHANGELOG.md
 
 ## Next, put off on 2026-12-25 to deliver a usable version. The steps are in [PLAN.md](PLAN.md)
 - [ ] Life story, Heroic Chronicle, name lists, trinket tables (step 6)

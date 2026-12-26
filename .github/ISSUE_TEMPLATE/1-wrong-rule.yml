@@ -1,0 +1,23 @@
+name: "📜 A rule is wrong"
+description: A number, choice or text on the sheet doesn't match the book
+labels: [rules]
+body:
+  - type: dropdown
+    id: edition
+    attributes: {label: Which rules?, options: ["2024", "2014", Both mixed]}
+    validations: {required: true}
+  - type: textarea
+    id: hero
+    attributes: {label: The hero, description: "Class, subclass, level, species, and whatever they wear or chose that matters here", placeholder: "Eldritch Knight 7, High Elf, wearing a Cloak of Protection"}
+    validations: {required: true}
+  - type: textarea
+    id: shown
+    attributes: {label: What does the sheet say?}
+    validations: {required: true}
+  - type: textarea
+    id: right
+    attributes: {label: What should it say?}
+    validations: {required: true}
+  - type: input
+    id: page
+    attributes: {label: Book and page, description: "The page is enough, please don't copy it", placeholder: "Player's Handbook (2024), page 91"}

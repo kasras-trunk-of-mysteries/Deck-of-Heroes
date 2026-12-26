@@ -11,3 +11,4 @@ obj/
 /playwright-report/
 *.log
 .DS_Store
+/.vitest/

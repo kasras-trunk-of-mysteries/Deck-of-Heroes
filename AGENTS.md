@@ -3,7 +3,7 @@
 ## What this is
 Deck of Heroes: a D&D 5e character builder for Windows, with a play mode for the finished hero. One exe (C#, .NET Framework 4.8, WebView2) around an embedded
 Svelte interface and a pure TypeScript rules engine. The rules data is a pinned 5etools release packed into the exe, so it works offline from the first start.
-The old browser version is on the `master` branch.
+The old browser version lies under the tag `browser-version`.
 
 ## What matters most
 1. **No rule from memory.** Names, texts, tables and numbers come from the data. A rule that exists only as prose is written by
@@ -54,6 +54,8 @@ The old browser version is on the `master` branch.
   - `table/Safe.svelte` holds every page, paper and sheet page: what can't be drawn is replaced by `Stuck.svelte` and everything around it goes on. No hero may ever keep the others from being opened. What went wrong goes to `trouble.txt` in the cache
   - `lib/keyed.ts`: keys for every list on screen. The same key twice stops a whole page in Svelte, and heroes do have things twice
 - `art/`: `art.json` lists the pictures with sources and crops, `family.json` says which subclasses, species and backgrounds share one. `tools/art.mjs` turns them into cards. `tools/tome.mjs` makes the Grimoire's pages and cover from two scans, `tools/drawings.mjs` picks the drawings on the dice
+- `docs/`: the guide for players and the pictures of README and guide. `tools/showcase.mjs` takes them all anew from the running interface, banner included (`docs/images/social.jpg` is the repository's preview picture)
+- `.github/`: issue forms and a check that runs without the rules data: types, dice, places
 - `tests/`: rules, whole heroes worked out by hand (`golden`), sweeps, ledger, book text on screen, and `tests/exe/run.mjs` for the real exe
 
 ## Saved characters
@@ -107,4 +109,5 @@ Windows' own compiler (FXC) decides whether `light.ts` works, and it is picky: g
 
 ## Conventions
 Tabs. Comments say why, in plain English. In code comments the person using the program is "the player"; the interface says "you".
-Never commit `rules-dev/`, `dist/` or `build/`, and never publish the exe: it holds the full rules text. README, AGENTS.md and TODO.md are kept up to date with each commit.
+Never commit `rules-dev/`, `dist/` or `build/`, and never publish the exe: it holds the full rules text. README, `docs/GUIDE.md`, CHANGELOG.md, AGENTS.md and TODO.md are kept up to date with each commit. What a player notices gets a line under "Unreleased" in CHANGELOG.md, and a new version a tag `v1.7.0`.
+The repository on GitHub is for the program alone: no rules data, no exe (not as a release either), no long passages, nothing about the people who play.

@@ -1,0 +1,95 @@
+# Chronicle of changes
+
+What happened to the deck, newest first. The format follows [Keep a Changelog](https://keepachangelog.com), and version numbers follow [Semantic Versioning](https://semver.org).
+
+## Unreleased: *The Armoury Opens*
+
+### Added
+- Magic items count on the sheet. What a worn, held or attuned item always does is read from its sentences, and 175 hand-written rules cover the ones that ask something or are only true at times.
+- The DM can hand out gear and magic items, and proficiency with single weapons, improvised weapons and vehicles, also from the Gear page.
+- A README worth opening, a guide to the whole program, and this chronicle.
+
+## 1.6.0: *Eight Places to Play* (2026-12-26)
+
+### Added
+- Eight themes for the whole interface: Candlelit Tavern, Three Moons, Elven Glade, Dragon's Lair, Captain's Cabin, Haunted Castle, Frozen North and Sunlit Temple. Each has its own table, paper, leather, metal, light, lettering, Grimoire cover and dice tray rim.
+- A switch that lays the table somewhere else at every start.
+
+## 1.5.2: *No Hero Left Outside* (2026-12-26)
+
+### Fixed
+- A hero that can't be drawn never keeps the others from being opened. Booming Blade, Green-Flame Blade and True Strike had stopped every page below level 5.
+- Having the same thing twice, such as an infusion or a Bastion room, no longer stops a page.
+- The program sets the table again if Windows ends its browser.
+- Hero files that lack something are filled in as for a new hero.
+
+### Changed
+- Every spell names the feature it comes from, and the moon phase, land or genie it stands under.
+- The dice are sharp and free of grain, also while they roll.
+
+## 1.5.1: *Fair Is Fair* (2026-12-26)
+
+### Changed
+- A dice tray three times the size, thrown into from any side. The dice roll five times as far.
+- Every number is exactly equally likely, by proof and not by sample.
+
+## 1.5.0: *Bones on the Table* (2026-12-26)
+
+### Added
+- Three-dimensional dice on every screen: any mix of d4 to d100, a number to add, Advantage and Disadvantage. Real physics, ray-traced light, and nine sets with their own material, drawings, tray and sound.
+- Free castings, counted the way each text says, and the moon phase of Lunar sorcerers.
+
+### Changed
+- The Grimoire became an old book, with pages and a cover from scans of real ones.
+
+## 1.4.0: *The Omniscient Grimoire* (2026-12-25)
+
+### Added
+- The Omniscient Grimoire: one search over every entry, book and adventure.
+- "My DM allows it" on every answer the rules forbid.
+- A deck of potions, scrolls and supplies that are used up while playing.
+
+### Fixed
+- The bonus feat of a Mage of High Sorcery, and languages that belong to a campaign world.
+
+## 1.3.0: *A World Around the Hero* (2026-12-25)
+
+### Added
+- 27 campaign worlds with the feats, gifts and features that stand only in the chapters of their books.
+- "Make your own" for everything a player can choose.
+- 238 factions, guilds, gods, patrons and company positions with renown and piety.
+- Bastions with rooms from every book, orders, builders and events.
+- Optional table rules, lycanthropes and vampires.
+
+## 1.2.0: *What the DM Rolled* (2026-12-24)
+
+### Added
+- Scores handed out by the DM, with the bonuses and the sum shown beside them.
+- Any piece of gear can be changed by the DM: another name, other dice, a bonus or its own story.
+
+## 1.1.0: *Out to Play* (2026-12-24)
+
+### Added
+- Play mode with damage, dying, rests and everything that runs out.
+- "My turn", sorted into action, bonus action, reaction and free.
+- The sheet as a PDF, and printing.
+- Backups and earlier versions of every hero.
+- Words of the game that open their rule, levels 1 to 20, and comparing two cards.
+
+## 1.0.0: *The Full Deck* (2026-12-24)
+
+### Added
+- Every class, subclass, species, background, feat, spell and item by Wizards of the Coast, for the rules of 2014 and 2024.
+- Multiclassing, companions, familiars, Wild Shape, sidekicks and gifts from the DM.
+- A search that forgives spelling, "Decide later" on every screen, and a DM override on every number.
+- One exe with the rules inside, which needs no installation and no internet.
+- A picture for every class, species, subclass and background.
+
+## 0.1.0: *The First Card* (2026-12-23)
+
+### Added
+- The card table, a loader checked against 5etools without a difference, and the 2024 Fighter.
+
+## Before the deck (2026-12-17)
+
+- A character builder for the browser. It rests under the tag `browser-version`.
