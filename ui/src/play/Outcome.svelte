@@ -43,5 +43,5 @@
 
 <style>
 	.line { font-size: 16.5px; line-height: 1.4; margin-top: 4px; }
-	input { width: 56px; height: auto; text-align: center; background: rgb(255 248 230 / .45); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 1px 2px; font: 700 17px/1 var(--title); color: var(--ink); }
+	input { width: 56px; height: auto; text-align: center; background: rgb(var(--field) / .45); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 1px 2px; font: 700 17px/1 var(--title); color: var(--ink); }
 </style>

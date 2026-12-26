@@ -36,7 +36,7 @@
 <style>
 	.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
 	section { padding-bottom: 9px; }
-	.head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgb(122 90 34 / .5); margin-bottom: 3px; }
+	.head { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgb(var(--line) / .5); margin-bottom: 3px; }
 	.head div { line-height: 1.05; font-size: 15px; color: var(--ink-soft); }
 	b { font: 700 34px/1.1 var(--title); color: var(--deep); min-width: 45px; }
 	h3 { font: 700 18px/1.1 var(--title); color: var(--ink); }
@@ -46,5 +46,5 @@
 	.expert i { box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 2.7px var(--deep); }
 	.trained, .expert { font-weight: 700; }
 	em { color: var(--deep); font-style: normal; }
-	ul { list-style: none; margin: 4px 0 0; padding: 7px 0 0; border-top: 1px solid rgb(122 90 34 / .5); font-size: 14.5px; line-height: 1.32; }
+	ul { list-style: none; margin: 4px 0 0; padding: 7px 0 0; border-top: 1px solid rgb(var(--line) / .5); font-size: 14.5px; line-height: 1.32; }
 </style>

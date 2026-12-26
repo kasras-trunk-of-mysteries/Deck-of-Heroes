@@ -215,12 +215,22 @@ The pictures are in the public domain, or free to use under the licence named be
 | The table | Wood Cabinet Worn Long | CC0 | [Poly Haven](https://polyhaven.com/a/wood_cabinet_worn_long) |
 | Card edges and backs | Brown Leather | CC0 | [Poly Haven](https://polyhaven.com/a/brown_leather) |
 | Sheets and books | Paper005 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper005) |
+| The table in Three Moons | Black Painted Planks | CC0 | [Poly Haven](https://polyhaven.com/a/black_painted_planks) |
+| The table in the Elven Glade | Moss Wood | CC0 | [Poly Haven](https://polyhaven.com/a/moss_wood) |
+| The table in the Dragon's Lair | Dark Rock | CC0 | [Poly Haven](https://polyhaven.com/a/dark_rock) |
+| The table in the Captain's Cabin | Blue Painted Planks | CC0 | [Poly Haven](https://polyhaven.com/a/blue_painted_planks) |
+| The table in the Haunted Castle | Dark Paneled Wood | CC0 | [Poly Haven](https://polyhaven.com/a/dark_paneled_wood) |
+| The table in the Frozen North | Marble012 | CC0 | [ambientCG](https://ambientcg.com/view?id=Marble012) |
+| The table in the Sunlit Temple | Marble021 | CC0 | [ambientCG](https://ambientcg.com/view?id=Marble021) |
+| Paper in the glade, the north and the temple | Paper001 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper001) |
+| Paper in the castle | Paper003 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper003) |
+| Paper in the lair and the cabin | Paper006 | CC0 | [ambientCG](https://ambientcg.com/view?id=Paper006) |
 | Pages of the Grimoire | Old paper6 | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Old_paper6.jpg) |
 | Cover of the Grimoire | Dendrologiae naturalis scilicet arborum historiae libri duo, upper cover (British Library, Davis877), 17th century | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dendrologiae_naturalis_scilicet_arborum_historiae_libri_duo_-_Upper_cover_(Davis877).jpg) |
 
 # Fonts
 
-Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), IM Fell English by Igino Marini. On the dice: Cinzel Decorative by Natanael Gama, Metamorphous by Sorkin Type, New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, Pirata One by Rodrigo Fuenzalida and Nicolas Massi, Uncial Antiqua by Astigmatic. All under the SIL Open Font License 1.1.
+Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), IM Fell English by Igino Marini. Titles in the other places: Caudex by Hjort Nidudsson, Macondo by John Vargas Beltrán, Grenze Gotisch by Omnibus-Type, Cinzel by Natanael Gama, and New Rocker, Metamorphous and IM Fell English SC by the people named here. On the dice: Cinzel Decorative by Natanael Gama, Metamorphous by Sorkin Type, New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, Pirata One by Rodrigo Fuenzalida and Nicolas Massi, Uncial Antiqua by Astigmatic. All under the SIL Open Font License 1.1.
 
 # Drawings on the dice
 

@@ -56,7 +56,7 @@
 	h3 { font: 700 18px/1.2 var(--title); color: var(--deep); margin: 11px 0 1px; }
 	h2, .when { break-after: avoid; }
 	.when { font-size: 14.5px; font-style: italic; color: var(--ink-soft); line-height: 1.25; padding-bottom: 5px; border-bottom: 1.5px solid var(--ink-soft); }
-	.move { padding: 6px 0 7px; border-bottom: 1px solid rgb(122 90 34 / .28); break-inside: avoid; }
+	.move { padding: 6px 0 7px; border-bottom: 1px solid rgb(var(--line) / .28); break-inside: avoid; }
 	.move > p:first-child, .spell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 	.name { font-weight: 500; font-size: 17.5px; line-height: 1.25; text-decoration: none; }
 	.name:hover { color: var(--deep); text-decoration: underline; }
@@ -66,7 +66,7 @@
 	small { font-size: 14px; font-style: italic; color: var(--ink-soft); }
 	.say { font-size: 15px; line-height: 1.32; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.say.all { display: block; }
-	.spell { padding: 3px 0 4px; border-bottom: 1px solid rgb(122 90 34 / .2); break-inside: avoid; }
+	.spell { padding: 3px 0 4px; border-bottom: 1px solid rgb(var(--line) / .2); break-inside: avoid; }
 	details { margin-top: 8px; }
 	summary { font: 700 18px/1.3 var(--title); color: var(--deep); cursor: pointer; }
 	.common { font-size: 15.5px; line-height: 1.4; margin-top: 9px; }

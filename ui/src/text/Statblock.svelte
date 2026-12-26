@@ -43,7 +43,7 @@
 
 <style>
 	.what { font-style: italic; color: var(--ink-soft); }
-	dl { margin: 7px 0 0; padding: 7px 0 0; border-top: 1px solid rgb(122 90 34 / .5); display: grid; gap: 1px; font-size: .97em; line-height: 1.36; }
+	dl { margin: 7px 0 0; padding: 7px 0 0; border-top: 1px solid rgb(var(--line) / .5); display: grid; gap: 1px; font-size: .97em; line-height: 1.36; }
 	dl div { display: flex; gap: .5em; }
 	dt { font-weight: 700; white-space: nowrap; }
 	dd { margin: 0; }

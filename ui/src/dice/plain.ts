@@ -12,8 +12,13 @@ export class Plain {
 	private g: CanvasRenderingContext2D; private theme?: Theme; private ink?: HTMLCanvasElement;
 	gathered = 0; lost = false;
 	canvas: HTMLCanvasElement;
-	constructor (canvas: HTMLCanvasElement) { this.canvas = canvas; this.g = canvas.getContext("2d")!; }
-	async ready (): Promise<void> { /* nothing to wait for */ }
+	private wood: V3 = [.2, .075, .03]; private table: string;
+	constructor (canvas: HTMLCanvasElement, table = "tex/table.webp") { this.canvas = canvas; this.table = table; this.g = canvas.getContext("2d")!; }
+	/** The rim takes the colour the table has on the whole. */
+	async ready (): Promise<void> {
+		const load = new Image(), c = document.createElement("canvas"); load.src = this.table; c.width = c.height = 1;
+		try { await load.decode(); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(load, 0, 0, 1, 1); this.wood = [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => (v / 255) ** 2.2 * 1.15) as V3; } catch { /* plain brown wood, then */ }
+	}
 	async wear (t: Theme): Promise<void> {
 		const cut = await engrave(t), c = document.createElement("canvas"), g = c.getContext("2d")!;
 		c.width = cut.width; c.height = cut.height;
@@ -34,7 +39,7 @@ export class Plain {
 			return [(dot(r, v.right) / w / w / z + 1) / 2 * W, (1 - dot(r, v.up) / h / h / z) / 2 * H];
 		};
 		const shape = (points: V3[], fill: string) => { g.beginPath(); points.forEach((p, i) => { const [x, y] = see(p); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fillStyle = fill; g.fill(); };
-		const X = tray.wide / 2, Z = tray.deep / 2, R = .75, T = 1.05, wood: V3 = [.2, .075, .03];
+		const X = tray.wide / 2, Z = tray.deep / 2, R = .75, T = 1.05, wood = this.wood;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		g.fillStyle = "#120a06"; g.fillRect(0, 0, W, H);
 		shape([[-X - R, 0, Z + R], [X + R, 0, Z + R], [X + R, T, Z + R], [-X - R, T, Z + R]], screen(wood, .25));

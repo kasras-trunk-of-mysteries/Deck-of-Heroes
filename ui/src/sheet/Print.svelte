@@ -17,7 +17,7 @@
 	const names = (l: {name: string}[]) => l.map(x => x.name).join(", ");
 </script>
 
-<div class="print">
+<div class="print" data-place="tavern">
 	<div class="first">
 		<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}</p><p>{[s.background?.name, hero.details.alignment, faithOf(game.db!, hero) && `follows ${faithOf(game.db!, hero)}`, s.size].filter(Boolean).join(", ")}</p></div></header>
 		<div class="two"><div><Stats /></div><div><Fight />

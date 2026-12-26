@@ -73,22 +73,22 @@
 	.head { padding-right: 34px; }
 	.head p { font-style: italic; font-size: 14.5px; color: var(--ink-soft); }
 	.acts { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 15px; font-style: italic; color: var(--ink-soft); margin: 3px 0 9px; }
-	table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 16px; line-height: 1.33; border-top: 1px solid rgb(122 90 34 / .5); }
+	table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 16px; line-height: 1.33; border-top: 1px solid rgb(var(--line) / .5); }
 	th { position: relative; width: 148px; padding: 5px 12px 6px 18px; text-align: left; font-weight: 700; vertical-align: top; }
 	th i { position: absolute; left: 2px; top: 12px; width: 8px; height: 8px; rotate: 45deg; background: var(--deep); }
 	td { padding: 5px 34px 6px 0; vertical-align: top; overflow-wrap: anywhere; }
 	td:last-child { padding-right: 0; }
-	tr + tr { border-top: 1px solid rgb(122 90 34 / .24); }
+	tr + tr { border-top: 1px solid rgb(var(--line) / .24); }
 	.same { color: var(--ink-soft); }
 	.same th { font-weight: 500; }
 	.soft { font-style: italic; color: var(--ink-soft); margin: 12px 0 10px; }
-	.texts { border-top: 1px solid rgb(122 90 34 / .5); padding-top: 12px; }
+	.texts { border-top: 1px solid rgb(var(--line) / .5); padding-top: 12px; }
 	.texts > :global(*) { min-width: 0; }
 	.find { width: 100%; margin: 12px 0 10px; padding: 5px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
 	.find::placeholder { color: var(--ink-faint); }
 	.find:focus { outline: none; border-color: var(--deep); }
 	.cols { columns: 3 200px; column-gap: 26px; }
 	.cols button { display: block; width: 100%; padding: 3px 6px 4px; border-radius: 4px; text-align: left; font-size: 16.5px; line-height: 1.25; color: var(--ink); break-inside: avoid; }
-	.cols button:hover, .cols button:focus-visible { background: rgb(122 90 34 / .16); }
+	.cols button:hover, .cols button:focus-visible { background: rgb(var(--line) / .16); }
 	.cols small { display: block; font-size: 12.5px; font-style: italic; color: var(--ink-soft); }
 </style>

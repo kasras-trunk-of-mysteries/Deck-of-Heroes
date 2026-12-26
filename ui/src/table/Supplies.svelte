@@ -46,14 +46,14 @@
 </div>
 
 <style>
-	.cloth { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; padding: 16px 36px 20px; background: radial-gradient(ellipse 80% 76% at 50% 42%, rgb(52 27 12 / .97), rgb(14 7 3 / .985) 78%); }
+	.cloth { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; padding: 16px 36px 20px; background: radial-gradient(ellipse 80% 76% at 50% 42%, rgb(var(--cloth-lit) / .97), rgb(var(--cloth) / .985) 78%); }
 	.top { display: flex; justify-content: space-between; align-items: baseline; }
 	.purse { font-style: italic; color: var(--chalk-soft); }
 	.fill { flex: 1; min-height: 0; width: 100%; max-width: 1080px; margin: 0 auto; --cover: 123px; }
 	.answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin: -8px auto 8px; }
 	/* An open card lies on top of them */
 	.answers:has(+ .fill :global(.page)) { visibility: hidden; }
-	.answers button { padding: 3px 2px; font-style: italic; font-size: 16.5px; line-height: 1.3; color: var(--chalk-soft); border-bottom: 1.5px solid transparent; text-shadow: 0 1px 3px #000; }
+	.answers button { padding: 3px 2px; font-style: italic; font-size: 16.5px; line-height: 1.3; color: var(--chalk-soft); border-bottom: 1.5px solid transparent; text-shadow: 0 1px 3px rgb(var(--halo)); }
 	.answers button:hover { color: var(--chalk); }
 	.answers .on { color: var(--brass-light); border-color: var(--brass); }
 	.words:disabled { opacity: .45; }

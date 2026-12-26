@@ -6,6 +6,7 @@
 	import Die from "./Die.svelte";
 	import {KINDS, MOST, read, type Fall, type Kind, type Way} from "./count.ts";
 	import {hand} from "./hand.svelte.ts";
+	import {tableOf} from "../lib/places.ts";
 	import {Plain} from "./plain.ts";
 	import {SOLID, type Die as Shape, type Quat, type V3} from "./solids.ts";
 	import {clatter, hush} from "./sound.ts";
@@ -115,7 +116,7 @@
 	async function change (): Promise<void> { eye = undefined; painted = true; await tick(); await begin(); }
 	async function begin (): Promise<void> {
 		try {
-			eye = painted ? new Plain(canvas!) : new Tracer(canvas!);
+			eye = painted ? new Plain(canvas!, tableOf(game.place)) : new Tracer(canvas!, tableOf(game.place));
 			fit();
 			await Promise.all([eye.ready(), ready()]);
 			await eye.wear(theme);
@@ -198,7 +199,7 @@
 </div>
 
 <style>
-	.dicebox { position: fixed; inset: 0; z-index: 130; display: flex; flex-direction: column; align-items: center; padding: 12px 36px 20px; color: var(--chalk); background: radial-gradient(ellipse 75% 65% at 50% 38%, rgb(255 176 82 / .1), transparent 75%), linear-gradient(rgb(8 4 2 / .5), rgb(8 4 2 / .72)), url("/tex/table.webp") center / cover; }
+	.dicebox { position: fixed; inset: 0; z-index: 130; display: flex; flex-direction: column; align-items: center; padding: 12px 36px 20px; color: var(--chalk); background: radial-gradient(ellipse 75% 65% at 50% 38%, rgb(255 176 82 / .1), transparent 75%), linear-gradient(rgb(var(--dusk, 8 4 2) / var(--dusk-from, .5)), rgb(var(--dusk, 8 4 2) / var(--dusk-to, .72))), var(--tex-table) center / cover; }
 	header { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 	header > :last-child { justify-self: end; } header > :first-child { justify-self: start; }
 	.sets { display: flex; gap: 12px; }
@@ -221,7 +222,7 @@
 	.take { padding: 3px; transition: transform .12s; } .take:hover:not(:disabled) { color: var(--brass-light); transform: translateY(-3px); } .take:active:not(:disabled) { transform: translateY(0); } .take:disabled { opacity: .5; }
 	.how { display: flex; align-items: center; justify-content: center; gap: 5px; font: 500 18px/1 var(--caps); height: 24px; }
 	.how span { min-width: 34px; text-align: center; font-variant-numeric: lining-nums; }
-	.less, .plus button { width: 24px; height: 24px; text-align: center; font: 700 21px/20px var(--text); color: var(--brass); border-radius: 50%; } .less:hover:not(:disabled), .plus button:hover:not(:disabled) { color: var(--brass-light); background: rgb(240 214 146 / .12); }
+	.less, .plus button { width: 24px; height: 24px; text-align: center; font: 700 21px/20px var(--text); color: var(--brass); border-radius: 50%; } .less:hover:not(:disabled), .plus button:hover:not(:disabled) { color: var(--brass-light); background: rgb(var(--gleam) / .12); }
 	.less:disabled { visibility: hidden; } .plus button:disabled { opacity: .5; }
 	.kind:not(.held) .less { display: none; }
 	.plus { text-align: center; margin-left: 10px; font: italic 400 15px/24px var(--text); color: var(--chalk-soft); } .plus div { display: flex; align-items: center; gap: 6px; height: 50px; justify-content: center; } .plus b { font: 700 27px/1 "Clear Numbers", var(--title); color: var(--brass-light); min-width: 44px; font-variant-numeric: lining-nums; }

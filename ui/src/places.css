@@ -1,0 +1,193 @@
+/* The places to play at. Each one sets every colour, texture, light and letter the screens use, so a screen never needs to know where it stands.
+   What the names mean:
+   ink, paper          what is written on sheets and books, and what they are made of
+   chalk, brass        what is written on the table itself. On a light table both are dark
+   gilt                writing on the leather of the cards, which is dark in every place
+   line, edge, fold    fine lines on paper, its darker rim, shadows on it
+   field, well, lit    where the player writes, on paper and on the table, and a button under the hand
+   dim, cloth          what is laid over the table: under one open paper, and under a page of its own
+   shade, halo         shadows on the table, and what stands behind writing on it
+   light, flicker      the light over the table, and the part of it that moves (sway)
+   page, sheen, leaf   the leaves of the Grimoire
+   The deep colour of a class comes from App.svelte as --cls. Three numbers in a row are a colour whose strength the screen decides.
+   Lists of places: lib/places.ts. Textures: tools/textures.mjs and tools/tome.mjs. Whether everything stays readable: node tools/places.mjs */
+
+/* The title letters, all made about as wide as Almendra, so that no heading grows out of its place. Numbers stay Almendra's everywhere */
+@font-face { font-family: "Title of Moons"; font-style: normal; font-weight: 400 900; font-display: block; size-adjust: 96%; src: url("@fontsource/caudex/files/caudex-latin-700-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+@font-face { font-family: "Title of Glade"; font-style: normal; font-weight: 400; font-display: block; size-adjust: 100%; src: url("@fontsource/macondo/files/macondo-latin-400-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+@font-face { font-family: "Title of Lair"; font-style: normal; font-weight: 400 900; font-display: block; size-adjust: 98%; src: url("@fontsource/new-rocker/files/new-rocker-latin-400-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+@font-face { font-family: "Title of Sea"; font-style: normal; font-weight: 400; font-display: block; size-adjust: 93%; src: url("@fontsource/im-fell-english-sc/files/im-fell-english-sc-latin-400-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+@font-face { font-family: "Title of Castle"; font-style: normal; font-weight: 400 900; font-display: block; size-adjust: 112%; src: url("@fontsource/grenze-gotisch/files/grenze-gotisch-latin-600-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+@font-face { font-family: "Title of Frost"; font-style: normal; font-weight: 400; font-display: block; size-adjust: 77%; src: url("@fontsource/metamorphous/files/metamorphous-latin-400-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+@font-face { font-family: "Title of Temple"; font-style: normal; font-weight: 400 900; font-display: block; size-adjust: 77%; src: url("@fontsource/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2"); unicode-range: U+20-2A, U+2C-2F, U+3A-D6, U+D8-FF, U+131, U+152-153, U+2010-201E, U+2026; }
+
+[data-place] {
+	--deep: var(--cls, #6e1f1a); --deep-dark: var(--cls-dark, #3d0f0c);
+	--shadow: 0 18px 34px rgb(0 0 0 / .55), 0 4px 8px rgb(0 0 0 / .4);
+	--plate-off: grayscale(.75) brightness(.55); --plate-glint: 255 240 196; --page-ink: #26170b; --page-soft: #654526; --page-shade: 60 32 8; --page-red: color-mix(in srgb, var(--red), #000 24%);
+	--leaf-a: color-mix(in srgb, var(--paper), #000 14%); --leaf-b: color-mix(in srgb, var(--paper), #000 44%); --leaf-c: color-mix(in srgb, var(--paper), #000 5%); --leaf-d: color-mix(in srgb, var(--paper), #000 30%);
+}
+
+/* Candlelit Tavern */
+[data-place="tavern"] {
+	--ink: #2b1d11; --ink-soft: #6a5136; --ink-faint: #a08a68;
+	--paper: #ecddbe; --paper-light: #f5ead2; --paper-dark: #d8c49b;
+	--brass: #c8a154; --brass-light: #f0d692; --brass-dark: #7a5a22;
+	--chalk: #e8d9b8; --chalk-soft: #b39f7b;
+	--line: 122 90 34; --edge: 120 84 34; --fold: 70 42 12; --field: 255 248 230;
+	--well: 12 6 3; --lit: 93 62 21; --dim: 8 4 2; --cloth: 8 4 2; --cloth-lit: 52 27 12; --shade: 0 0 0; --halo: 0 0 0; --night: #0d0805;
+	--rim: #b08a45; --card: #1a0f08; --card-low: 20 9 5; --gilt: #f0d692; --gilt-mid: #c8a154; --gilt-soft: #eadcbd; --gilt-dim: #a98a55; --gleam: 240 214 146;
+	--red: #97231b; --warn: #f0b48a; --wax: #8d221c; --wax-dark: #54100c; --wax-deep: #4e0d0a; --wax-light: #f3c9a6;
+	--plate: linear-gradient(178deg, #f3dc9f 0%, #d2ac5d 38%, #a97f36 74%, #c39b4f 100%); --plate-ink: #2c1c08; --plate-lip: #3d2b0e; --plate-low: 74 49 12; --plate-high: 255 247 214;
+	--page: #fff; --page-red: var(--red); --sheen: 255 248 224; --leaf-a: #cfb586; --leaf-b: #937443; --leaf-c: #dfc99b; --leaf-d: #b1935e; --spine: 88 30 24; --silk: #7a1d18; --silk-light: #dcc07c; --ribbon: #7d1a17;
+	--light: radial-gradient(ellipse 78% 74% at 46% 40%, rgb(255 176 82 / .16), transparent 70%), radial-gradient(ellipse 92% 96% at 46% 42%, transparent 34%, rgb(8 4 2 / .82) 100%);
+	--flicker: radial-gradient(ellipse 58% 54% at 46% 34%, rgb(255 170 74 / .13), transparent 72%); --sway: candle 5.3s ease-in-out infinite;
+	--tex-table: url("/tex/table.webp"); --tex-paper: url("/tex/paper.webp"); --tex-leather: url("/tex/leather.webp"); --tex-cover: url("/tex/cover.webp"); --tex-initial: url("/tex/initial.svg");
+	--title: "Almendra", serif;
+}
+
+/* Three Moons: a white one, a red one, and one nobody sees */
+[data-place="moons"] {
+	--ink: #1a2033; --ink-soft: #4a5472; --ink-faint: #7d86a0;
+	--paper: #dee1e8; --paper-light: #eff1f6; --paper-dark: #c3c8d4;
+	--brass: #aab6cc; --brass-light: #e6edfa; --brass-dark: #56627e;
+	--chalk: #d3dbea; --chalk-soft: #abb7d2;
+	--line: 74 88 124; --edge: 62 76 112; --fold: 30 40 70; --field: 250 252 255;
+	--well: 5 8 20; --lit: 62 78 122; --dim: 3 5 14; --cloth: 4 7 18; --cloth-lit: 24 34 66; --shade: 0 0 0; --halo: 0 0 0; --night: #060914;
+	--rim: #9aa8c2; --card: #0c1122; --card-low: 8 12 28; --gilt: #eaf0fb; --gilt-mid: #aab6cc; --gilt-soft: #ccd6e8; --gilt-dim: #8a99b8; --gleam: 214 226 250;
+	--red: #8c1d3a; --warn: #f3a9b0; --wax: #7d1730; --wax-dark: #470a1a; --wax-deep: #3d0815; --wax-light: #f6c3cc;
+	--plate: linear-gradient(178deg, #f4f7fd 0%, #b9c4d8 38%, #8390ad 74%, #a9b6cf 100%); --plate-ink: #141a2c; --plate-lip: #252d44; --plate-low: 32 42 72; --plate-high: 255 255 255;
+	--page: #dde3f2; --page-soft: #3f3950; --page-ink: #1c1a2a; --sheen: 250 251 255; --spine: 40 52 96; --silk: #26356b; --silk-light: #cfd8ea; --ribbon: #7d1730;
+	--light: radial-gradient(ellipse 60% 66% at 42% 26%, rgb(168 192 255 / .2), transparent 72%), radial-gradient(ellipse 30% 34% at 91% 10%, rgb(220 58 78 / .2), transparent 74%), radial-gradient(ellipse 92% 96% at 46% 40%, transparent 32%, rgb(3 5 14 / .84) 100%);
+	--flicker: radial-gradient(ellipse 34% 40% at 42% 20%, rgb(196 212 255 / .12), transparent 74%); --sway: breathe 11s ease-in-out infinite;
+	--title: "Title of Moons", "Almendra", serif;
+	--tex-table: url("/tex/table-moons.webp"); --tex-paper: url("/tex/paper-moons.webp"); --tex-leather: url("/tex/leather-moons.webp"); --tex-cover: url("/tex/cover-moons.webp"); --tex-initial: url("/tex/initial-moons.svg");
+}
+
+/* Elven Glade */
+[data-place="glade"] {
+	--ink: #1f2814; --ink-soft: #505e38; --ink-faint: #87916a;
+	--paper: #e9e6c8; --paper-light: #f5f3dd; --paper-dark: #d0cfa4;
+	--brass: #cdb257; --brass-light: #f3e6a0; --brass-dark: #6f6424;
+	--chalk: #e2e4c4; --chalk-soft: #bdc69a;
+	--line: 92 104 48; --edge: 96 104 44; --fold: 44 56 18; --field: 253 254 236;
+	--well: 8 14 5; --lit: 70 92 34; --dim: 5 9 3; --cloth: 6 11 4; --cloth-lit: 34 50 20; --shade: 0 0 0; --halo: 0 0 0; --night: #080d05;
+	--rim: #b39a4a; --card: #0f1809; --card-low: 10 20 7; --gilt: #f3e6a0; --gilt-mid: #cdb257; --gilt-soft: #e2e4c4; --gilt-dim: #a29a56; --gleam: 240 230 160;
+	--red: #8a3a12; --warn: #f0c38a; --wax: #4d6b25; --wax-dark: #2a3d12; --wax-deep: #22320d; --wax-light: #dbe8b4;
+	--plate: linear-gradient(178deg, #f7ecaa 0%, #d3b855 38%, #a18634 74%, #c2a64c 100%); --plate-ink: #26200a; --plate-lip: #3a300e; --plate-low: 66 54 12; --plate-high: 255 252 220;
+	--page: #edf1d4; --page-soft: #3c3b19; --page-ink: #222010; --sheen: 253 254 232; --spine: 40 66 28; --silk: #2f4d1f; --silk-light: #ddcf80; --ribbon: #35591f;
+	--light: radial-gradient(ellipse 70% 70% at 44% 30%, rgb(226 232 130 / .13), transparent 72%), radial-gradient(ellipse 92% 96% at 46% 42%, transparent 34%, rgb(5 9 3 / .82) 100%);
+	--flicker: radial-gradient(ellipse 9% 12% at 24% 26%, rgb(240 244 160 / .2), transparent 78%), radial-gradient(ellipse 13% 10% at 58% 12%, rgb(240 244 160 / .17), transparent 78%), radial-gradient(ellipse 8% 13% at 78% 44%, rgb(240 244 160 / .13), transparent 78%), radial-gradient(ellipse 14% 11% at 38% 66%, rgb(240 244 160 / .12), transparent 78%), radial-gradient(ellipse 7% 9% at 12% 72%, rgb(240 244 160 / .14), transparent 78%), radial-gradient(ellipse 10% 12% at 88% 82%, rgb(240 244 160 / .1), transparent 78%); --sway: leaves 13s ease-in-out infinite;
+	--title: "Title of Glade", "Almendra", serif;
+	--tex-table: url("/tex/table-glade.webp"); --tex-paper: url("/tex/paper-glade.webp"); --tex-leather: url("/tex/leather-glade.webp"); --tex-cover: url("/tex/cover-glade.webp"); --tex-initial: url("/tex/initial-glade.svg");
+}
+
+/* Dragon's Lair */
+[data-place="lair"] {
+	--ink: #2a140c; --ink-soft: #552e18; --ink-faint: #7f5834;
+	--paper: #e2c8a2; --paper-light: #f1dfc0; --paper-dark: #c8a677;
+	--brass: #d98c48; --brass-light: #ffcf8e; --brass-dark: #84431a;
+	--chalk: #ecd3b4; --chalk-soft: #cda685;
+	--line: 130 66 24; --edge: 126 54 16; --fold: 72 26 8; --field: 255 240 218;
+	--well: 14 4 2; --lit: 110 44 16; --dim: 8 2 1; --cloth: 10 3 2; --cloth-lit: 56 18 8; --shade: 0 0 0; --halo: 0 0 0; --night: #0a0403;
+	--rim: #c0743a; --card: #160806; --card-low: 22 7 4; --gilt: #ffcf8e; --gilt-mid: #d98c48; --gilt-soft: #f0d8b8; --gilt-dim: #b57c50; --gleam: 255 190 120;
+	--red: #a01c0c; --warn: #ffb27a; --wax: #b03a12; --wax-dark: #5c1606; --wax-deep: #4c1204; --wax-light: #ffd7a8;
+	--plate: linear-gradient(178deg, #ffdcae 0%, #dd9350 38%, #a85a26 74%, #c77c3e 100%); --plate-ink: #2b1004; --plate-lip: #3a1606; --plate-low: 88 34 8; --plate-high: 255 240 214;
+	--page: #f6dcba; --page-red: color-mix(in srgb, var(--red), #000 40%); --page-soft: #512610; --page-ink: #26120a; --sheen: 255 236 208; --spine: 110 40 14; --silk: #2a100a; --silk-light: #d98c48; --ribbon: #a8330e;
+	--light: radial-gradient(ellipse 76% 52% at 50% 108%, rgb(255 92 22 / .32), transparent 74%), radial-gradient(ellipse 70% 64% at 46% 36%, rgb(255 150 70 / .1), transparent 72%), radial-gradient(ellipse 96% 100% at 48% 46%, transparent 40%, rgb(6 2 1 / .7) 100%);
+	--flicker: radial-gradient(ellipse 58% 34% at 50% 106%, rgb(255 120 36 / .3), transparent 76%); --sway: embers 6.7s ease-in-out infinite;
+	--title: "Title of Lair", "Almendra", serif;
+	--tex-table: url("/tex/table-lair.webp"); --tex-paper: url("/tex/paper-lair.webp"); --tex-leather: url("/tex/leather-lair.webp"); --tex-cover: url("/tex/cover-lair.webp"); --tex-initial: url("/tex/initial-lair.svg");
+}
+
+/* Captain's Cabin */
+[data-place="sea"] {
+	--ink: #16262b; --ink-soft: #435c5b; --ink-faint: #6d8279;
+	--paper: #e7dcbc; --paper-light: #f4edd6; --paper-dark: #cdbf95;
+	--brass: #c9ab62; --brass-light: #f0dfa0; --brass-dark: #6d5c2a;
+	--chalk: #dbe2cf; --chalk-soft: #b3c9c1;
+	--line: 88 104 84; --edge: 88 100 72; --fold: 26 52 52; --field: 253 251 236;
+	--well: 3 13 15; --lit: 34 80 82; --dim: 2 9 11; --cloth: 3 11 13; --cloth-lit: 14 46 50; --shade: 0 0 0; --halo: 0 0 0; --night: #040d0f;
+	--rim: #ab9152; --card: #08181b; --card-low: 5 22 25; --gilt: #f0dfa0; --gilt-mid: #c9ab62; --gilt-soft: #dfe4cd; --gilt-dim: #9c9560; --gleam: 240 223 160;
+	--red: #8f2f1d; --warn: #f3bd8a; --wax: #1f5b66; --wax-dark: #0d333b; --wax-deep: #0a2a31; --wax-light: #c6ece8;
+	--plate: linear-gradient(178deg, #f4e6ac 0%, #cfb164 38%, #978040 74%, #bda055 100%); --plate-ink: #1c1d0c; --plate-lip: #2e2a10; --plate-low: 56 50 16; --plate-high: 255 252 226;
+	--page: #eef0dc; --page-soft: #323c2f; --page-ink: #17211f; --sheen: 254 252 236; --spine: 16 60 66; --silk: #123f47; --silk-light: #d9c684; --ribbon: #8f2f1d;
+	--light: radial-gradient(ellipse 74% 70% at 46% 36%, rgb(255 206 120 / .13), transparent 72%), radial-gradient(ellipse 92% 96% at 46% 42%, transparent 34%, rgb(2 9 11 / .82) 100%);
+	--flicker: radial-gradient(ellipse 34% 46% at 47% 26%, rgb(255 204 116 / .19), transparent 74%); --sway: swing 7.4s ease-in-out infinite;
+	--title: "Title of Sea", "Almendra", serif;
+	--tex-table: url("/tex/table-sea.webp"); --tex-paper: url("/tex/paper-sea.webp"); --tex-leather: url("/tex/leather-sea.webp"); --tex-cover: url("/tex/cover-sea.webp"); --tex-initial: url("/tex/initial-sea.svg");
+}
+
+/* Haunted Castle: the only one with dark paper, so its ink is light */
+[data-place="castle"] {
+	--ink: #dccfc6; --ink-soft: #b3a19b; --ink-faint: #857473;
+	--paper: #2f2528; --paper-light: #3d3135; --paper-dark: #221a1d;
+	--brass: #b39d8d; --brass-light: #eaded2; --brass-dark: #655250;
+	--chalk: #d8ccc4; --chalk-soft: #ad9c9a;
+	--line: 170 146 138; --edge: 8 3 5; --fold: 4 1 2; --field: 104 84 88;
+	--well: 8 3 5; --lit: 84 40 48; --dim: 4 1 2; --cloth: 7 3 5; --cloth-lit: 40 16 24; --shade: 0 0 0; --halo: 0 0 0; --night: #070305;
+	--rim: #86716c; --card: #12090c; --card-low: 14 6 10; --gilt: #eaded2; --gilt-mid: #b39d8d; --gilt-soft: #d6c8c2; --gilt-dim: #97847f; --gleam: 234 222 210;
+	--red: #e88677; --warn: #f0a090; --wax: #8e1420; --wax-dark: #4c060d; --wax-deep: #3e050a; --wax-light: #f6bdb6;
+	--plate: linear-gradient(178deg, #a92f3a 0%, #861a24 38%, #5e0e17 74%, #7a1822 100%); --plate-ink: #f6e6dc; --plate-lip: #1e0407; --plate-low: 20 2 5; --plate-high: 255 190 180; --plate-glint: 0 0 0;
+	--page: #46383c; --page-red: var(--red); --sheen: 122 100 104; --spine: 60 14 24; --silk: #4c0a14; --silk-light: #97847f; --ribbon: #8e1420; --page-ink: #d9ccc3; --page-soft: #baa7a0; --page-shade: 0 0 0;
+	--deep: color-mix(in oklab, var(--cls, #6e1f1a), #ffd9cc 58%); --deep-dark: color-mix(in oklab, var(--cls, #6e1f1a), #e8b8ac 30%);
+	--light: radial-gradient(ellipse 30% 44% at 14% 30%, rgb(255 140 74 / .15), transparent 74%), radial-gradient(ellipse 30% 44% at 86% 30%, rgb(255 140 74 / .15), transparent 74%), radial-gradient(ellipse 96% 100% at 50% 40%, transparent 30%, rgb(5 1 3 / .82) 100%);
+	--flicker: radial-gradient(ellipse 18% 30% at 13% 24%, rgb(255 150 80 / .17), transparent 74%), radial-gradient(ellipse 18% 30% at 87% 24%, rgb(255 150 80 / .17), transparent 74%); --sway: candle 4.1s ease-in-out infinite;
+	--title: "Title of Castle", "Almendra", serif;
+	--tex-table: url("/tex/table-castle.webp"); --tex-paper: url("/tex/paper-castle.webp"); --tex-leather: url("/tex/leather-castle.webp"); --tex-cover: url("/tex/cover-castle.webp"); --tex-initial: url("/tex/initial-castle.svg");
+}
+
+/* Frozen North: a light table, so what lies on it is written dark */
+[data-place="frost"] {
+	--ink: #15212e; --ink-soft: #45576a; --ink-faint: #7c8d9e;
+	--paper: #f1f3f4; --paper-light: #fcfdfd; --paper-dark: #d8dfe5;
+	--brass: #203d58; --brass-light: #12304e; --brass-dark: #517090;
+	--chalk: #1a2938; --chalk-soft: #263a4e;
+	--line: 88 112 138; --edge: 110 136 162; --fold: 62 84 108; --field: 255 255 255;
+	--well: 240 246 252; --lit: 176 202 226; --dim: 186 202 218; --cloth: 196 210 224; --cloth-lit: 222 232 241; --shade: 30 50 74; --halo: 255 255 255; --night: #aebfd0;
+	--rim: #b9cadb; --card: #14283c; --card-low: 12 28 46; --gilt: #f2f8ff; --gilt-mid: #b9cadb; --gilt-soft: #d5e2ee; --gilt-dim: #9ab4cd; --gleam: 60 100 140;
+	--red: #a3243a; --warn: #8c1c2c; --wax: #24548a; --wax-dark: #12315a; --wax-deep: #0e2747; --wax-light: #d6e9ff;
+	--plate: linear-gradient(178deg, #ffffff 0%, #d3e0eb 38%, #9ab2c8 74%, #bccddc 100%); --plate-ink: #10233a; --plate-lip: #5b7690; --plate-low: 60 88 116; --plate-high: 255 255 255;
+	--plate-off: grayscale(.6) opacity(.55);
+	--page: #e9f0f8; --page-soft: #38424e; --page-ink: #1a2029; --sheen: 255 255 255; --spine: 30 62 98; --silk: #1f456f; --silk-light: #dfe9f2; --ribbon: #1f4f80;
+	--shadow: 0 16px 30px rgb(30 50 74 / .42), 0 4px 8px rgb(30 50 74 / .3);
+	--light: radial-gradient(ellipse 80% 80% at 36% 18%, rgb(255 255 255 / .5), transparent 74%), radial-gradient(ellipse 100% 104% at 46% 42%, transparent 46%, rgb(66 94 124 / .34) 100%);
+	--flicker: linear-gradient(112deg, transparent 28%, rgb(255 255 255 / .2) 40%, transparent 50%, rgb(255 255 255 / .13) 62%, transparent 72%); --sway: breathe 14s ease-in-out infinite;
+	--title: "Title of Frost", "Almendra", serif;
+	--tex-table: url("/tex/table-frost.webp"); --tex-paper: url("/tex/paper-frost.webp"); --tex-leather: url("/tex/leather-frost.webp"); --tex-cover: url("/tex/cover-frost.webp"); --tex-initial: url("/tex/initial-frost.svg");
+}
+
+/* Sunlit Temple: the other light table */
+[data-place="temple"] {
+	--ink: #2a1c14; --ink-soft: #654b34; --ink-faint: #97815f;
+	--paper: #f7ecd4; --paper-light: #fdf7e8; --paper-dark: #e3d2ad;
+	--brass: #75490f; --brass-light: #6b3411; --brass-dark: #8f652a;
+	--chalk: #33261a; --chalk-soft: #523d29;
+	--line: 150 112 50; --edge: 170 128 66; --fold: 110 78 34; --field: 255 254 248;
+	--well: 255 251 240; --lit: 236 212 160; --dim: 218 206 184; --cloth: 232 222 204; --cloth-lit: 246 240 227; --shade: 74 54 32; --halo: 255 252 244; --night: #d9cfba;
+	--rim: #d0a24c; --card: #3a1210; --card-low: 52 14 14; --gilt: #ffe5a6; --gilt-mid: #e2b765; --gilt-soft: #f8e6c8; --gilt-dim: #d3a673; --gleam: 150 100 30;
+	--red: #a32a1c; --warn: #9a2a14; --wax: #2b4f94; --wax-dark: #152c5c; --wax-deep: #0f2249; --wax-light: #dbe6ff;
+	--plate: linear-gradient(178deg, #fff0bd 0%, #e6bf62 38%, #c0923c 74%, #d9b159 100%); --plate-ink: #2e1c05; --plate-lip: #6a4b17; --plate-low: 104 70 18; --plate-high: 255 252 232;
+	--plate-off: grayscale(.6) opacity(.55);
+	--page: #fdf3df; --page-soft: #553719; --sheen: 255 252 240; --spine: 34 58 110; --silk: #24427c; --silk-light: #ecd08a; --ribbon: #24427c;
+	--shadow: 0 16px 30px rgb(74 54 32 / .42), 0 4px 8px rgb(74 54 32 / .3);
+	--light: radial-gradient(ellipse 84% 84% at 30% 12%, rgb(255 246 214 / .6), transparent 74%), radial-gradient(ellipse 100% 104% at 46% 42%, transparent 48%, rgb(132 98 54 / .38) 100%);
+	--flicker: linear-gradient(118deg, transparent 18%, rgb(255 240 190 / .34) 26%, rgb(255 240 190 / .16) 37%, transparent 44%, transparent 52%, rgb(255 240 190 / .22) 59%, transparent 68%); --sway: breathe 12s ease-in-out infinite;
+	--title: "Title of Temple", "Almendra", serif;
+	--tex-table: url("/tex/table-temple.webp"); --tex-paper: url("/tex/paper-temple.webp"); --tex-leather: url("/tex/leather-temple.webp"); --tex-cover: url("/tex/cover-temple.webp"); --tex-initial: url("/tex/initial-temple.svg");
+}
+
+/* Cards are leather in every place, so what is written on them is gilt even where the table is light */
+.leather { --brass-light: var(--gilt); --brass: var(--gilt-mid); --chalk: var(--gilt-soft); --chalk-soft: var(--gilt-dim); }
+/* Where the table is light, the lights go down for the dice */
+[data-place="frost"] .dicebox { --chalk: #d5e2ee; --chalk-soft: #a9bfd4; --brass: #b9cadb; --brass-light: #f2f8ff; --halo: 0 0 0; --dusk: 10 20 32; --dusk-from: .8; --dusk-to: .9; --gleam: 214 232 250; }
+[data-place="temple"] .dicebox { --chalk: #f3e6cd; --chalk-soft: #ccb692; --brass: #dcb263; --brass-light: #ffe5a6; --halo: 0 0 0; --dusk: 26 16 8; --dusk-from: .8; --dusk-to: .9; --gleam: 255 229 166; }
+
+/* The table and its light */
+.wood { position: absolute; inset: 0; overflow: hidden; background: var(--light), var(--tex-table) center / cover; }
+.wood i { position: absolute; inset: 0; background: var(--flicker); animation: var(--sway); }
+@keyframes candle { 0%, 100% { opacity: .75; } 23% { opacity: 1; } 41% { opacity: .82; } 47% { opacity: .62; } 55% { opacity: .95; } 78% { opacity: .8; } }
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes leaves { 0%, 100% { opacity: .8; transform: none; } 30% { opacity: 1; transform: translate(1.1%, .7%); } 62% { opacity: .62; transform: translate(-.7%, 1.2%); } }
+@keyframes embers { 0%, 100% { opacity: .7; } 18% { opacity: .95; } 34% { opacity: .55; } 58% { opacity: 1; } 71% { opacity: .78; } }
+@keyframes swing { 0%, 100% { transform: translateX(-4.5%); } 50% { transform: translateX(4.5%); } }

@@ -39,7 +39,7 @@
 
 <style>
 	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin: 15px 0 2px; }
-	.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 3px 0; border-bottom: 1px solid rgb(122 90 34 / .2); font-size: 16.5px; line-height: 1.25; }
+	.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 3px 0; border-bottom: 1px solid rgb(var(--line) / .2); font-size: 16.5px; line-height: 1.25; }
 	small .link { margin-left: 9px; }
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 </style>

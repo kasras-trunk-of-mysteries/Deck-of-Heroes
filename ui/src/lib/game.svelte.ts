@@ -3,6 +3,7 @@ import {ABILITIES, addTerms, derive, dropOwn, freshTag, itemAt, lay, loadRules, 
 import {grimoire} from "./grimoire.svelte.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
+import {elsewhere, hinted, hint, placeOf, windowOf} from "./places.ts";
 import {buildPath, choiceDone, kept, risePath, type Rise, type Stop} from "./path.ts";
 
 type Stage = "loading" | "blocked" | "failed" | "table" | "edition" | "build" | "rise" | "sheet" | "play" | "grimoire";
@@ -22,6 +23,11 @@ class Game {
 	/** The dice tray: whether it stands on the table, and which dice the player likes. */
 	rolling = $state(false);
 	dice = $state.raw<{theme?: string; quiet?: boolean}>({});
+	/** Where the table stands, and whether it stands somewhere else at every start. */
+	place = $state(hinted());
+	wander = $state(false);
+	/** The places to choose from lie open. */
+	placing = $state(false);
 
 	db = $state.raw<Db | null>(null);
 	book = $state.raw<BookTables | null>(null);
@@ -103,6 +109,9 @@ class Game {
 			this.folder = s.folder;
 			this.still = !!s.settings?.still;
 			this.dice = s.settings?.dice ?? {};
+			this.place = placeOf(s.settings?.place).id;
+			this.wander = !!s.settings?.wander;
+			if (this.wander) this.settle();
 			if (s.state === "blocked") { this.trouble = s.reason ?? ""; this.stage = "blocked"; return; }
 			await this.read(s.rules);
 		} catch (e) { this.fail(e); }
@@ -502,7 +511,12 @@ class Game {
 	// ------------------------------------------------------------ reading
 
 	read_ (kind: Kind, uid: string): void { if (this.stage === "grimoire") { grimoire.turn(kind, uid); return; } this.notes = [...this.notes, {kind, uid}]; }
-	settle (): void { void bridge.settings({still: this.still, dice: this.dice}); }
+	/** Keeps what the player likes. If the table wanders, the place for the next start is drawn right away, so that the very first picture then is the right one. */
+	settle (): void {
+		const next = placeOf(this.wander ? elsewhere(this.place) : this.place);
+		hint(next.id);
+		void bridge.settings({still: this.still, dice: this.dice, place: next.id, wander: this.wander, window: windowOf(next)});
+	}
 }
 
 /** Small tables from the Player's Handbook that help a newcomer: what a class is like, and where its scores go. */

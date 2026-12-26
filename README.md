@@ -13,6 +13,7 @@ If Windows shows "Windows protected your PC", click *More info*, then *Run anywa
 
 Good to know:
 
+- **Themes** (top left beside your heroes, or "Table rules"): eight places to play in, each with its own table, paper, leather, metal, light and lettering: Candlelit Tavern, Three Moons, Elven Glade, Dragon's Lair, Captain's Cabin, Haunted Castle, Frozen North and Sunlit Temple. The Haunted Castle is dark throughout, paper included; the last two are bright. One switch takes you somewhere else every time you open the program. What you print or save as a PDF always looks the same.
 - **Decide later** is on every screen. What is still open is listed on the sheet and under "Name".
 - **If something can't be drawn**, a short note stands in its place and everything else goes on working. Your heroes are saved apart from it, and the note can copy what went wrong.
 - **Search** is on every long list and forgives spelling: "firbal" finds Fireball.

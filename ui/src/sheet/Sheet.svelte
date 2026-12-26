@@ -105,7 +105,7 @@
 					{#if maybe.length}<h2>If you like</h2><p class="line">You don't have to choose anything here: {#each maybe as c, i}{i ? ", " : ""}<button class="link" onclick={() => game.edit(c.id)}>{c.title}</button>{/each}.</p>{/if}
 					<p class="line more">Look ahead: {#each s.classes as c, i}{i ? ", " : ""}<button class="link" onclick={() => (game.ahead = {cls: c.uid, sub: c.subclass?.uid, now: c.level})}>{c.name}, levels 1 to 20</button>{/each}</p>
 					<p class="line"><button class="link" onclick={() => (game.gifts = true)}>Add something your DM gave you</button></p>
-					<p class="line"><button class="link" onclick={() => (game.drawer = true)}>Change the rules your table plays with</button></p>
+					<p class="line"><button class="link" onclick={() => (game.drawer = true)}>Change the rules your table plays with</button> or <button class="link" onclick={() => (game.placing = true)}>choose another theme</button></p>
 					<h2>Made by you</h2><Mine />
 				{:else if page === "Spells"}
 					{#each keyed(s.casters, c => c.id) as {one: c, nth} (nth)}
@@ -164,17 +164,17 @@
 	nav button { font: 500 19px/1.2 var(--caps); color: var(--chalk-soft); padding: 4px 2px 6px; border-bottom: 2px solid transparent; }
 	nav button:hover, nav .on { color: var(--brass-light); }
 	nav .on { border-color: var(--brass); }
-	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 1180px; margin: 14px auto 0; filter: drop-shadow(0 22px 28px rgb(0 0 0 / .6)); }
-	.leaf { min-height: 0; display: flex; padding: 22px 0 16px; border-radius: 5px 0 0 5px; box-shadow: inset -28px 0 32px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
-	.right { border-radius: 0 5px 5px 0; box-shadow: inset 28px 0 32px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 1180px; margin: 14px auto 0; filter: drop-shadow(0 22px 28px rgb(var(--shade) / .6)); }
+	.leaf { min-height: 0; display: flex; padding: 22px 0 16px; border-radius: 5px 0 0 5px; box-shadow: inset -28px 0 32px -18px rgb(var(--fold) / .5), inset 0 0 40px rgb(var(--edge) / .25); }
+	.right { border-radius: 0 5px 5px 0; box-shadow: inset 28px 0 32px -18px rgb(var(--fold) / .5), inset 0 0 40px rgb(var(--edge) / .25); }
 	.in { flex: 1; min-height: 0; padding: 4px 32px 10px; }
 	header { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
-	header img { width: 78px; height: 90px; object-fit: cover; object-position: 50% 20%; border-radius: 6px; box-shadow: 0 3px 8px rgb(60 36 10 / .6); }
+	header img { width: 78px; height: 90px; object-fit: cover; object-position: 50% 20%; border-radius: 6px; box-shadow: 0 3px 8px rgb(var(--fold) / .6); }
 	header p { line-height: 1.25; }
 	h1 { font: 700 33px/1 var(--title); color: var(--deep); margin-bottom: 3px; overflow-wrap: anywhere; }
 	h2 { font: 700 23px/1.15 var(--title); color: var(--deep); margin: 16px 0 3px; }
 	h2:first-child { margin-top: 0; }
-	details { border-bottom: 1px solid rgb(122 90 34 / .28); }
+	details { border-bottom: 1px solid rgb(var(--line) / .28); }
 	summary { display: flex; align-items: baseline; gap: 12px; list-style: none; cursor: pointer; padding: 5px 0 6px; }
 	summary span { flex: 1; font-weight: 500; font-size: 18px; }
 	summary:hover span, details[open] summary span { color: var(--deep); }
@@ -182,7 +182,7 @@
 	details .entry { padding: 2px 0 12px 14px; font-size: 16px; }
 	.under { padding-left: 18px; }
 	.nums { font-weight: 700; margin-bottom: 6px; }
-	.spell { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; width: 100%; padding: 4px 0 5px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); align-items: baseline; }
+	.spell { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; width: 100%; padding: 4px 0 5px; border-bottom: 1px solid rgb(var(--line) / .28); color: var(--ink); align-items: baseline; }
 	.spell span { font-weight: 500; font-size: 18px; }
 	.spell:hover span { color: var(--deep); }
 	.spell em, .whence { text-align: right; }
@@ -191,7 +191,7 @@
 	.hint { font-style: italic; color: var(--ink-soft); margin-bottom: 10px; }
 	.pre { white-space: pre-line; }
 	.more { margin-top: 20px; font-style: italic; color: var(--ink-soft); }
-	textarea { width: 100%; margin-top: 4px; resize: none; background: rgb(255 248 230 / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 6px 8px; color: var(--ink); }
+	textarea { width: 100%; margin-top: 4px; resize: none; background: rgb(var(--field) / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 6px 8px; color: var(--ink); }
 	.warn { font-style: italic; color: var(--deep); margin-bottom: 8px; line-height: 1.3; }
 	.foot { padding: 16px 0 2px; }
 	.foot .end { justify-self: end; }

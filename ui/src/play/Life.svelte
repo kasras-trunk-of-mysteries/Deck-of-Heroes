@@ -77,7 +77,7 @@
 </div>
 
 <style>
-	.hp { padding-bottom: 10px; border-bottom: 1px solid rgb(122 90 34 / .5); }
+	.hp { padding-bottom: 10px; border-bottom: 1px solid rgb(var(--line) / .5); }
 	.now { display: flex; align-items: baseline; gap: 10px; }
 	.now b { font: 700 58px/1 var(--title); color: var(--deep); }
 	.now span { font-size: 18px; }
@@ -86,7 +86,7 @@
 	.bar i { display: block; height: 100%; background: linear-gradient(var(--deep), var(--deep-dark)); transition: width .3s var(--ease); }
 	.act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 	.act .words { padding-inline: 0; }
-	input[type="number"] { width: 74px; height: auto; text-align: center; background: rgb(255 248 230 / .45); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 4px; font: 700 21px/1 var(--title); color: var(--ink); appearance: textfield; }
+	input[type="number"] { width: 74px; height: auto; text-align: center; background: rgb(var(--field) / .45); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 4px; font: 700 21px/1 var(--title); color: var(--ink); appearance: textfield; }
 	input::-webkit-inner-spin-button { display: none; }
 	input[type="checkbox"] { accent-color: var(--deep); width: 16px; height: 16px; }
 	.crit { display: flex; align-items: center; gap: 8px; font-size: 15px; font-style: italic; color: var(--ink-soft); margin-top: 4px; }
@@ -94,8 +94,8 @@
 	.saves { display: flex; gap: 26px; margin: 5px 0; font-size: 16px; }
 	.saves i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 1.4px solid var(--ink-soft); margin-left: 5px; vertical-align: -1px; }
 	.saves .full { background: var(--deep); border-color: var(--deep-dark); }
-	.quick { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 8px 0; font-size: 16px; border-bottom: 1px solid rgb(122 90 34 / .28); }
-	.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 33px; border-bottom: 1px solid rgb(122 90 34 / .2); font-size: 16.5px; }
+	.quick { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 8px 0; font-size: 16px; border-bottom: 1px solid rgb(var(--line) / .28); }
+	.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 33px; border-bottom: 1px solid rgb(var(--line) / .2); font-size: 16.5px; }
 	.row > .words { padding: 0; }
 	.ends { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 12px; text-align: right; }
 	.ends .words { padding: 0; }

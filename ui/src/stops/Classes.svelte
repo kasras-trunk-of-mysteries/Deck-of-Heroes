@@ -34,8 +34,8 @@
 </div>
 
 <style>
-	.over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(8 4 2 / .58); padding: 30px; }
-	.box { width: min(520px, 100%); max-height: min(620px, 100%); padding: 24px 28px 14px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(0 0 0 / .7), inset 0 0 60px rgb(120 84 34 / .3); }
+	.over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(var(--dim) / .58); padding: 30px; }
+	.box { width: min(520px, 100%); max-height: min(620px, 100%); padding: 24px 28px 14px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(var(--shade) / .7), inset 0 0 60px rgb(var(--edge) / .3); }
 	h2 { font: 700 27px/1.1 var(--title); color: var(--deep); }
 	.find { margin: 10px 0 8px; padding: 5px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
 	.find:focus { outline: none; border-color: var(--deep); }
@@ -43,7 +43,7 @@
 	.one { display: flex; align-items: baseline; gap: 10px; }
 	.dm { font-size: 14.5px; white-space: nowrap; }
 	.row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; padding: 6px 8px 7px; border-radius: 4px; color: var(--ink); font-size: 18px; }
-	.row:hover:not(:disabled) { background: rgb(122 90 34 / .16); }
+	.row:hover:not(:disabled) { background: rgb(var(--line) / .16); }
 	.row:disabled { opacity: .55; }
 	em { margin-left: 9px; font-size: 14px; color: var(--deep); }
 	small { font-size: 14px; font-style: italic; color: var(--ink-soft); text-align: right; }

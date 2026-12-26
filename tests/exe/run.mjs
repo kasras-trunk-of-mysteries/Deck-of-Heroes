@@ -276,13 +276,46 @@ const cases = {
 		assert.deepEqual(w.trouble, []);
 		await w.close();
 	},
+	async "a theme, kept from one start to the next, and a different one every time" (w) {
+		const file = path.join(w.cache, "settings.json"), saved = () => JSON.parse(fs.readFileSync(file, "utf8")), here = async () => (await p.waitForFunction(() => document.documentElement.dataset.place)).jsonValue();
+		let p = await w.start();
+		await w.see("New hero");
+		assert.equal(await here(), "tavern", "the first time it is the tavern");
+		await p.getByRole("button", {name: "Themes", exact: true}).click();
+		await p.getByRole("button", {name: /Frozen North/}).click(); await wait(500);
+		assert.equal(await here(), "frost");
+		await p.getByRole("button", {name: "Play here"}).click(); await w.shot("frost");
+		assert.equal(await p.evaluate(() => document.fonts.check('700 20px "Title of Frost"')), true, "its letters are in the exe");
+		await w.close();
+		assert.equal(saved().place, "frost");
+		assert.match(saved().window.night, /^#[0-9a-f]{6}$/, "the window's colours are kept for the next start");
+		p = await w.start();
+		assert.equal(await here(), "frost", "it opens where it was left, from the first picture on");
+		await w.see("New hero");
+		// A different one every time: three starts, never the same twice in a row
+		await p.getByRole("button", {name: "Themes", exact: true}).click();
+		await p.locator(".all input[type=checkbox]").check(); await p.getByRole("button", {name: "Play here"}).click(); await wait(300);
+		let last = await here();
+		for (let i = 0; i < 2; i++) { await w.close(); p = await w.start(); await w.see("New hero"); assert.notEqual(await here(), last, "somewhere else"); last = await here(); }
+		assert.deepEqual(w.trouble, []);
+		await w.close();
+		// Settings nobody can read only cost the theme
+		fs.writeFileSync(file, '{"place": "nowhere", "window": {"night": "purple-ish", "bar": 7');
+		p = await w.start(); await w.see("New hero"); assert.deepEqual(w.trouble, []); await w.close();
+		fs.writeFileSync(file, '{"place": "nowhere", "wander": false, "window": {"night": "purple-ish", "bar": 7}}');
+		p = await w.start(); await w.see("New hero"); assert.equal(await here(), "tavern"); assert.deepEqual(w.trouble, []);
+		await w.close();
+	},
 	async "a game, an earlier version and the sheet as a PDF" (w) {
 		const file = path.join(w.data, "characters/Brannoch.json"), read = f => JSON.parse(fs.readFileSync(f, "utf8"));
 		fs.mkdirSync(path.dirname(file), {recursive: true});
 		fs.copyFileSync(path.join(root, "tests/heroes/brannoch.json"), file);
 		const before = read(file);
+		// In the darkest place, where even the paper is black: what is printed has to stay white all the same
+		fs.writeFileSync(path.join(w.cache, "settings.json"), '{"place": "castle"}');
 		let p = await w.start();
 		await w.see("New hero");
+		assert.equal(await p.evaluate(() => document.documentElement.dataset.place), "castle");
 		const open = async () => { await p.locator(".wrap .hero").first().click(); await p.locator(".screen .book").waitFor(); };
 		const hp = async () => Number(await p.locator(".now b").textContent());
 		// Playing, and the window closed in the middle of a fight
@@ -338,8 +371,11 @@ const cases = {
 };
 const wanted = process.argv.slice(2);
 const list = Object.entries(cases).filter(([n]) => !wanted.length || wanted.some(x => n.includes(x)));
+// Six windows at once. Eleven kept each other waiting until a click took longer than any person would wait
+const places = Array.from({length: 6}, (_, i) => wait(i * 700));
 const results = await Promise.all(list.map(async ([name, f], i) => {
-	await wait(i * 700);
+	let free; const before = places[i % 6]; places[i % 6] = new Promise(r => { free = r; });
+	await before;
 	const w = new Player(String(i));
 	const t = Date.now();
 	try { await f(w); return `ok    ${name} (${((Date.now() - t) / 1000).toFixed(0)} s)`; } catch (e) {
@@ -347,7 +383,7 @@ const results = await Promise.all(list.map(async ([name, f], i) => {
 		const log = path.join(w.cache, "trouble.txt");
 		process.exitCode = 1;
 		return `FAIL  ${name}\n      ${String(e.message).split("\n").slice(0, 8).join("\n      ")}${w.trouble?.length ? `\n      on the page: ${w.trouble.join("; ")}` : ""}${fs.existsSync(log) ? `\n${fs.readFileSync(log, "utf8").slice(0, 1500)}` : ""}`;
-	} finally { await w.clean(); }
+	} finally { await w.clean(); free(); }
 }));
 console.log(results.join("\n"));
 process.exit();

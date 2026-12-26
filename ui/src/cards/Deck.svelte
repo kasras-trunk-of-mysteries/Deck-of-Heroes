@@ -153,7 +153,7 @@
 	.slot:focus-visible { outline-offset: 6px; border-radius: 14px; }
 	/* Out of sight behind the open page, and out of reach of the Tab key as well */
 	.open .slot { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
-	.page { position: absolute; inset: calc(var(--cover, 92px) * -1) 0 -40px; margin: auto; z-index: 40; width: min(100%, 760px); border-radius: 6px; display: flex; flex-direction: column; box-shadow: var(--shadow), inset 0 0 60px rgb(120 84 34 / .32); }
+	.page { position: absolute; inset: calc(var(--cover, 92px) * -1) 0 -40px; margin: auto; z-index: 40; width: min(100%, 760px); border-radius: 6px; display: flex; flex-direction: column; box-shadow: var(--shadow), inset 0 0 60px rgb(var(--edge) / .32); }
 	.page .scroll { flex: 1; min-height: 0; padding: 28px 38px 12px; }
 	.turn { align-self: center; padding: 8px 14px 10px; }
 	.below { min-height: 46px; display: flex; align-items: flex-end; justify-content: center; gap: 0 22px; }
@@ -166,13 +166,13 @@
 	.index h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 16px 0 4px; }
 	.cols { columns: 3 200px; column-gap: 26px; }
 	.cols button { display: block; width: 100%; padding: 3px 6px 4px; border-radius: 4px; text-align: left; font-size: 16.5px; line-height: 1.25; color: var(--ink); break-inside: avoid; }
-	.cols button:hover, .cols button:focus-visible { background: rgb(122 90 34 / .16); }
+	.cols button:hover, .cols button:focus-visible { background: rgb(var(--line) / .16); }
 	.cols .mine { font-weight: 700; color: var(--deep); }
 	.cols .down { opacity: .5; }
 	.cols small { display: block; font-size: 12.5px; font-style: italic; color: var(--ink-soft); }
 	.hint { font-style: italic; color: var(--ink-soft); margin: 8px 4px 10px; }
 	.seek { display: flex; align-items: center; gap: 18px; padding-top: 10px; }
-	.seek input { width: 260px; padding: 6px 12px 7px; border: 0; border-bottom: 1.5px solid var(--brass-dark); background: rgb(12 6 3 / .45); color: var(--chalk); font-style: italic; border-radius: 4px 4px 0 0; }
+	.seek input { width: 260px; padding: 6px 12px 7px; border: 0; border-bottom: 1.5px solid var(--brass-dark); background: rgb(var(--well) / .45); color: var(--chalk); font-style: italic; border-radius: 4px 4px 0 0; }
 	.seek input::placeholder { color: var(--chalk-soft); opacity: .8; }
 	.seek input:focus { outline: none; border-color: var(--brass-light); }
 	.foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 14px 0 4px; }

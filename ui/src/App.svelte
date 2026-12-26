@@ -1,6 +1,8 @@
 <script lang="ts">
 	import {fade} from "svelte/transition";
+	import {bridge} from "./lib/bridge.ts";
 	import {game} from "./lib/game.svelte.ts";
+	import {placeOf, windowOf} from "./lib/places.ts";
 	import Play from "./play/Play.svelte";
 	import Sheet from "./sheet/Sheet.svelte";
 	import Build from "./table/Build.svelte";
@@ -13,6 +15,7 @@
 	import Joining from "./table/Joining.svelte";
 	import Making from "./table/Making.svelte";
 	import Over from "./table/Over.svelte";
+	import Places from "./table/Places.svelte";
 	import Supplies from "./table/Supplies.svelte";
 	import Owning from "./table/Owning.svelte";
 	import Safe from "./table/Safe.svelte";
@@ -28,6 +31,8 @@
 	const deep = $derived(DEEP[game.stage === "table" || game.stage === "grimoire" ? "fighter" : game.hero?.levels[0]?.cls.split("|")[0] ?? "fighter"] ?? DEEP.fighter);
 	const waiting = $derived(["loading", "blocked", "failed"].includes(game.stage));
 
+	$effect(() => { document.documentElement.dataset.place = game.place; void bridge.dress(windowOf(placeOf(game.place))); });
+
 	/** The table is laid for a 1366 by 768 window. Every other size shows the same table, nearer or farther. */
 	let wide = $state(innerWidth), high = $state(innerHeight);
 	const near = $derived(Math.max(.72, Math.min(3, Math.min(wide / 1366, high / 768))));
@@ -40,8 +45,8 @@
 </script>
 
 <svelte:window bind:innerWidth={wide} bind:innerHeight={high} onkeydown={key} onbeforeunload={() => { void game.saveNow(); void game.savePlayNow(); }} />
-<div class="app" class:still={game.still} style:zoom={near} style:height="{high / near}px" style:--deep={deep[0]} style:--deep-dark={deep[1]}>
-	<div class="wood noprint" aria-hidden="true"><i></i></div>
+<div class="app" class:still={game.still} style:zoom={near} style:height="{high / near}px" data-place={game.place} style:--cls={deep[0]} style:--cls-dark={deep[1]}>
+	{#key game.place}<div class="wood noprint" aria-hidden="true" in:fade={{duration: game.still ? 0 : 420}}><i></i></div>{/key}
 	{#key waiting ? "opening" : game.stage}
 		<div class="view" in:fade={{duration: game.still ? 0 : 260}}>
 			<Safe>{#if waiting}<Opening />
@@ -59,7 +64,8 @@
 	{#if game.joining && game.hero}<div class="noprint"><Joining /></div>{/if}
 	{#if game.making && game.hero}{#key game.making}<div class="noprint"><Making id={game.making} /></div>{/key}{/if}
 	{#if game.owning && game.hero}{#key game.owning.tag}<div class="noprint"><Owning tag={game.owning.tag} /></div>{/key}{/if}
-	<div class="noprint"><Over /></div></Safe>
+	<div class="noprint"><Over /></div>
+	{#if game.placing}<div class="noprint"><Places /></div>{/if}</Safe>
 	{#if !waiting && !game.rolling}<button class="dice noprint" aria-label="Roll dice" onpointerenter={dice} onclick={() => (game.rolling = true)}><Die die="d20" size={38} text="20" />Dice</button>{/if}
 	<Safe as="over">{#if game.rolling}{#await dice() then d}<div class="noprint"><d.default /></div>{/await}{/if}</Safe>
 </div>
@@ -67,12 +73,9 @@
 <style>
 	.app { position: relative; color: var(--chalk); }
 	.view { position: relative; height: 100%; }
-	.wood { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 74% at 46% 40%, rgb(255 176 82 / .16), transparent 70%), radial-gradient(ellipse 92% 96% at 46% 42%, transparent 34%, rgb(8 4 2 / .82) 100%), url("/tex/table.webp") center / cover; }
-	.wood i { position: absolute; inset: 0; background: radial-gradient(ellipse 58% 54% at 46% 34%, rgb(255 170 74 / .13), transparent 72%); animation: candle 5.3s ease-in-out infinite; }
 	/* The same place on every screen, even above an open note */
-	.dice { position: absolute; left: 0; bottom: 6px; z-index: 125; width: 57px; display: grid; justify-items: center; font: 500 15px/17px var(--caps); color: var(--brass); filter: drop-shadow(0 3px 5px rgb(0 0 0 / .8)); transition: color var(--quick); }
+	.dice { position: absolute; left: 0; bottom: 6px; z-index: 125; width: 57px; display: grid; justify-items: center; font: 500 15px/17px var(--caps); color: var(--brass); filter: drop-shadow(0 3px 5px rgb(var(--halo) / .8)); transition: color var(--quick); }
 	.dice:hover { color: var(--brass-light); }
-	@keyframes candle { 0%, 100% { opacity: .75; } 23% { opacity: 1; } 41% { opacity: .82; } 47% { opacity: .62; } 55% { opacity: .95; } 78% { opacity: .8; } }
 	/* Printed while the page still fades in, everything would be pale */
 	@media print { .app { zoom: 1 !important; } .app, .view { height: auto !important; } .view { opacity: 1 !important; } }
 </style>

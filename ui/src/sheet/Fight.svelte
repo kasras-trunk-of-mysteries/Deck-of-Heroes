@@ -36,13 +36,13 @@
 <style>
 	.big { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; border-bottom: 1.5px solid var(--ink-soft); padding-bottom: 9px; }
 	.big div { display: grid; }
-	.big div + div { border-left: 1px solid rgb(122 90 34 / .4); }
+	.big div + div { border-left: 1px solid rgb(var(--line) / .4); }
 	.big b { font: 700 46px/1 var(--title); color: var(--deep); }
 	.big span { font: 500 15px/1.1 var(--caps); color: var(--ink-soft); }
 	.also { font-size: 15.5px; line-height: 1.4; margin: 9px 0; }
 	.also > span { margin-right: .4em; }
 	table { width: 100%; border-collapse: collapse; font-size: 16.5px; line-height: 1.25; }
-	td { padding: 6px 8px 6px 0; vertical-align: baseline; border-bottom: 1px solid rgb(122 90 34 / .28); }
+	td { padding: 6px 8px 6px 0; vertical-align: baseline; border-bottom: 1px solid rgb(var(--line) / .28); }
 	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin-top: 16px; }
 	.pips { white-space: nowrap; font-weight: 700; }
 	.boxes { display: none; letter-spacing: 3px; margin-left: 10px; font-weight: 400; }

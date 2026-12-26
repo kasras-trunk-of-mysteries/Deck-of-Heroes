@@ -9,7 +9,7 @@ it("tells two of the same apart, and keeps the first one's key", () => {
 });
 
 /** Written down in the program itself, so nothing in them can come twice. */
-const FIXED = /^\{#each (?:THEMES|KINDS|GIFTS|OWN_KINDS|SHELVES|\[true, false\]|TABLE_RULES\.filter\(r => r\.sort === sort\)) as /;
+const FIXED = /^\{#each (?:THEMES|PLACES|KINDS|GIFTS|OWN_KINDS|SHELVES|\[true, false\]|TABLE_RULES\.filter\(r => r\.sort === sort\)) as /;
 it("has no list with a key of its own making", () => {
 	const loose: string[] = [];
 	for (const f of readdirSync("ui/src", {recursive: true}) as string[]) {

@@ -18,7 +18,7 @@
 
 <style>
 	svg { display: block; overflow: visible; }
-	polygon { fill: rgb(240 214 146 / .05); stroke: currentColor; stroke-width: .045; stroke-linejoin: round; }
-	.front { fill: rgb(240 214 146 / .13); }
+	polygon { fill: rgb(var(--gleam) / .05); stroke: currentColor; stroke-width: .045; stroke-linejoin: round; }
+	.front { fill: rgb(var(--gleam) / .13); }
 	text { fill: currentColor; font: 700 .56px var(--title); text-anchor: middle; font-variant-numeric: lining-nums; }
 </style>

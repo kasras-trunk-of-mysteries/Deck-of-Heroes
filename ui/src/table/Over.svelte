@@ -5,6 +5,7 @@
 	import {ABILITIES, ABILITY_NAME, signed, worldOf} from "../../../engine/index.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {placeOf} from "../lib/places.ts";
 	import Reading from "../text/Reading.svelte";
 	import Casting from "../play/Casting.svelte";
 	import Resting from "../play/Resting.svelte";
@@ -49,7 +50,7 @@
 		game.sum = {...s, num: {...s.num, value: Math.round(to * 100) / 100, parts: by ? [...own, {label: "DM override", value: by, dm: true}] : own}};
 	}
 	const close = () => { if (game.sum) game.sum = null; else if (game.notes.length) game.notes = []; else if (game.words) game.words = false; else if (game.casting) game.casting = null; else if (game.resting) game.resting = null; else if (game.ahead) game.ahead = null; else if (game.versus) game.versus = null; else if (game.history) game.history = null; else game.drawer = false; };
-	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && game.covered && !game.rolling) { e.stopPropagation(); close(); } };
+	const key = (e: KeyboardEvent) => { if (e.key === "Escape" && game.covered && !game.rolling && !game.placing) { e.stopPropagation(); close(); } };
 	const books = $derived(game.db ? [...new Set((["class", "subclass", "species", "background", "feat", "spell", "item"] as const).flatMap(k => game.db!.all(k).map(e => e.source)))].map(s => game.db!.bookName(s)).sort() : []);
 	let shelf = $state(false);
 	const list = [...new Map(Object.values(art).map(a => [a.title, a])).values()];
@@ -61,6 +62,7 @@
 	<div class="over" role="presentation" onclick={e => { if (e.target === e.currentTarget) game.drawer = false; }}>
 		<div class="sheet paper scroll" in:fly={go} role="dialog" aria-label="Table rules">
 			<h2>Table rules</h2>
+			<p>You play at: {placeOf(game.place).name}. <button class="link" onclick={() => { game.drawer = false; game.placing = true; }}>Choose another theme</button></p>
 			<h3>Words of the game</h3>
 			<Words />
 			<h3>Books on the shelf</h3>
@@ -161,12 +163,12 @@
 {/if}
 
 {#if game.word && (game.stage !== "play" || game.covered && game.word.over)}
-	<div class="word" class:high={game.stage === "sheet"} class:top={game.resting === "days"} in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
+	<div class="word leather" class:high={game.stage === "sheet"} class:top={game.resting === "days"} in:fly={{y: 14, duration: game.still ? 0 : 200}} role="status">{game.word.text}{#if game.word.undo}<button class="words" onclick={() => { game.word?.undo?.(); game.word = null; }}>{game.word.label ?? "Bring back"}</button>{/if}</div>
 {/if}
 
 <style>
-	.over { position: fixed; inset: 0; z-index: 100; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: rgb(8 4 2 / .58); padding: 30px; }
-	.sheet { width: min(620px, 100%); max-height: 100%; padding: 30px 38px 20px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(0 0 0 / .7), inset 0 0 60px rgb(120 84 34 / .3); }
+	.over { position: fixed; inset: 0; z-index: 100; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: rgb(var(--dim) / .58); padding: 30px; }
+	.sheet { width: min(620px, 100%); max-height: 100%; padding: 30px 38px 20px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(var(--shade) / .7), inset 0 0 60px rgb(var(--edge) / .3); }
 	.wide { width: min(1080px, 100%); height: min(820px, 100%); }
 	.wide > .ends { margin-top: auto; }
 	.broad { width: min(780px, 100%); }
@@ -176,7 +178,7 @@
 	.dm { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-style: italic; color: var(--ink-soft); }
 	.dm button:not(.link) { width: 26px; height: 26px; border-radius: 50%; text-align: center; border: 1px solid var(--ink-faint); line-height: 1; }
 	.dm button:not(.link):hover { color: var(--deep); border-color: var(--deep); }
-	.dm input { width: 74px; height: auto; text-align: center; background: rgb(255 248 230 / .4); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 3px 4px; font-weight: 700; color: var(--ink); appearance: textfield; }
+	.dm input { width: 74px; height: auto; text-align: center; background: rgb(var(--field) / .4); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 3px 4px; font-weight: 700; color: var(--ink); appearance: textfield; }
 	.dm input::-webkit-inner-spin-button { display: none; }
 	.dm .link { margin-left: 8px; }
 	.sum { width: min(460px, 100%); }
@@ -187,14 +189,14 @@
 	.tick { display: flex; gap: 9px; align-items: center; }
 	input { accent-color: var(--deep); width: 17px; height: 17px; }
 	table { border-collapse: collapse; width: 100%; font-size: 18px; }
-	td { padding: 6px 0; border-bottom: 1px solid rgb(122 90 34 / .3); vertical-align: baseline; }
+	td { padding: 6px 0; border-bottom: 1px solid rgb(var(--line) / .3); vertical-align: baseline; }
 	.n { text-align: right; font: 700 21px/1.1 var(--title); white-space: nowrap; padding-left: 16px; }
 	tfoot td { border: 0; font-weight: 700; padding-top: 10px; }
 	tfoot .n { font-size: 28px; color: var(--deep); }
 	.small { font-size: 14.5px; font-style: italic; color: var(--ink-soft); margin-left: 9px; }
 	.ends { display: flex; justify-content: center; gap: 24px; padding-top: 12px; }
 	.shut { align-self: center; margin-top: 14px; }
-	.word { position: fixed; left: 50%; bottom: 26px; translate: -50% 0; z-index: 120; padding: 11px 24px 12px; border-radius: 5px; background: #1c100a; border: 1px solid var(--brass-dark); color: var(--chalk); box-shadow: var(--shadow); }
+	.word { position: fixed; left: 50%; bottom: 26px; translate: -50% 0; z-index: 120; padding: 11px 24px 12px; border-radius: 5px; background: var(--card); border: 1px solid var(--rim); color: var(--gilt-soft); box-shadow: var(--shadow); }
 	.high { bottom: 96px; }
 	.other { font-size: 15.5px; font-style: italic; color: var(--ink-soft); line-height: 1.35; margin: 8px 0 2px; }
 	.top { bottom: auto; top: 14px; }

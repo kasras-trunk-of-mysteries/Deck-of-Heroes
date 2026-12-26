@@ -26,7 +26,7 @@
 	.field:focus { outline: none; border-color: var(--deep); }
 	.found { width: 100%; max-height: 190px; padding: 4px 0 6px; }
 	.found button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; padding: 3px 6px; border-radius: 4px; }
-	.found button:hover, .found button:focus-visible { background: rgb(122 90 34 / .16); }
+	.found button:hover, .found button:focus-visible { background: rgb(var(--line) / .16); }
 	small { font-size: 14px; font-style: italic; color: var(--ink-soft); text-align: right; }
 	p { font-style: italic; color: var(--ink-soft); padding: 3px 6px; }
 </style>

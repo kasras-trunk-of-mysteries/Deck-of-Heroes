@@ -64,7 +64,7 @@
 </div>
 
 <style>
-	.over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 16px; background: rgb(8 4 2 / .92); padding: 30px 36px 22px; }
+	.over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 16px; background: rgb(var(--cloth) / .92); padding: 30px 36px 22px; }
 	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1020px; width: 100%; }
 	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 20px 0 12px; border-radius: 5px 0 0 5px; }
 	.right { border-radius: 0 5px 5px 0; }
@@ -75,17 +75,17 @@
 	h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 12px 0 3px; }
 	.find { margin: 8px 26px 10px; padding: 5px 2px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
 	.find:focus { outline: none; border-color: var(--deep); }
-	.kind { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 6px 4px; font: 700 20px/1.2 var(--title); color: var(--ink); border-bottom: 1px solid rgb(122 90 34 / .28); }
+	.kind { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 6px 4px; font: 700 20px/1.2 var(--title); color: var(--ink); border-bottom: 1px solid rgb(var(--line) / .28); }
 	.kind:hover, .kind[aria-expanded="true"] { color: var(--deep); }
 	small { font: italic 14.5px/1 var(--text); color: var(--ink-soft); }
 	.row { display: grid; grid-template-columns: 18px 1fr auto; align-items: baseline; gap: 9px; width: 100%; padding: 4px 6px 5px; border-radius: 4px; color: var(--ink); }
 	.row.plain { grid-template-columns: 1fr auto; }
-	.see { background: rgb(122 90 34 / .15); }
+	.see { background: rgb(var(--line) / .15); }
 	.name { font-weight: 500; font-size: 17px; line-height: 1.25; }
 	.note { font-size: 14px; font-style: italic; color: var(--ink-soft); text-align: right; line-height: 1.2; max-width: 170px; }
 	.mark { align-self: center; width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--ink-faint); }
 	.on .mark { border-color: var(--deep-dark); background: var(--deep); }
 	.on .name { font-weight: 700; }
 	.soft { font-style: italic; color: var(--ink-soft); padding: 10px 4px; }
-	hr { border: 0; border-top: 1px solid rgb(122 90 34 / .5); margin: 10px 0 4px; }
+	hr { border: 0; border-top: 1px solid rgb(var(--line) / .5); margin: 10px 0 4px; }
 </style>

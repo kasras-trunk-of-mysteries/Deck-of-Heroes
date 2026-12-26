@@ -20,10 +20,10 @@
 
 <style>
 	.opening { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 30px; }
-	h1 { font: 700 72px/1 var(--title); color: var(--brass-light); text-shadow: 0 3px 6px #000; margin-bottom: 22px; }
+	h1 { font: 700 72px/1 var(--title); color: var(--brass-light); text-shadow: 0 3px 6px rgb(var(--halo)); margin-bottom: 22px; }
 	p { font-size: 20px; max-width: 560px; }
 	.soft { font-size: 16.5px; font-style: italic; color: var(--chalk-soft); }
-	.bar { width: 460px; height: 12px; padding: 2px; border-radius: 7px; border: 1.5px solid var(--brass-dark); background: rgb(10 5 2 / .6); }
-	.bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(#f0d692, #a97f36); transition: width .25s; }
+	.bar { width: 460px; height: 12px; padding: 2px; border-radius: 7px; border: 1.5px solid var(--brass-dark); background: rgb(var(--well) / .6); }
+	.bar i { display: block; height: 100%; border-radius: 4px; background: var(--plate); transition: width .25s; }
 	.plate { margin-top: 18px; }
 </style>

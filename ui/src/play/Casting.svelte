@@ -54,9 +54,9 @@
 	h2 { font: 700 30px/1.05 var(--title); color: var(--deep); margin-bottom: 6px; }
 	.soft { font-style: italic; color: var(--ink-soft); line-height: 1.35; }
 	.stop { font-weight: 700; font-style: italic; color: var(--deep); margin-top: 8px; }
-	.ways { margin: 12px 0; border-top: 1px solid rgb(122 90 34 / .5); }
-	.ways button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 8px 6px 9px; border-bottom: 1px solid rgb(122 90 34 / .28); font-weight: 500; font-size: 18px; color: var(--ink); }
-	.ways button:hover:not(:disabled), .ways button:focus-visible { background: rgb(122 90 34 / .14); color: var(--deep); }
+	.ways { margin: 12px 0; border-top: 1px solid rgb(var(--line) / .5); }
+	.ways button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 8px 6px 9px; border-bottom: 1px solid rgb(var(--line) / .28); font-weight: 500; font-size: 18px; color: var(--ink); }
+	.ways button:hover:not(:disabled), .ways button:focus-visible { background: rgb(var(--line) / .14); color: var(--deep); }
 	.ways button:disabled { opacity: .5; }
 	small { font-weight: 400; font-style: italic; font-size: 15px; color: var(--ink-soft); }
 </style>

@@ -33,7 +33,7 @@
 	h2 { font: 700 23px/1.15 var(--title); color: var(--deep); margin: 18px 0 3px; }
 	h2:first-child { margin-top: 0; }
 	.from { font-style: italic; color: var(--ink-soft); margin-top: 8px; }
-	details { border-bottom: 1px solid rgb(122 90 34 / .28); }
+	details { border-bottom: 1px solid rgb(var(--line) / .28); }
 	summary { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; list-style: none; cursor: pointer; padding: 5px 0 6px; }
 	summary span { font-weight: 500; font-size: 18px; }
 	summary:hover span, details[open] summary span { color: var(--deep); }

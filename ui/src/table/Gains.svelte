@@ -57,7 +57,7 @@
 <style>
 	h3 { font: 700 20px/1.2 var(--title); color: var(--deep); margin: 15px 0 1px; }
 	h4 { font: 700 17px/1.2 var(--title); color: var(--deep); margin: 8px 0 1px; }
-	.gain { padding: 5px 0 6px; border-bottom: 1px solid rgb(122 90 34 / .25); }
+	.gain { padding: 5px 0 6px; border-bottom: 1px solid rgb(var(--line) / .25); }
 	.gain p { display: flex; justify-content: space-between; align-items: baseline; }
 	.gain b { font-weight: 700; font-size: 16.5px; }
 	.gain .words, .at, small { font-size: 14.5px; }
@@ -80,6 +80,6 @@
 	.menu { padding: 8px 12px 6px; margin-top: 6px; border-left: 3px solid var(--brass); }
 	.kinds { columns: 2 170px; column-gap: 18px; }
 	.kinds button { display: block; width: 100%; padding: 2px 4px 3px; border-radius: 4px; font-size: 16px; line-height: 1.25; break-inside: avoid; }
-	.kinds button:hover, .kinds button:focus-visible { background: rgb(122 90 34 / .16); }
+	.kinds button:hover, .kinds button:focus-visible { background: rgb(var(--line) / .16); }
 	.add { padding-left: 0; }
 </style>

@@ -44,7 +44,7 @@
 <style>
 	h2 { font: 700 23px/1.15 var(--title); color: var(--deep); margin: 16px 0 3px; }
 	h2:first-child { margin-top: 0; }
-	section { margin: 4px 0 14px; padding-top: 6px; border-top: 1px solid rgb(122 90 34 / .5); }
+	section { margin: 4px 0 14px; padding-top: 6px; border-top: 1px solid rgb(var(--line) / .5); }
 	section:first-of-type { border-top: 0; }
 	.head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 	h3 { font: 700 20px/1.2 var(--title); color: var(--ink); }
@@ -55,7 +55,7 @@
 	.score b { min-width: 2ch; text-align: center; font: 700 21px/1 var(--title); }
 	.score button:not(:global(.tap)) { width: 26px; height: 26px; font-size: 20px; line-height: 1; color: var(--deep); border-radius: 50%; }
 	.score button:disabled { opacity: .35; }
-	details { border-bottom: 1px solid rgb(122 90 34 / .28); }
+	details { border-bottom: 1px solid rgb(var(--line) / .28); }
 	summary { display: flex; align-items: baseline; gap: 12px; list-style: none; cursor: pointer; padding: 5px 0 6px; }
 	summary span { flex: 1; min-width: 0; font-weight: 500; font-size: 17px; }
 	summary small { font: italic 400 14.5px/1.3 var(--text); color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

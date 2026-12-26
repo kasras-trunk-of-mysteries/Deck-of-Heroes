@@ -18,10 +18,11 @@ namespace DeckOfHeroes;
 sealed class Table : Form {
 	// ".example" can never be a real site, so nothing here ever leaves the computer
 	const string Home = "https://deck.example/";
-	static readonly Color Wood = Color.FromArgb(13, 8, 5);
+	/// <summary>The colours of the place the table stands at: behind the page, the title bar, and what is written on it. The page names them, see places.ts.</summary>
+	static Color night = Color.FromArgb(13, 8, 5), bar = Color.FromArgb(24, 14, 6), words = Color.FromArgb(240, 214, 146);
 
 	WebView2 view = Fresh();
-	static WebView2 Fresh () => new() {Dock = DockStyle.Fill, DefaultBackgroundColor = Wood};
+	static WebView2 Fresh () => new() {Dock = DockStyle.Fill, DefaultBackgroundColor = night};
 	/// <summary>When Windows ended the browser under us, as it may when memory runs out.</summary>
 	readonly List<DateTime> falls = new();
 	readonly Dictionary<string, byte[]> pages = new(StringComparer.OrdinalIgnoreCase);
@@ -33,7 +34,8 @@ sealed class Table : Form {
 
 	public Table () {
 		Text = Program.Name;
-		BackColor = Wood;
+		Recall();
+		BackColor = view.DefaultBackgroundColor = night;
 		Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 		AutoScaleMode = AutoScaleMode.None;
 		MinimumSize = new Size(720, 480);
@@ -64,10 +66,24 @@ sealed class Table : Form {
 	[DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute (IntPtr w, int what, ref int value, int size);
 	protected override void OnHandleCreated (EventArgs e) {
 		base.OnHandleCreated(e);
-		int dark = 1, caption = 0x060E18, text = 0x92D6F0; // dark frame, wood-brown title bar, brass title (Windows 11; ignored elsewhere)
+		Dress();
+	}
+	/// <summary>Windows 11 colours the title bar. Older ones only know light and dark.</summary>
+	void Dress () {
+		static int Win (Color c) => c.B << 16 | c.G << 8 | c.R;
+		int dark = bar.GetBrightness() < .5f ? 1 : 0, caption = Win(bar), text = Win(words);
 		DwmSetWindowAttribute(Handle, 20, ref dark, 4);
 		DwmSetWindowAttribute(Handle, 35, ref caption, 4);
 		DwmSetWindowAttribute(Handle, 36, ref text, 4);
+	}
+	static void Colours (object? from) {
+		if (from is not Dictionary<string, object> d) return;
+		Color At (string k, Color was) { try { return d.TryGetValue(k, out var v) && v is string s ? Color.FromArgb(255, ColorTranslator.FromHtml(s)) : was; } catch (Exception e) when (e is FormatException or ArgumentException || e.InnerException is FormatException) { return was; } }
+		night = At("night", night); bar = At("bar", bar); words = At("text", words);
+	}
+	/// <summary>The colours of the last time, so that the empty window already has them.</summary>
+	void Recall () {
+		try { if (json.DeserializeObject(File.ReadAllText(SettingsFile)) is Dictionary<string, object> s && s.TryGetValue("window", out var w)) Colours(w); } catch (Exception e) when (e is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException) { /* nothing saved yet */ }
 	}
 
 	async void Depart (object? sender, FormClosingEventArgs e) {
@@ -200,11 +216,12 @@ sealed class Table : Form {
 				case "versions": value = heroes.Versions(Arg("hero")); break;
 				case "play": value = heroes.Play(Arg("hero")); break;
 				case "savePlay": heroes.SavePlay(Arg("hero"), Arg("json")); break;
-				case "paper": view.DefaultBackgroundColor = Arg("on") == "yes" ? Color.White : Wood; break;
+				case "paper": view.DefaultBackgroundColor = Arg("on") == "yes" ? Color.White : night; break;
 				case "pdf": value = heroes.SaveSheet(Arg("name"), await Pdf()); break;
 				case "showFile": if (File.Exists(Arg("file"))) Process.Start("explorer.exe", $"/select,\"{Arg("file")}\""); break;
 				case "discard": heroes.Discard(Arg("hero")); break;
 				case "restore": heroes.Restore(Arg("hero")); break;
+				case "dress": Colours(m["value"]); BackColor = view.DefaultBackgroundColor = night; Dress(); break;
 				case "settings": File.WriteAllText(SettingsFile, json.Serialize(m["value"])); break;
 				case "trouble": Program.Log(Arg("text")); break;
 				case "openFolder": Process.Start("explorer.exe", $"\"{Folder.Heroes}\""); break;
@@ -228,7 +245,7 @@ sealed class Table : Form {
 		var (w, h) = RegionInfo.CurrentRegion.IsMetric ? ("8.27", "11.69") : ("8.5", "11");
 		view.DefaultBackgroundColor = Color.White;
 		string made;
-		try { made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":{w},\"paperHeight\":{h}}}"); } finally { view.DefaultBackgroundColor = Wood; }
+		try { made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":{w},\"paperHeight\":{h}}}"); } finally { view.DefaultBackgroundColor = night; }
 		return Convert.FromBase64String((string)json.Deserialize<Dictionary<string, object>>(made)["data"]);
 	}
 

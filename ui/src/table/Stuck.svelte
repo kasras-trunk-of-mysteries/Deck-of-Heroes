@@ -31,7 +31,7 @@
 
 <style>
 	.page { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 30px; }
-	h1 { font: 700 46px/1 var(--title); color: var(--brass-light); text-shadow: 0 3px 6px #000; margin-bottom: 10px; }
+	h1 { font: 700 46px/1 var(--title); color: var(--brass-light); text-shadow: 0 3px 6px rgb(var(--halo)); margin-bottom: 10px; }
 	h2 { font: 700 26px/1.1 var(--title); color: var(--deep); }
 	p { font-size: 18.5px; line-height: 1.4; max-width: 620px; overflow-wrap: anywhere; }
 	.part p { font-size: 16.5px; }
@@ -39,7 +39,7 @@
 	.ways { display: flex; flex-wrap: wrap; gap: 8px 26px; justify-content: center; }
 	.part .ways { justify-content: flex-start; gap: 6px 20px; }
 	.part { display: grid; gap: 8px; }
-	.over { position: absolute; inset: 0; z-index: 130; display: grid; place-items: center; padding: 30px; background: rgb(8 4 2 / .66); }
+	.over { position: absolute; inset: 0; z-index: 130; display: grid; place-items: center; padding: 30px; background: rgb(var(--cloth) / .66); }
 	.sheet { width: min(560px, 100%); padding: 26px 32px 24px; border-radius: 6px; box-shadow: var(--shadow); display: grid; gap: 12px; justify-items: center; text-align: center; }
 	.plate { margin-top: 12px; }
 </style>

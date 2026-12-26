@@ -111,8 +111,10 @@ export class Tracer {
 	lost = false;
 
 	canvas: HTMLCanvasElement;
-	constructor (canvas: HTMLCanvasElement) {
-		this.canvas = canvas;
+	private table: string;
+	/** `table`: the picture of what the rim is made of. */
+	constructor (canvas: HTMLCanvasElement, table = "tex/table.webp") {
+		this.canvas = canvas; this.table = table;
 		const gl = canvas.getContext("webgl2", {alpha: false, antialias: false, depth: true, powerPreference: "high-performance", desynchronized: false});
 		if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("This graphics card can't follow light");
 		this.gl = gl;
@@ -148,7 +150,7 @@ export class Tracer {
 	/** Waits until the card has understood the programs, without holding up the page. */
 	async ready (): Promise<void> {
 		const gl = this.gl, soon = gl.getExtension("KHR_parallel_shader_compile");
-		const load = new Image(); load.src = "tex/table.webp";
+		const load = new Image(); load.src = this.table;
 		for (const p of Object.values(this.programs)) {
 			while (soon && !this.lost && !gl.getProgramParameter(p, soon.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 30));
 			if (!this.lost && !gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || gl.getAttachedShaders(p)!.map(s => gl.getShaderInfoLog(s)).join("\n"));

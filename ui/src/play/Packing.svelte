@@ -23,7 +23,7 @@
 	input { width: min(100%, 340px); height: auto; background: none; border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 3px 4px; font: 500 16.5px/1.2 var(--text); color: var(--ink); }
 	input:focus { outline: none; border-color: var(--deep); }
 	ul { list-style: none; padding: 2px 0 0; }
-	li { display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid rgb(122 90 34 / .2); padding: 1px 0; font-size: 16px; }
+	li { display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid rgb(var(--line) / .2); padding: 1px 0; font-size: 16px; }
 	small { flex: 1; min-width: 0; font: italic 400 14px/1.2 var(--text); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.words { font-size: 15px; padding: 2px 0; }
 	p { font-style: italic; color: var(--ink-soft); }

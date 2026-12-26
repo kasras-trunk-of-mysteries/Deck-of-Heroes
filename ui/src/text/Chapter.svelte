@@ -45,8 +45,8 @@
 	.way { font-size: 15px; line-height: 1.35; color: var(--ink-soft); margin-bottom: 8px; }
 	ol { list-style: none; padding: 0; margin: 14px 0 0; font-size: 18.5px; }
 	li + li { margin-top: 5px; }
-	details { margin: 0 0 14px; padding: 6px 0; border-block: 1px solid rgb(122 90 34 / .4); }
+	details { margin: 0 0 14px; padding: 6px 0; border-block: 1px solid rgb(var(--line) / .4); }
 	summary { cursor: pointer; font: 500 17px/1.3 var(--caps); color: var(--ink-soft); }
 	details ul { margin: 6px 0 4px; }
-	.on { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px !important; padding-top: 10px; border-top: 1px solid rgb(122 90 34 / .5); }
+	.on { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px !important; padding-top: 10px; border-top: 1px solid rgb(var(--line) / .5); }
 </style>

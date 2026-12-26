@@ -119,7 +119,7 @@
 {/if}
 
 <style>
-	.over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 16px; background: rgb(8 4 2 / .92); padding: 30px 36px 22px; }
+	.over { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 16px; background: rgb(var(--cloth) / .92); padding: 30px 36px 22px; }
 	.book { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); max-width: 1020px; width: 100%; }
 	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 20px 0 12px; border-radius: 5px 0 0 5px; }
 	.right { border-radius: 0 5px 5px 0; }
@@ -132,17 +132,17 @@
 	.top { margin: 2px 26px 8px; }
 	.soft, small { font-style: italic; color: var(--ink-soft); }
 	small { font-size: 14.5px; margin-left: auto; }
-	.line { display: flex; align-items: center; gap: 10px; min-height: 33px; border-bottom: 1px solid rgb(122 90 34 / .25); }
+	.line { display: flex; align-items: center; gap: 10px; min-height: 33px; border-bottom: 1px solid rgb(var(--line) / .25); }
 	.line > span:first-child { flex: none; width: 175px; }
-	.pair { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgb(122 90 34 / .25); flex-wrap: wrap; }
+	.pair { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgb(var(--line) / .25); flex-wrap: wrap; }
 	.pair .line { border: 0; }
 	.pair .hint { order: 1; width: 100%; }
 	.field { flex: 1; min-width: 0; padding: 3px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-faint); color: var(--ink); font-weight: 700; }
 	.short { flex: none; width: 82px; text-align: center; }
 	.field::placeholder, textarea::placeholder { color: var(--ink-faint); font-weight: 400; font-style: italic; }
 	.field:focus, select:focus { outline: none; border-color: var(--deep); }
-	.field[aria-invalid] { border-color: #a4281c; }
-	.hint { font-size: 14.5px; font-style: italic; color: #8c2015; margin: 2px 0 4px; }
+	.field[aria-invalid] { border-color: var(--red); }
+	.hint { font-size: 14.5px; font-style: italic; color: var(--red); margin: 2px 0 4px; }
 	select { font: 500 16.5px/1.2 var(--text); color: var(--ink); background: none; border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 3px 2px; cursor: pointer; }
 	option { background: var(--paper-light); color: var(--ink); }
 	.step { display: inline-flex; align-items: center; }
@@ -160,7 +160,7 @@
 	.on > .mark { border-color: var(--deep-dark); background: var(--deep); }
 	.prop.on { font-weight: 700; }
 	.say { display: block; margin-top: 8px; }
-	textarea { width: 100%; margin-top: 3px; padding: 6px 8px; font: 400 16.5px/1.35 var(--text); color: var(--ink); background: rgb(255 248 230 / .4); border: 1px solid var(--ink-faint); border-radius: 3px; resize: vertical; }
+	textarea { width: 100%; margin-top: 3px; padding: 6px 8px; font: 400 16.5px/1.35 var(--text); color: var(--ink); background: rgb(var(--field) / .4); border: 1px solid var(--ink-faint); border-radius: 3px; resize: vertical; }
 	.now { margin-bottom: 14px; padding: 6px 12px 7px; border-left: 3px solid var(--brass); font-size: 17px; line-height: 1.4; }
 	.foot { display: flex; align-items: center; justify-content: center; gap: 26px; }
 </style>

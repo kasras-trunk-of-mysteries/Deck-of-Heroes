@@ -41,14 +41,25 @@ save("leaf-right.webp", await draw("leaf", leaf, {w: 880, h: 1180, q: .72}));
 save("leaf-left.webp", await draw("leaf", leaf, {w: 880, h: 1180, q: .72, turn: true}));
 
 // The near half of the cover, mirrored, lies open under the pages. Its tooled border is what shows
-save("cover.webp", await draw("cover", (img, m) => {
+/** The same binding in the leather and the metal of each place: [leather, metal], see places.css. */
+const BOUND = {"": null, "-moons": [[34, 46, 92], [206, 216, 236]], "-glade": [[34, 62, 26], [226, 204, 112]], "-lair": [[44, 17, 11], [224, 140, 72]], "-sea": [[14, 56, 62], [214, 190, 122]], "-castle": [[46, 12, 20], [150, 130, 122]], "-frost": [[28, 62, 100], [226, 236, 246]], "-temple": [[32, 56, 112], [236, 204, 128]]};
+for (const [place, bound] of Object.entries(BOUND)) save(`cover${place}.webp`, await draw("cover", (img, m) => {
 	const c = document.createElement("canvas"); c.width = m.w; c.height = m.h;
 	const g = c.getContext("2d"), [x, y, w, h] = m.crop.map((v, i) => v * (i % 2 ? img.height : img.width));
 	g.filter = "saturate(1.3) contrast(1.12) brightness(.82)";
 	g.drawImage(img, x, y, w, h, m.w / 2, 0, m.w / 2, m.h);
 	g.translate(m.w, 0); g.scale(-1, 1); g.drawImage(img, x, y, w, h, m.w / 2, 0, m.w / 2, m.h);
+	if (m.bound) {
+		// Gold is yellower and brighter than the red leather around it. Each keeps its own light and dark
+		const d = g.getImageData(0, 0, m.w, m.h), p = d.data, soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+		for (let i = 0; i < p.length; i += 4) {
+			const [r, gr, b] = [p[i], p[i + 1], p[i + 2]], l = (r * .5 + gr * .4 + b * .1) / 255, gold = soft(.42, .66, gr / (r + 1)) * soft(.16, .34, l);
+			for (let k = 0; k < 3; k++) p[i + k] = m.bound[0][k] * Math.min(2.6, l * 3.4) * (1 - gold) + m.bound[1][k] * Math.min(1.25, l * 1.55) * gold;
+		}
+		g.putImageData(d, 0, 0);
+	}
 	return c;
-}, {w: 1100, h: 730, q: .72, crop: [.47, .0275, .412, .934]}));
+}, {w: 1100, h: 730, q: .72, crop: [.47, .0275, .412, .934], bound}));
 
 /** A leaf cut by hand: the outer edges wander, and towards the spine the paper sinks into the fold. */
 function outline (seed, left) {
@@ -74,5 +85,6 @@ function vine () {
 	}
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#5d1612"/><g opacity=".72">${parts.join("")}</g><rect x="2" y="2" width="96" height="96" fill="none" stroke="#d9b766" stroke-width="2.4"/><rect x="5.4" y="5.4" width="89.2" height="89.2" fill="none" stroke="#d9b766" stroke-width=".8"/></svg>`;
 }
-fs.writeFileSync(path.join(out, "initial.svg"), vine());
+const INITIAL = {"": ["#5d1612", "#e9d3a0", "#d9a441", "#d9b766"], "-moons": ["#1c2750", "#d6deee", "#a51f3d", "#aab6cc"], "-glade": ["#28451a", "#ece6b4", "#d3b855", "#cdb257"], "-lair": ["#3a120a", "#f3c795", "#e2561c", "#d98c48"], "-sea": ["#10464e", "#ebe2bd", "#c9ab62", "#c9ab62"], "-castle": ["#4c0a14", "#d8c9c0", "#b3a3a0", "#97847f"], "-frost": ["#1b426c", "#e6eff8", "#9fc0de", "#b9cadb"], "-temple": ["#213c72", "#f4e4ba", "#e2b765", "#d9b159"]};
+for (const [place, [ground, plant, berry, frame]] of Object.entries(INITIAL)) fs.writeFileSync(path.join(out, `initial${place}.svg`), vine().replaceAll("#5d1612", ground).replaceAll("#e9d3a0", plant).replaceAll("#d9a441", berry).replaceAll("#d9b766", frame));
 await browser.close();

@@ -20,7 +20,9 @@ const ask = <T = any>(op: string, args: Record<string, unknown> = {}): Promise<T
 });
 
 export interface Start { rules: string; state: "ready" | "blocked"; folder: string; reason?: string; settings?: Settings }
-export interface Settings { still?: boolean; dice?: {theme?: string; quiet?: boolean} }
+/** `place`: where the table stands at the next start, and `window` the colours the window has there before anything is drawn. */
+export interface Settings { still?: boolean; dice?: {theme?: string; quiet?: boolean}; place?: string; wander?: boolean; window?: Dress }
+export interface Dress { night: string; bar: string; text: string }
 
 /** `mended`: heroes whose damaged file was replaced by its latest copy. */
 export interface Laid { heroes: string[]; mended: string[] }
@@ -63,6 +65,8 @@ export const bridge = {
 	save: (id: string, name: string, json: string): Promise<void> => (host ? ask("save", {hero: id, name, json}) : local.save(id, name, json)),
 	discard: (id: string): Promise<void> => (host ? ask("discard", {hero: id}) : local.discard(id)),
 	restore: (id: string): Promise<void> => (host ? ask("restore", {hero: id}) : local.restore(id)),
+	/** The title bar goes along with the place. */
+	dress: async (d: Dress): Promise<void> => { if (host) await ask("dress", {value: d}); },
 	settings: (s: Settings): Promise<void> => (host ? ask("settings", {value: s}) : local.settings(s)),
 	/** Writes down what broke, in `trouble.txt` beside the program's cache. It never leaves the computer. */
 	trouble: (text: string): void => { if (host) void ask("trouble", {text}).catch(() => {}); },

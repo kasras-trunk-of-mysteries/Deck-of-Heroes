@@ -36,14 +36,14 @@
 	button { display: grid; justify-items: center; gap: 2px; min-width: 58px; opacity: .62; transition: opacity var(--quick); }
 	button:hover, .done, .here { opacity: 1; }
 	svg { width: 40px; height: 40px; overflow: visible; }
-	circle { fill: rgb(12 6 3 / .45); stroke: #6f5429; stroke-width: 1.2; }
+	circle { fill: rgb(var(--well) / .45); stroke: var(--brass-dark); stroke-width: 1.2; }
 	.here circle { stroke: var(--brass-light); stroke-width: 1.8; }
-	.wax { fill: #8d221c; stroke: #54100c; stroke-width: .8; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .6)); }
-	.icon { fill: none; stroke: #a5854c; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+	.wax { fill: var(--wax); stroke: var(--wax-dark); stroke-width: .8; filter: drop-shadow(0 2px 2px rgb(var(--shade) / .6)); }
+	.icon { fill: none; stroke: color-mix(in srgb, var(--brass) 55%, var(--brass-dark)); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 	.here .icon { stroke: var(--brass-light); }
 	.later { opacity: .62; }
-	.done .icon { stroke: #4e0d0a; }
-	.done.here .icon { stroke: #f3c9a6; }
+	.done .icon { stroke: var(--wax-deep); }
+	.done.here .icon { stroke: var(--wax-light); }
 	span { font: 500 14px/1 var(--caps); color: var(--chalk-soft); }
 	.here span { color: var(--brass-light); }
 </style>

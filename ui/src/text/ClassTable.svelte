@@ -20,7 +20,7 @@
 </table></div>
 
 <style>
-	dl { margin: 14px 0; padding: 9px 0; border-block: 1px solid rgb(122 90 34 / .5); font-size: 16px; line-height: 1.38; }
+	dl { margin: 14px 0; padding: 9px 0; border-block: 1px solid rgb(var(--line) / .5); font-size: 16px; line-height: 1.38; }
 	dl div { display: flex; gap: .5em; }
 	dt { font-weight: 700; white-space: nowrap; }
 	dd { margin: 0; }

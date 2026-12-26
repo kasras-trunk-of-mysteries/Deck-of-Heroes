@@ -12,7 +12,7 @@ The old browser version is on the `master` branch.
    If a later data release changes a text, the sheet marks it as not reviewed. Nothing is guessed.
 3. **For someone who never saw a rulebook.** One decision and one main button per screen, plain words, no save button, undo everywhere.
    Every choice can wait ("Decide later"), every long list has the forgiving search, every number and forbidden option has a DM override.
-4. **Fantasy without clutter.** One metal (brass), one ink, one deep colour per class. Text never lies over pictures. No sidebars,
+4. **Fantasy without clutter.** One metal, one ink, one deep colour per class, in each of the eight places to play. Text never lies over pictures. No sidebars,
    pill badges or grey panels. No AI-made art, no official D&D art or logos. Animations under half a second, and they can be switched off.
 
 ## Layout
@@ -40,7 +40,7 @@ The old browser version is on the `master` branch.
   - `loader/terms.ts`: the words of the game that can be tapped, each in the hero's own edition
   - `rules/`: hand-written rules, each with its quotes. One rule per entry (or named part, `uid#part`); two for the same one stop the engine
   - `ledger/`: what is in scope, what counts as covered, and `reviewed.json` with a fingerprint per reviewed entry. `open.ts` finds the sentences no rule accounts for
-- `ui/src/`: `table/` (screens around the table), `stops/` (one per kind of decision), `cards/`, `sheet/`, `play/`, `text/` (book text), `lib/`
+- `ui/src/`: `places.css` (every colour, picture and title font of the eight places, see "Places"), `table/` (screens around the table), `stops/` (one per kind of decision), `cards/`, `sheet/`, `play/`, `text/` (book text), `lib/`
   - `lib/game.svelte.ts`: all state, undo, autosave. `lib/path.ts`: which decisions come in which order
   - `lib/forms.ts`: what each "Make your own" form asks, and which form belongs to which question. `table/Owning.svelte` draws them all
   - `lib/ahead.ts` and `lib/facts.ts`: levels 1 to 20, and what two cards are compared by
@@ -75,13 +75,22 @@ Rules data for development goes in `rules-dev/data` (git-ignored): the `data` fo
 - `node tools/sheets.mjs`: the sheet, play mode, casting and rests of every class and subclass at low, middle and high levels in a real browser; `DOH_WHAT=choices` every decision screen instead. `DOH_PART=1/3` runs a third. Run it after every change to the engine or the sheet
 - `node tools/monkey.mjs [seconds] [seed]`: eight players who click around at random and report whatever breaks, with the clicks that led there. `tools/stuck.mjs` clicks through every fault of this kind that was ever found. New seeds find new things: the seeds up to 9 found four faults in version 1.5.1 that no planned test had
 - `node tools/keys.mjs`: builds a hero by keyboard only. `tools/later.mjs`: skips everything, then fills it in; DM override. `tools/creatures.mjs`: companions, Wild Shape,
-  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/bastion.mjs`: Bastions and days between adventures. `tools/optional.mjs`: optional rules, a werewolf. `tools/allow.mjs`: what the rules forbid and the DM allows, a mage of High Sorcery. `tools/supplies.mjs`: potions, scrolls and supplies, taken and used up. `tools/grimoire.mjs`: the Grimoire. `tools/castings.mjs`: free castings and the moon phase. `tools/dice.mjs`: the dice, painted; with `DOH_GPU=1` ray traced. `tools/grain.mjs`: how clean they are while they roll. `DOH_ONE=1` runs only the first window size, for developing. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
+  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/bastion.mjs`: Bastions and days between adventures. `tools/optional.mjs`: optional rules, a werewolf. `tools/allow.mjs`: what the rules forbid and the DM allows, a mage of High Sorcery. `tools/supplies.mjs`: potions, scrolls and supplies, taken and used up. `tools/grimoire.mjs`: the Grimoire. `tools/castings.mjs`: free castings and the moon phase. `tools/places.mjs`: every screen in every place, and whether each word can be read (`DOH_PART=1` to `6`). `tools/dice.mjs`: the dice, painted; with `DOH_GPU=1` ray traced. `tools/grain.mjs`: how clean they are while they roll. `DOH_ONE=1` runs only the first window size, for developing. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
 - `npm run build`: audit, interface, rules data, exe. Fails if the data isn't the pinned release (`tools/rulesdata.ts`) or a picture is missing
 - `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file with and without a copy, a hero that can't be drawn, Windows ending the browser under it, the Grimoire, the dice, a game, earlier versions, the PDF.
   `tests/exe/quiet.ps1 "<command>" <log>` runs it on a desktop nobody sees, at low priority: no window comes up while somebody works on this PC. `tests/exe/pdf.ps1` draws a PDF with Windows' own reader. Only the exe shows what printing really looks like: its window colour once filled the margins
 - `node tools/parity.mjs` and `node tools/parity-text.mjs`: our loader and the words we show for every link, compared with 5etools' own code. Needs their `js/` and `node/` folders, see `DOH_5E_JS`
 
 On this PC, Git and Node may be missing from PATH in new shells: `C:\Program Files\Git\cmd`, `C:\Program Files\nodejs`.
+
+## Places
+The themes are places to play in: `ui/src/lib/places.ts` lists them, `ui/src/places.css` says what each looks like, `table/Places.svelte` lets the player choose. The tavern is the one everything was drawn for first.
+- **Never write a fixed colour into a screen.** Take a variable from `places.css`; its first lines say what each is for. Colours that also come half transparent are kept as three numbers (`rgb(var(--edge) / .4)`)
+- Text on the table is `--chalk`, text on paper `--ink`, text on leather and cards `--gilt`. On light tables (frost, temple) chalk is dark, in the castle ink is light: never assume which. Cards carry the class `.leather`, which sets the table's colours to those of the leather
+- `Print.svelte` always lies in the tavern, so paper and PDF never change
+- The title fonts stand in `@font-face` rules with a `size-adjust` that makes them as wide as Almendra, and without digits, so nothing runs over and numbers look the same everywhere
+- `Settings.place` is the place of the **next** start: with "a different one every time" the next one is already drawn while this one is open. `Settings.window` keeps the window's colours, which `Table.cs` needs before any page is there (`Recall`, and the bridge's `dress` when the place changes)
+- A new place: a line in `places.ts`, a block in `places.css`, jobs in `tools/textures.mjs` (table, leather, paper) and `tools/tome.mjs` (cover and initial of the Grimoire), its sources in `tools/art.mjs` and `art/CREDITS.md`. Then `node tools/places.mjs`: it lays 30 screens in every place, looks for anything cut off and measures how well every single word can be read. `tests/places.test.ts` checks that a place leaves nothing out
 
 ## Shaders
 No picture of the dice starts from nothing, or it would be blurred or full of grain. The steps of one picture: SEE (what each point shows, and its own colour) → TRACE (rays, light only) → PART and MERGE (joined with the light the last picture found at the same spots, wherever they moved) → SMOOTH → JOIN (light times colour) → SOFT, SHOW, EDGE.

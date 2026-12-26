@@ -42,15 +42,15 @@
 </div>
 
 <style>
-	.over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(8 4 2 / .58); padding: 30px; }
-	.box { width: min(720px, 100%); max-height: 640px; padding: 24px 28px 14px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(0 0 0 / .7), inset 0 0 60px rgb(120 84 34 / .3); }
+	.over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(var(--dim) / .58); padding: 30px; }
+	.box { width: min(720px, 100%); max-height: 640px; padding: 24px 28px 14px; border-radius: 5px; display: flex; flex-direction: column; box-shadow: 0 30px 60px rgb(var(--shade) / .7), inset 0 0 60px rgb(var(--edge) / .3); }
 	h2 { font: 700 27px/1.1 var(--title); color: var(--deep); }
 	h3 { font: 700 19px/1.2 var(--title); color: var(--deep); margin: 12px 0 2px 8px; }
 	.find { margin: 10px 0 8px; padding: 5px 4px; background: none; border: 0; border-bottom: 1.5px solid var(--ink-soft); font-style: italic; color: var(--ink); }
 	.find:focus { outline: none; border-color: var(--deep); }
 	.scroll { flex: 1; min-height: 0; }
 	.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; gap: 16px; width: 100%; padding: 5px 8px 6px; border-radius: 4px; color: var(--ink); font-size: 17.5px; line-height: 1.25; }
-	.row:hover, .row:focus-visible { background: rgb(122 90 34 / .16); }
+	.row:hover, .row:focus-visible { background: rgb(var(--line) / .16); }
 	small { font-size: 15px; font-style: italic; color: var(--ink-soft); text-align: right; }
 	.open { color: var(--deep); font-weight: 700; }
 	.none { font-style: italic; color: var(--ink-soft); padding: 8px; }

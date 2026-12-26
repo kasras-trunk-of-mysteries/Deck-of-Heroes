@@ -58,7 +58,7 @@
 	h2 { font: 700 30px/1.05 var(--title); color: var(--deep); overflow-wrap: anywhere; }
 	.empty { color: var(--ink-faint); }
 	.who { font-size: 17px; line-height: 1.28; margin-top: 4px; }
-	.six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 6px; margin: 17px 0 15px; padding: 13px 0; border-block: 1px solid rgb(122 90 34 / .5); text-align: center; }
+	.six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 6px; margin: 17px 0 15px; padding: 13px 0; border-block: 1px solid rgb(var(--line) / .5); text-align: center; }
 	.six div { display: grid; justify-items: center; line-height: 1; font-size: 15px; color: var(--ink-soft); }
 	span { font: 500 14px/1.1 var(--caps); color: var(--ink-soft); }
 	b { font: 700 29px/1.05 var(--title); color: var(--ink); }

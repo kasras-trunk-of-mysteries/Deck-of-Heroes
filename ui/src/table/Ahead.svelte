@@ -36,7 +36,7 @@
 	h2 { font: 700 30px/1.05 var(--title); color: var(--deep); margin-bottom: 8px; }
 	.soft { font-style: italic; color: var(--ink-soft); line-height: 1.35; margin-bottom: 10px; }
 	.list { min-height: 0; margin-right: -20px; padding-right: 20px; }
-	section { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 7px 0 8px; border-bottom: 1px solid rgb(122 90 34 / .28); }
+	section { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 7px 0 8px; border-bottom: 1px solid rgb(var(--line) / .28); }
 	b { font: 700 25px/1.1 var(--title); color: var(--ink-faint); text-align: right; }
 	.had b { color: var(--deep); }
 	.gain { display: block; font-weight: 500; font-size: 18px; line-height: 1.35; color: var(--ink); }

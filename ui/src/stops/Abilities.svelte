@@ -179,10 +179,10 @@
 	.mid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
 	.six { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 150px)); justify-content: center; gap: 14px; }
 	.stone { text-align: center; transition: opacity var(--quick); }
-	.face { position: relative; width: 100%; padding: 13px 6px 11px; display: grid; justify-items: center; color: var(--ink); border-radius: 10px 10px 46% 46% / 10px 10px 22% 22%; background: url("/tex/paper.webp") center / 500px, var(--paper); box-shadow: 0 10px 18px rgb(0 0 0 / .5), inset 0 0 26px rgb(120 84 34 / .42), inset 0 0 0 1.5px rgb(122 90 34 / .55); transition: transform var(--quick) var(--ease), box-shadow var(--quick); }
+	.face { position: relative; width: 100%; padding: 13px 6px 11px; display: grid; justify-items: center; color: var(--ink); border-radius: 10px 10px 46% 46% / 10px 10px 22% 22%; background: var(--tex-paper) center / 500px, var(--paper); box-shadow: 0 10px 18px rgb(var(--shade) / .5), inset 0 0 26px rgb(var(--edge) / .42), inset 0 0 0 1.5px rgb(var(--line) / .55); transition: transform var(--quick) var(--ease), box-shadow var(--quick); }
 	button.face:not(:disabled):hover { transform: translateY(-3px); }
-	.held .face { transform: translateY(-9px); box-shadow: 0 20px 26px rgb(0 0 0 / .55), inset 0 0 26px rgb(120 84 34 / .4), 0 0 0 3px var(--brass); }
-	.up .face { box-shadow: 0 10px 18px rgb(0 0 0 / .5), inset 0 0 26px rgb(120 84 34 / .42), 0 0 0 3px var(--brass); }
+	.held .face { transform: translateY(-9px); box-shadow: 0 20px 26px rgb(var(--shade) / .55), inset 0 0 26px rgb(var(--edge) / .4), 0 0 0 3px var(--brass); }
+	.up .face { box-shadow: 0 10px 18px rgb(var(--shade) / .5), inset 0 0 26px rgb(var(--edge) / .42), 0 0 0 3px var(--brass); }
 	.name { font: 500 17px/1.1 var(--caps); color: var(--ink-soft); }
 	.score { font: 700 68px/1 var(--title); color: var(--deep); margin-top: 5px; }
 	label.face { padding-bottom: 14px; margin-bottom: 9px; }
@@ -195,13 +195,14 @@
 	label.face:has(input) { cursor: text; }
 	/* The whole stone lights up instead of the field */
 	input.score:focus-visible { outline: none; }
-	label.face:focus-within { box-shadow: 0 10px 18px rgb(0 0 0 / .5), inset 0 0 26px rgb(120 84 34 / .42), 0 0 0 3px var(--brass); }
+	label.face:focus-within { box-shadow: 0 10px 18px rgb(var(--shade) / .5), inset 0 0 26px rgb(var(--edge) / .42), 0 0 0 3px var(--brass); }
 	.mod { min-height: 25px; font: 700 21px/1.2 var(--title); }
-	.dim { opacity: .42; }
+	/* A locked one fades, but not the DM's way around it */
+	.dim > :not(.steps) { opacity: .42; }
 	.steps { height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
-	.steps button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--brass-dark); background: rgb(20 10 5 / .6); color: var(--brass-light); font: 700 23px/1 var(--title); text-align: center; }
+	.steps button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--brass-dark); background: rgb(var(--well) / .6); color: var(--brass-light); font: 700 23px/1 var(--title); text-align: center; }
 	.steps .allow { width: auto; height: auto; padding: 2px 4px; border: 0; background: none; font: italic 15px/1.2 var(--text); }
-	.steps button:hover:not(:disabled) { background: rgb(96 64 22 / .75); }
+	.steps button:hover:not(:disabled) { background: rgb(var(--lit) / .75); }
 	.steps button:disabled { opacity: .28; }
 	.steps i { min-width: 24px; font: 700 20px/1 var(--title); color: var(--brass-light); }
 	p { font-size: 14.5px; line-height: 1.25; color: var(--chalk-soft); font-style: italic; text-wrap: balance; }

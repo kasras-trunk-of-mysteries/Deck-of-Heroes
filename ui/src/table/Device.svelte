@@ -32,5 +32,5 @@
 	.vine { width: 170px; }
 	path, circle { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 	.full { fill: currentColor; }
-	.light { fill: #efe2c4; stroke: none; }
+	.light { fill: color-mix(in srgb, var(--paper), var(--paper-light) 35%); stroke: none; }
 </style>

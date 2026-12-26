@@ -82,5 +82,5 @@
 	main { min-width: 0; min-height: 0; }
 	.stage { height: 100%; display: flex; flex-direction: column; }
 	.fill { flex: 1; min-height: 0; }
-	.right { min-height: 0; display: flex; filter: drop-shadow(0 18px 22px rgb(0 0 0 / .55)); }
+	.right { min-height: 0; display: flex; filter: drop-shadow(0 18px 22px rgb(var(--shade) / .55)); }
 </style>

@@ -31,13 +31,13 @@
 	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin: 15px 0 2px; }
 	svg { width: 26px; height: 26px; flex: none; margin-top: 1px; }
 	circle { fill: rgb(60 44 26 / .82); stroke: var(--ink-soft); stroke-width: 1; }
-	path { fill: #fbf1d3; stroke: rgb(122 90 34 / .7); stroke-width: .6; }
+	path { fill: #fbf1d3; stroke: rgb(var(--line) / .7); stroke-width: .6; }
 	b { font-weight: 700; font-size: 17px; }
 	.now { display: flex; gap: 11px; padding: 4px 0 5px; }
 	.now p { font-size: 15.5px; line-height: 1.3; color: var(--ink); margin-top: 1px; }
 	.soft { font-size: 15px; font-style: italic; color: var(--ink-soft); line-height: 1.4; }
-	.pick { display: flex; gap: 11px; align-items: center; width: 100%; text-align: left; padding: 6px 4px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); }
-	.pick:hover, .pick:focus-visible { background: rgb(122 90 34 / .14); color: var(--deep); }
+	.pick { display: flex; gap: 11px; align-items: center; width: 100%; text-align: left; padding: 6px 4px; border-bottom: 1px solid rgb(var(--line) / .28); color: var(--ink); }
+	.pick:hover, .pick:focus-visible { background: rgb(var(--line) / .14); color: var(--deep); }
 	small { display: block; font-size: 14.5px; font-style: italic; color: var(--ink-soft); }
 	.quiet { font-size: 14px; }
 </style>

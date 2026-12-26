@@ -72,11 +72,11 @@
 
 <style>
 	.page { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 620px); justify-content: center; align-items: stretch; gap: 26px; }
-	.face { position: relative; align-self: center; border-radius: 12px; overflow: hidden; border: 1.5px solid #b08a45; box-shadow: var(--shadow); background: #1a0f08; padding: 7px; }
+	.face { position: relative; align-self: center; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--rim); box-shadow: var(--shadow); background: var(--card); padding: 7px; }
 	.face img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 7px; }
-	.face span { display: block; text-align: center; padding: 8px 0 3px; font-style: italic; color: var(--chalk-soft); }
-	.face:hover span { color: var(--brass-light); }
-	.leaf { border-radius: 5px; padding: 24px 34px; box-shadow: var(--shadow), inset 0 0 50px rgb(120 84 34 / .3); }
+	.face span { display: block; text-align: center; padding: 8px 0 3px; font-style: italic; color: var(--gilt-dim); }
+	.face:hover span { color: var(--gilt); }
+	.leaf { border-radius: 5px; padding: 24px 34px; box-shadow: var(--shadow), inset 0 0 50px rgb(var(--edge) / .3); }
 	.name { width: 100%; background: none; border: 0; border-bottom: 2px solid var(--ink-soft); font: 700 38px/1.2 var(--title); color: var(--deep); padding: 0 2px 3px; }
 	.name::placeholder { color: var(--ink-faint); }
 	.name:focus, textarea:focus { outline: none; border-color: var(--deep); }
@@ -98,14 +98,14 @@
 	.pick:hover { color: var(--deep); }
 	.pick small { margin-left: 10px; font-style: italic; color: var(--ink-soft); }
 	.say { font-size: 16px; font-style: italic; margin-top: 7px; }
-	textarea { width: 100%; resize: none; background: rgb(255 248 230 / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 4px 6px; color: var(--ink); }
+	textarea { width: 100%; resize: none; background: rgb(var(--field) / .35); border: 0; border-bottom: 1.5px solid var(--ink-faint); padding: 4px 6px; color: var(--ink); }
 	.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
-	.wall button { border-radius: 7px; overflow: hidden; box-shadow: 0 4px 8px rgb(60 36 10 / .5); }
+	.wall button { border-radius: 7px; overflow: hidden; box-shadow: 0 4px 8px rgb(var(--fold) / .5); }
 	.wall img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 	.wall .on { outline: 3px solid var(--deep); }
 	.wait { font-style: italic; }
-	.stamp { position: absolute; right: calc(50% - 430px); bottom: 24px; width: 168px; animation: stamp .42s cubic-bezier(.3, 0, .2, 1); filter: drop-shadow(0 6px 8px rgb(0 0 0 / .5)); }
-	.wax { fill: #8d221c; stroke: #5b110d; stroke-width: 2; }
-	.cut { fill: none; stroke: #5b110d; stroke-width: 2.4; stroke-linejoin: round; }
+	.stamp { position: absolute; right: calc(50% - 430px); bottom: 24px; width: 168px; animation: stamp .42s cubic-bezier(.3, 0, .2, 1); filter: drop-shadow(0 6px 8px rgb(var(--shade) / .5)); }
+	.wax { fill: var(--wax); stroke: var(--wax-dark); stroke-width: 2; }
+	.cut { fill: none; stroke: var(--wax-dark); stroke-width: 2.4; stroke-linejoin: round; }
 	@keyframes stamp { from { transform: scale(2.6) rotate(-16deg); opacity: 0; } 62% { transform: scale(.93); opacity: 1; } to { transform: none; } }
 </style>

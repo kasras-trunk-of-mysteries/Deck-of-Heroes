@@ -31,7 +31,7 @@
 
 <style>
 	.mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-	.gem { width: 190px; height: 210px; display: grid; place-content: center; text-align: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, color-mix(in srgb, var(--deep), #fff 12%), var(--deep) 45%, var(--deep-dark)); color: var(--brass-light); }
+	.gem { width: 190px; height: 210px; display: grid; place-content: center; text-align: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, color-mix(in srgb, var(--cls), #fff 12%), var(--cls) 45%, var(--cls-dark)); color: var(--gilt); }
 	.thrown { animation: land .42s cubic-bezier(.2, .7, .3, 1); }
 	@keyframes land { from { transform: translateY(-90px) rotate(-200deg) scale(.7); opacity: 0; } }
 	small { font: 500 18px/1 var(--caps); }

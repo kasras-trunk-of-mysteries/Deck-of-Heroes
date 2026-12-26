@@ -171,9 +171,9 @@
 </Foot>
 
 <style>
-	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); filter: drop-shadow(0 20px 26px rgb(0 0 0 / .55)); max-width: 1020px; width: 100%; margin: 0 auto; }
-	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 18px 0 12px; border-radius: 5px 0 0 5px; box-shadow: inset -26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
-	.right { border-radius: 0 5px 5px 0; box-shadow: inset 26px 0 30px -18px rgb(70 42 12 / .5), inset 0 0 40px rgb(120 84 34 / .25); }
+	.book { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); filter: drop-shadow(0 20px 26px rgb(var(--shade) / .55)); max-width: 1020px; width: 100%; margin: 0 auto; }
+	.leaf { min-height: 0; display: flex; flex-direction: column; padding: 18px 0 12px; border-radius: 5px 0 0 5px; box-shadow: inset -26px 0 30px -18px rgb(var(--fold) / .5), inset 0 0 40px rgb(var(--edge) / .25); }
+	.right { border-radius: 0 5px 5px 0; box-shadow: inset 26px 0 30px -18px rgb(var(--fold) / .5), inset 0 0 40px rgb(var(--edge) / .25); }
 	.scroll { flex: 1; min-height: 0; }
 	.list { padding: 0 18px 8px 16px; }
 	.text { padding: 6px 30px 18px 34px; }
@@ -186,12 +186,12 @@
 	.dm { font-size: 14.5px; color: var(--deep); }
 	.list > h3:first-child { margin-top: 2px; }
 	.row { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 9px; width: 100%; padding: 5px 8px 6px; border-radius: 4px; color: var(--ink); }
-	.row.see { background: rgb(122 90 34 / .15); }
+	.row.see { background: rgb(var(--line) / .15); }
 	.name { font-weight: 500; font-size: 18px; line-height: 1.25; }
 	.name em { margin-left: 8px; font-size: 14px; color: var(--deep); }
 	.note { font-size: 14.5px; font-style: italic; color: var(--ink-soft); text-align: right; line-height: 1.2; max-width: 190px; }
 	.mark { align-self: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--ink-faint); transition: background var(--quick), border-color var(--quick), scale var(--quick); }
-	.on .mark { border-color: var(--deep-dark); background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--deep), #fff 32%), var(--deep) 55%, var(--deep-dark)); scale: 1.12; box-shadow: 0 1px 2px rgb(0 0 0 / .4); }
+	.on .mark { border-color: var(--deep-dark); background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--deep), #fff 32%), var(--deep) 55%, var(--deep-dark)); scale: 1.12; box-shadow: 0 1px 2px rgb(var(--shade) / .4); }
 	.on .name { font-weight: 700; }
 	.off .mark { border-style: dashed; }
 	.off .name { color: var(--ink-soft); text-align: left; }
@@ -206,5 +206,5 @@
 	.stop { font-style: italic; font-weight: 700; color: var(--deep); margin-bottom: 10px; }
 	.none { color: var(--ink-soft); font-style: italic; padding: 12px; }
 	.count { font-style: italic; color: var(--chalk-soft); }
-	.bad { color: #f0b48a; }
+	.bad { color: var(--warn); }
 </style>

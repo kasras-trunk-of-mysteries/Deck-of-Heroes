@@ -177,29 +177,29 @@
 	/* An old book, lying open: tooled leather below, then the cut edges of all its leaves, then the two that are read */
 	.tome {
 		--text: "Clear Numbers", "IM Fell English", "Alegreya", serif; --caps: "Clear Numbers", "IM Fell English SC", "Alegreya SC", serif;
-		--ink: #26170b; --ink-soft: #654526; --line: rgb(96 60 22 / .34);
+		--ink: var(--page-ink); --ink-soft: var(--page-soft); --red: var(--page-red);
 		position: relative; isolation: isolate; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; max-width: 1250px; margin: 10px auto 0; padding: 17px 31px 23px;
-		font-family: var(--text); font-size: 18px; perspective: 2400px; filter: drop-shadow(0 24px 26px rgb(0 0 0 / .65));
+		font-family: var(--text); font-size: 18px; perspective: 2400px; filter: drop-shadow(0 24px 26px rgb(var(--shade) / .65));
 	}
-	.cover { position: absolute; inset: 0; z-index: -3; border-radius: 7px; border: 26px solid transparent; border-image: url("/tex/cover.webp") 60 fill / 26px stretch; box-shadow: inset 0 0 0 1px rgb(20 4 2 / .8), inset 0 0 22px rgb(20 4 2 / .75); }
-	.cover::after { content: ""; position: absolute; inset: -26px; border-radius: 7px; background: linear-gradient(90deg, transparent calc(50% - 34px), rgb(12 2 1 / .75) calc(50% - 16px), rgb(88 30 24 / .5) 50%, rgb(12 2 1 / .75) calc(50% + 16px), transparent calc(50% + 34px)), radial-gradient(ellipse at 45% 20%, rgb(255 214 140 / .14), rgb(16 4 2 / .38) 90%); }
+	.cover { position: absolute; inset: 0; z-index: -3; border-radius: 7px; border: 26px solid transparent; border-image: var(--tex-cover) 60 fill / 26px stretch; box-shadow: inset 0 0 0 1px rgb(20 4 2 / .8), inset 0 0 22px rgb(20 4 2 / .75); }
+	.cover::after { content: ""; position: absolute; inset: -26px; border-radius: 7px; background: linear-gradient(90deg, transparent calc(50% - 34px), rgb(12 2 1 / .75) calc(50% - 16px), rgb(var(--spine) / .5) 50%, rgb(12 2 1 / .75) calc(50% + 16px), transparent calc(50% + 34px)), radial-gradient(ellipse at 45% 20%, rgb(255 214 140 / .14), rgb(16 4 2 / .38) 90%); }
 	/* The striped silk sewn over the ends of the spine */
-	.band { position: absolute; left: calc(50% - 25px); top: 11px; width: 50px; height: 9px; z-index: -1; border-radius: 50% 50% 0 0 / 80% 80% 0 0; background: linear-gradient(rgb(255 240 200 / .25), rgb(30 8 2 / .55)), repeating-linear-gradient(97deg, #7a1d18 0 4px, #dcc07c 4px 8px); }
+	.band { position: absolute; left: calc(50% - 25px); top: 11px; width: 50px; height: 9px; z-index: -1; border-radius: 50% 50% 0 0 / 80% 80% 0 0; background: linear-gradient(rgb(255 240 200 / .25), rgb(30 8 2 / .55)), repeating-linear-gradient(97deg, var(--silk) 0 4px, var(--silk-light) 4px 8px); }
 	.low { top: auto; bottom: 14px; border-radius: 0 0 50% 50% / 0 0 80% 80%; }
-	.stack { position: absolute; z-index: -2; top: 23px; bottom: 15px; left: calc(29px - 11px * var(--deep-in)); right: 50%; border-radius: 3px 0 0 5px; background: linear-gradient(90deg, rgb(60 32 8 / .5), transparent 16px), linear-gradient(0deg, rgb(60 32 8 / .55), transparent 9px), repeating-linear-gradient(0deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px) bottom / 100% 10px no-repeat, repeating-linear-gradient(90deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px); box-shadow: 0 2px 5px rgb(10 2 0 / .7); }
-	.far { left: 50%; right: calc(18px + 11px * var(--deep-in)); border-radius: 0 3px 5px 0; background: linear-gradient(270deg, rgb(60 32 8 / .5), transparent 16px), linear-gradient(0deg, rgb(60 32 8 / .55), transparent 9px), repeating-linear-gradient(0deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px) bottom / 100% 10px no-repeat, repeating-linear-gradient(90deg, #cfb586 0 1px, #937443 1px 2px, #dfc99b 2px 3px, #b1935e 3px 4px); }
+	.stack { position: absolute; z-index: -2; top: 23px; bottom: 15px; left: calc(29px - 11px * var(--deep-in)); right: 50%; border-radius: 3px 0 0 5px; background: linear-gradient(90deg, rgb(var(--page-shade) / .5), transparent 16px), linear-gradient(0deg, rgb(var(--page-shade) / .55), transparent 9px), repeating-linear-gradient(0deg, var(--leaf-a) 0 1px, var(--leaf-b) 1px 2px, var(--leaf-c) 2px 3px, var(--leaf-d) 3px 4px) bottom / 100% 10px no-repeat, repeating-linear-gradient(90deg, var(--leaf-a) 0 1px, var(--leaf-b) 1px 2px, var(--leaf-c) 2px 3px, var(--leaf-d) 3px 4px); box-shadow: 0 2px 5px rgb(10 2 0 / .7); }
+	.far { left: 50%; right: calc(18px + 11px * var(--deep-in)); border-radius: 0 3px 5px 0; background: linear-gradient(270deg, rgb(var(--page-shade) / .5), transparent 16px), linear-gradient(0deg, rgb(var(--page-shade) / .55), transparent 9px), repeating-linear-gradient(0deg, var(--leaf-a) 0 1px, var(--leaf-b) 1px 2px, var(--leaf-c) 2px 3px, var(--leaf-d) 3px 4px) bottom / 100% 10px no-repeat, repeating-linear-gradient(90deg, var(--leaf-a) 0 1px, var(--leaf-b) 1px 2px, var(--leaf-c) 2px 3px, var(--leaf-d) 3px 4px); }
 
-	.leaf { position: relative; isolation: isolate; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 17px 0 24px; background: none; box-shadow: none; text-shadow: 0 0 .7px rgb(60 30 8 / .45); }
+	.leaf { position: relative; isolation: isolate; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 17px 0 24px; background: none; box-shadow: none; text-shadow: 0 0 .7px rgb(var(--page-shade) / .45); }
 	.leaf::before { content: ""; position: absolute; inset: 0; z-index: -1; -webkit-mask: var(--cut) center / 100% 100% no-repeat; mask: var(--cut) center / 100% 100% no-repeat; }
 	.verso { --cut: url("/tex/cut-left.svg"); }
 	.recto { --cut: url("/tex/cut-right.svg"); }
 	/* The paper swells beside the fold and darkens where hands and air have reached it */
-	.verso::before, :global(.turning .blank-side)::before { background: linear-gradient(270deg, rgb(48 24 5 / .72), rgb(66 36 9 / .36) 3.5%, rgb(90 54 18 / .13) 9%, transparent 15%, rgb(255 248 224 / .34) 23%, transparent 42%), radial-gradient(ellipse 74% 70% at 54% 48%, transparent 62%, rgb(110 62 16 / .34) 100%), linear-gradient(90deg, rgb(92 50 12 / .42), transparent 7%), url("/tex/leaf-left.webp") center / 100% 100%; }
-	.recto::before { background: linear-gradient(90deg, rgb(48 24 5 / .72), rgb(66 36 9 / .36) 3.5%, rgb(90 54 18 / .13) 9%, transparent 15%, rgb(255 248 224 / .34) 23%, transparent 42%), radial-gradient(ellipse 74% 70% at 46% 48%, transparent 62%, rgb(110 62 16 / .34) 100%), linear-gradient(270deg, rgb(92 50 12 / .42), transparent 7%), url("/tex/leaf-right.webp") center / 100% 100%; }
+	.verso::before, :global(.turning .blank-side)::before { background: linear-gradient(270deg, rgb(var(--page-shade) / .72), rgb(var(--page-shade) / .36) 3.5%, rgb(var(--page-shade) / .11) 9%, transparent 15%, rgb(var(--sheen) / .34) 23%, transparent 42%), radial-gradient(ellipse 74% 70% at 54% 48%, transparent 62%, rgb(var(--page-shade) / .27) 100%), linear-gradient(90deg, rgb(var(--page-shade) / .36), transparent 7%), linear-gradient(var(--page), var(--page)), url("/tex/leaf-left.webp") center / 100% 100%; background-blend-mode: normal, normal, normal, multiply, normal; }
+	.recto::before { background: linear-gradient(90deg, rgb(var(--page-shade) / .72), rgb(var(--page-shade) / .36) 3.5%, rgb(var(--page-shade) / .11) 9%, transparent 15%, rgb(var(--sheen) / .34) 23%, transparent 42%), radial-gradient(ellipse 74% 70% at 46% 48%, transparent 62%, rgb(var(--page-shade) / .27) 100%), linear-gradient(270deg, rgb(var(--page-shade) / .36), transparent 7%), linear-gradient(var(--page), var(--page)), url("/tex/leaf-right.webp") center / 100% 100%; background-blend-mode: normal, normal, normal, multiply, normal; }
 	/* The thread that holds the leaves, and the dark between them */
 	.fold { position: absolute; z-index: 2; pointer-events: none; left: calc(50% - 3px); top: 25px; bottom: 29px; width: 6px; background: linear-gradient(90deg, transparent, rgb(26 10 2 / .8), transparent); }
-	.fold::after { content: ""; position: absolute; left: 2px; width: 2px; top: 9%; bottom: 9%; background: repeating-linear-gradient(0deg, #d9c593 0 26px, transparent 26px 33.3%); opacity: .75; }
-	.ribbon { position: absolute; z-index: 3; pointer-events: none; left: calc(50% + 9px); bottom: -9px; width: 11px; height: 92px; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 190 160 / .16) 45%, rgb(0 0 0 / .3)), #7d1a17; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%); -webkit-mask: linear-gradient(transparent, #000 46%); mask: linear-gradient(transparent, #000 46%); }
+	.fold::after { content: ""; position: absolute; left: 2px; width: 2px; top: 9%; bottom: 9%; background: repeating-linear-gradient(0deg, var(--leaf-c) 0 26px, transparent 26px 33.3%); opacity: .75; }
+	.ribbon { position: absolute; z-index: 3; pointer-events: none; left: calc(50% + 9px); bottom: -9px; width: 11px; height: 92px; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 190 160 / .16) 45%, rgb(0 0 0 / .3)), var(--ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%); -webkit-mask: linear-gradient(transparent, #000 46%); mask: linear-gradient(transparent, #000 46%); }
 
 	.head { flex: none; height: 22px; padding: 0 34px; font: 400 15.5px/20px var(--caps); letter-spacing: .05em; text-align: center; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.top { padding: 2px 44px 6px 36px; }
@@ -207,7 +207,7 @@
 	input::placeholder { color: var(--ink-soft); opacity: .85; font-style: italic; }
 	input:focus { outline: none; border-color: var(--deep); }
 	.only { font-size: 16.5px; margin-top: 6px; color: var(--ink-soft); }
-	.in { flex: 1; min-height: 0; padding: 4px 44px 10px 36px; scrollbar-color: rgb(110 70 28 / .5) transparent; }
+	.in { flex: 1; min-height: 0; padding: 4px 44px 10px 36px; scrollbar-color: rgb(var(--line) / .5) transparent; }
 	.recto .in { padding: 4px 34px 10px 48px; }
 	.kinds { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 -6px 2px; font-size: 16.5px; }
 	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin: 13px 0 3px; }
@@ -215,15 +215,15 @@
 	/* A list as the old indexes have it: the first letter touched in red, what follows set in */
 	.row { display: block; width: 100%; padding: 3.5px 0 3.5px 18px; text-indent: -18px; color: var(--ink); line-height: 1.24; overflow-wrap: anywhere; }
 	.row b { display: inline-block; text-indent: 0; font-weight: 400; font-size: 19px; }
-	.row b::first-letter { color: #97231b; }
-	.row:hover b, .here b { color: #97231b; }
+	.row b::first-letter { color: var(--red); }
+	.row:hover b, .here b { color: var(--red); }
 	.here b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 	.group { display: flex; align-items: baseline; gap: 8px; padding: 6px 0 7px; text-indent: 0; }
 	.group::after { content: ""; order: 1; flex: 1; height: 2px; background: radial-gradient(circle, var(--ink-soft) 1px, transparent 1.2px) 0 0 / 8px 2px; opacity: .8; }
 	.group b { font-size: 21px; }
 	.group small { order: 2; font: 400 18px/1 var(--text); }
 	.said { display: block; text-indent: 0; font-size: 16px; line-height: 1.3; color: var(--ink-soft); margin-top: 1px; }
-	mark { background: none; color: #97231b; }
+	mark { background: none; color: var(--red); }
 	.more { margin: 5px 0 0 -6px; }
 	.hint { font-style: italic; color: var(--ink-soft); margin: 8px 0; }
 	.reading { padding: 4px 36px 0; font: italic 15px/1.2 var(--text); color: var(--ink-soft); }
@@ -235,7 +235,7 @@
 	/* The text of the page */
 	.recto :global(.entry) { font-size: 18.5px; line-height: 1.36; }
 	.recto :global(.entry table) { font-size: 1em; }
-	.recto :global(.painted::first-letter) { float: left; font: 700 54px/58px "Almendra", serif; padding: 4px 12px 4px 13px; margin: 5px 11px 0 0; color: #f6e7bd; background: url("/tex/initial.svg") center / 100% 100%; text-shadow: 0 1px 3px #2a0603; }
+	.recto :global(.painted::first-letter) { float: left; font: 700 54px/58px "Almendra", serif; padding: 4px 12px 4px 13px; margin: 5px 11px 0 0; color: #f6e7bd; background: var(--tex-initial) center / 100% 100%; text-shadow: 0 1px 3px #2a0603; }
 
 	/* A leaf on its way over */
 	:global(.turning) { position: absolute; z-index: 4; transform-origin: 0 50%; transform-style: preserve-3d; pointer-events: none; animation: over .46s cubic-bezier(.45, .05, .5, 1) forwards; }

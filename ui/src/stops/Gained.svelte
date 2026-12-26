@@ -25,6 +25,6 @@
 </Foot>
 
 <style>
-	.leaf { flex: 0 1 auto; min-height: 0; width: min(720px, 100%); margin: auto; padding: 26px 40px; border-radius: 5px; box-shadow: var(--shadow), inset 0 0 50px rgb(120 84 34 / .3); }
+	.leaf { flex: 0 1 auto; min-height: 0; width: min(720px, 100%); margin: auto; padding: 26px 40px; border-radius: 5px; box-shadow: var(--shadow), inset 0 0 50px rgb(var(--edge) / .3); }
 	article + article { margin-top: 18px; }
 </style>

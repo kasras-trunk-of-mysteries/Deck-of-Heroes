@@ -87,15 +87,15 @@
 	h3 { font: 700 20px/1.2 var(--title); color: var(--deep); margin: 14px 0 2px; }
 	.in { min-height: 0; margin-right: -20px; padding-right: 20px; }
 	.in > h3:first-child { margin-top: 0; }
-	.ways { border-top: 1px solid rgb(122 90 34 / .5); }
-	.ways button { display: block; width: 100%; padding: 11px 6px 12px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); text-align: left; }
-	.ways button:hover, .ways button:focus-visible { background: rgb(122 90 34 / .14); }
+	.ways { border-top: 1px solid rgb(var(--line) / .5); }
+	.ways button { display: block; width: 100%; padding: 11px 6px 12px; border-bottom: 1px solid rgb(var(--line) / .28); color: var(--ink); text-align: left; }
+	.ways button:hover, .ways button:focus-visible { background: rgb(var(--line) / .14); }
 	.ways b { display: block; font: 700 23px/1.2 var(--title); color: var(--deep); }
 	small { font-style: italic; font-size: 15px; color: var(--ink-soft); line-height: 1.35; }
 	.dice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 4px 0; }
 	.dice .words { padding-inline: 0; }
 	.quiet { font-size: 14.5px; opacity: .8; }
-	input[type="number"] { width: 60px; height: auto; text-align: center; background: rgb(255 248 230 / .45); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 3px; font: 700 19px/1 var(--title); color: var(--ink); }
+	input[type="number"] { width: 60px; height: auto; text-align: center; background: rgb(var(--field) / .45); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 3px; font: 700 19px/1 var(--title); color: var(--ink); }
 	input[type="checkbox"] { accent-color: var(--deep); width: 17px; height: 17px; flex: none; }
 	ul { padding-left: 1.1em; line-height: 1.4; }
 	.soft { font-style: italic; color: var(--ink-soft); }

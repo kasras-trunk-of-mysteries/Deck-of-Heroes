@@ -94,11 +94,11 @@
 	header { margin-bottom: 12px; }
 	h2 { font: 700 34px/1.05 var(--title); color: var(--deep); }
 	.kind { font: italic 16px/1.3 var(--text); color: var(--ink-soft); margin-top: 3px; }
-	dl { margin: 0 0 14px; padding: 9px 0; border-block: 1px solid rgb(122 90 34 / .5); display: grid; gap: 1px; font-size: 16px; line-height: 1.38; }
+	dl { margin: 0 0 14px; padding: 9px 0; border-block: 1px solid rgb(var(--line) / .5); display: grid; gap: 1px; font-size: 16px; line-height: 1.38; }
 	dl div { display: flex; gap: .5em; }
 	dt { font-weight: 700; white-space: nowrap; }
 	dd { margin: 0; }
-	hr { border: 0; border-top: 1px solid rgb(122 90 34 / .5); margin: 20px 0 14px; }
+	hr { border: 0; border-top: 1px solid rgb(var(--line) / .5); margin: 20px 0 14px; }
 	.said { font-style: italic; margin: 0 0 8px; }
 	.small h2 { font-size: 28px; }
 	.small { font-size: 16.5px; }

@@ -39,7 +39,7 @@
 	h3 { font: 700 20px/1.2 var(--title); color: var(--deep); margin: 14px 0 2px; }
 	.soft { font-style: italic; color: var(--ink-soft); line-height: 1.35; }
 	.list { min-height: 0; margin-right: -20px; padding-right: 20px; }
-	.row { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: baseline; padding: 6px 0 7px; border-bottom: 1px solid rgb(122 90 34 / .28); }
+	.row { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: baseline; padding: 6px 0 7px; border-bottom: 1px solid rgb(var(--line) / .28); }
 	b { font: 700 18px/1 var(--title); }
 	small { display: block; font-size: 14.5px; font-style: italic; color: var(--ink-soft); line-height: 1.25; }
 	.link { font-style: italic; color: var(--ink-soft); white-space: nowrap; }

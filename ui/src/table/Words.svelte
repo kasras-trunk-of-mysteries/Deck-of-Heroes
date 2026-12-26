@@ -17,7 +17,7 @@
 <style>
 	.find { display: grid; gap: 3px; }
 	.soft { font-style: italic; color: var(--ink-soft); }
-	input { width: 100%; height: auto; background: rgb(255 248 230 / .4); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 6px 8px; color: var(--ink); font-size: 17px; }
+	input { width: 100%; height: auto; background: rgb(var(--field) / .4); border: 0; border-bottom: 1.5px solid var(--ink-soft); padding: 6px 8px; color: var(--ink); font-size: 17px; }
 	ul { list-style: none; padding: 6px 0 0; margin: 0; font-size: 17px; line-height: 1.5; }
 	small { font-style: italic; color: var(--ink-soft); margin-left: 6px; }
 </style>
