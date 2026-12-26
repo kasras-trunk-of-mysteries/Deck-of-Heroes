@@ -1,5 +1,6 @@
 <script lang="ts">
 	// One field that finds a thing: type a few letters, take one of the closest.
+	import {keyed} from "../lib/keyed.ts";
 	import type {Thing} from "../lib/forms.ts";
 	import {search} from "../lib/search.ts";
 	let {of, hold, label, value, onpick, onclear}: {of: () => Thing[]; hold: string; label: string; /** What is chosen already. */ value?: string; onpick: (id: string) => void; onclear?: () => void} = $props();
@@ -14,7 +15,7 @@
 <div class="seek" onfocusout={e => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) open = false; }}>
 	{#if value}<span class="has">{now?.label ?? value}</span><button class="words" aria-label="{label}: choose another" onclick={() => (onclear ? onclear() : onpick(""))}>take back</button>
 	{:else}<input class="field" type="text" autocomplete="off" spellcheck="false" placeholder={hold} aria-label={label} bind:value={find} onfocus={() => (open = true)} oninput={() => (open = true)} onkeydown={e => { if (e.key === "Enter" && found[0]) { e.preventDefault(); take(found[0].id); } if (e.key === "Escape" && open) { e.stopPropagation(); open = false; } }}>
-		{#if open}<div class="found scroll">{#each found as t (t.id)}<button onclick={() => take(t.id)}>{t.label}{#if t.note}<small>{t.note}</small>{/if}</button>{:else}<p>Nothing by that name.</p>{/each}</div>{/if}{/if}
+		{#if open}<div class="found scroll">{#each keyed(found, t => t.id) as {one: t, nth} (nth)}<button onclick={() => take(t.id)}>{t.label}{#if t.note}<small>{t.note}</small>{/if}</button>{:else}<p>Nothing by that name.</p>{/each}</div>{/if}{/if}
 </div>
 
 <style>

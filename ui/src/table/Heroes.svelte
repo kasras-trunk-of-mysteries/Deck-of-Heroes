@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The table: every saved hero as a card, and a fresh deck for the next one.
 	import {artOf} from "../cards/deck.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {heroLine} from "../lib/look.ts";
 	import {portrait} from "../lib/portrait.ts";
@@ -20,9 +21,9 @@
 		<button class="hero new" onclick={() => (game.stage = "edition")}>
 			<img src={artOf("table/new hero")} alt=""><h2>New hero</h2><p>Take a seat and draw your first card.</p>
 		</button>
-		{#each game.heroes as h, i (h.id)}
+		{#each keyed(game.heroes, h => h.id) as {one: h, nth}, i (nth)}
 			<div class="wrap" style:rotate="{tilt(i)}deg" role="group" aria-label={h.name || "Unnamed hero"} onmouseleave={() => (held = null)}>
-				<button class="hero" onclick={() => game.take(h)}><img src={portrait(h)} alt=""><h2>{h.name || "Unnamed"}</h2><p>{heroLine(db, h)}</p></button>
+				<button class="hero" onclick={() => game.take(h)}><svelte:boundary><img src={portrait(h)} alt=""><h2>{h.name || "Unnamed"}</h2><p>{heroLine(db, h)}</p>{#snippet failed()}<h2>{h.name || "Unnamed"}</h2><p>This card can't be read. The three dots lead back to an earlier version.</p>{/snippet}</svelte:boundary></button>
 				<button class="more words" aria-label="More for {h.name || 'this hero'}" onclick={() => (held = held === h.id ? null : h.id)}>…</button>
 				{#if held === h.id}<div class="menu paper"><button onclick={() => { game.copy(h); held = null; }}>Make a copy</button><button onclick={() => { game.history = h; held = null; }}>Go back to an earlier version</button><button onclick={() => game.discard(h)}>Remove from the table</button></div>{/if}
 			</div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The hero's Bastion: its rooms, who works there, and what gold can add to it.
 	import {basicPrices, cap, SPACES, WALL, type Room, type Space} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {choiceDone} from "../lib/path.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
@@ -48,15 +49,15 @@
 	{#if !b}<p class="line">{no ? "Not at your table." : "From level 5 your hero can have a home of their own, with rooms and people that work for them."} <button class="link" onclick={() => game.edit("bastion")}>{no ? "Change this" : "Build one, or say that your table doesn't"}</button></p>
 	{:else}
 		<label class="line">Its name <input class="name" type="text" maxlength="60" placeholder="The Rusty Flagon" value={b.name} oninput={e => { const v = e.currentTarget.value; game.bastion(x => { if (v.trim()) x.name = v; else delete x.name; }, "name"); }}></label>
-		{#if open.length}<p class="line">Still to choose: {#each open as c, i (c.id)}{i ? ", " : ""}<button class="link" onclick={() => game.edit(c.id)}>{c.title}</button>{/each}</p>{/if}
+		{#if open.length}<p class="line">Still to choose: {#each keyed(open, c => c.id) as {one: c, nth}, i (nth)}{i ? ", " : ""}<button class="link" onclick={() => game.edit(c.id)}>{c.title}</button>{/each}</p>{/if}
 		{#each [true, false] as special (special)}
-			{#each b.rooms.filter(r => r.special === special) as r (r.id)}
+			{#each keyed(b.rooms.filter(r => r.special === special), r => r.id) as {one: r, nth} (nth)}
 				<details>
 					<summary><span>{r.name}<small>{[r.work?.some(w => w.id === r.id) ? `still being built, ${r.work[0].days} days` : cap(r.space), ...r.set, r.haunted ? "Haunted" : "", r.who].filter(Boolean).join(", ")}</small></span>{#if r.orders.length}<em>{[...new Set(r.orders.map(o => o.order))].join(", ")}</em>{/if}</summary>
 					<div class="entry">
 						<label class="line">{r.special ? `Who works here (${many(r.hirelings, "person").replace("persons", "people")})` : "What is special about it"} <input class="who" type="text" maxlength="160" value={r.who ?? ""} oninput={e => { const v = e.currentTarget.value; game.bastion(x => { const w = {...x.who}; if (v.trim()) w[r.id] = v; else delete w[r.id]; if (Object.keys(w).length) x.who = w; else delete x.who; }, `who:${r.id}`); }}></label>
-						{#each of(r) as c (c.id)}<p class="line">{c.title.replace(`${r.name}: `, "").replace(/^./, x => x.toUpperCase())}: {c.picked.map(p => c.options.find(o => o.id === p)?.label).join(", ") || "not chosen"}. <button class="link" onclick={() => game.edit(c.id)}>{c.picked.length ? "Change it" : "Choose"}</button></p>{/each}
-						{#if r.work}{#each r.work as w (w.id)}<p class="line">{w.id === r.id ? "Being built" : `Growing to ${cap(w.to!)}`}: takes {w.days} days. <button class="link" onclick={() => finish(w.id)}>It is finished</button></p>{/each}
+						{#each keyed(of(r), c => c.id) as {one: c, nth} (nth)}<p class="line">{c.title.replace(`${r.name}: `, "").replace(/^./, x => x.toUpperCase())}: {c.picked.map(p => c.options.find(o => o.id === p)?.label).join(", ") || "not chosen"}. <button class="link" onclick={() => game.edit(c.id)}>{c.picked.length ? "Change it" : "Choose"}</button></p>{/each}
+						{#if r.work}{#each keyed(r.work, w => w.id) as {one: w, nth} (nth)}<p class="line">{w.id === r.id ? "Being built" : `Growing to ${cap(w.to!)}`}: takes {w.days} days. <button class="link" onclick={() => finish(w.id)}>It is finished</button></p>{/each}
 						{:else if r.grows}<p class="line"><button class="link" disabled={s.coins < r.grows.cost * 100} onclick={() => grow(r)}>Enlarge it to {cap(r.grows.to)}</button> for {gp(r.grows.cost)}{r.grows.days ? ` in ${r.grows.days} days` : ""}{s.coins < r.grows.cost * 100 ? ", more than you have" : ""}</p>{/if}
 						{#if b.ghosts && r.special && !/always counts as Haunted/.test(JSON.stringify(r.ent.entries))}<p class="line"><button class="link" onclick={() => haunt(r)}>{r.haunted ? "It isn't Haunted any more" : "It became Haunted"}</button></p>{/if}
 						{#if r.special}<Entries entries={r.ent.entries} depth={2} mine />{/if}
@@ -64,11 +65,11 @@
 				</details>
 			{/each}
 		{/each}
-		{#if b.walls || b.building.some(x => x.what === "wall")}<p class="line">Walls: {many(b.walls, "square")} standing{#each b.building.filter(x => x.what === "wall") as x (x.id)}, {x.squares} being built ({x.days} days, <button class="link" onclick={() => finish(x.id)}>finished</button>){/each}.
+		{#if b.walls || b.building.some(x => x.what === "wall")}<p class="line">Walls: {many(b.walls, "square")} standing{#each keyed(b.building.filter(x => x.what === "wall"), x => x.id) as {one: x, nth} (nth)}, {x.squares} being built ({x.days} days, <button class="link" onclick={() => finish(x.id)}>finished</button>){/each}.
 			{#if b.walls}<label class="tick"><input type="checkbox" checked={b.closed} onchange={e => { const on = e.currentTarget.checked; game.bastion(x => { if (on) x.closed = true; else delete x.closed; }); }}> They close all around</label>{/if}</p>{/if}
 		{#if adding}
 			<div class="make">
-				<label>Room <select aria-label="Which room" bind:value={kind}>{#each small as e (e._uid)}<option value={e._uid}>{e.name}</option>{/each}</select></label>
+				<label>Room <select aria-label="Which room" bind:value={kind}>{#each keyed(small, e => e._uid) as {one: e, nth} (nth)}<option value={e._uid}>{e.name}</option>{/each}</select></label>
 				<label>Size <select aria-label="Its size" bind:value={size}>{#each SPACES as x}<option value={x}>{cap(x)}</option>{/each}</select></label>
 				<button class="words" disabled={s.coins < prices.add[size].cost * 100} onclick={add}>Build it for {gp(prices.add[size].cost)}, {prices.add[size].days} days</button><button class="words quiet" onclick={() => (adding = false)}>Not now</button>
 				{#if s.coins < prices.add[size].cost * 100}<p class="soft">That is more than you have.</p>{/if}
@@ -80,7 +81,7 @@
 				{#if s.coins < wall * WALL.cost * 100}<p class="soft">That is more than you have.</p>{/if}
 			</div>
 		{:else}<p class="line"><button class="link" onclick={() => (adding = true)}>Add a basic room</button>{#if !b.mobile}, <button class="link" onclick={() => (walling = true)}>build walls</button>{/if}, <button class="link" onclick={() => game.edit("bastion:L5")}>change the special rooms</button>, or <button class="link" onclick={leave}>give it up</button></p>{/if}
-		<p class="line soft">Orders are given while playing: "Take a rest", then "Days between adventures". Read more: {#each more as [name, uid], i (uid)}{i ? ", " : ""}<button class="link" onclick={() => game.read_("section", uid)}>{name}</button>{/each}</p>
+		<p class="line soft">Orders are given while playing: "Take a rest", then "Days between adventures". Read more: {#each keyed(more, ([name, uid]) => uid) as {one: [name, uid], nth}, i (nth)}{i ? ", " : ""}<button class="link" onclick={() => game.read_("section", uid)}>{name}</button>{/each}</p>
 	{/if}
 {/if}
 

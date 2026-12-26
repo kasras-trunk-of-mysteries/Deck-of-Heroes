@@ -2,6 +2,7 @@
 	// What a text asks for once it happens: dice to roll, a table to read, gold to win or pay, things to take along.
 	// All of it is read from the words. Rolled numbers can be typed over with the player's own dice.
 	import {diceRows, plain, textBits} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDice} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
@@ -30,15 +31,15 @@
 	const gp = (n: number) => `${n.toLocaleString("en-US")} GP`;
 </script>
 
-{#each found as t (t.name + t.dice)}
+{#each keyed(found, t => t.name + t.dice) as {one: t, nth} (nth)}
 	<p class="line"><button class="link" onclick={() => roll(t.name, t.dice)}>Roll {t.dice}</button>{t.name ? ` for ${t.name.replace(/^./, x => x.toLowerCase())}` : ""}{#if rolls[t.name] != null}: <input type="number" min="1" aria-label="The roll" bind:value={rolls[t.name]}> {#each line(t)?.cells ?? [] as c}<Rich text={typeof c === "string" ? c : plain(c)} mine /> {/each}{/if}</p>
 {/each}
 {#if any}<p class="line"><button class="link" onclick={() => roll("any", "1d20")}>Roll a die</button>{#if rolls.any != null}: {rolls.any}, <strong>{rolls.any % 2 ? "odd" : "even"}</strong>{/if}</p>{/if}
-{#each golds as g (g.id)}
+{#each keyed(golds, g => g.id) as {one: g, nth} (nth)}
 	<p class="line"><button class="link" onclick={() => roll(g.id, g.dice)}>Roll {g.id}</button>{#if rolls[g.id] != null}: <input type="number" min="0" aria-label="The roll" bind:value={rolls[g.id]}> {gp(rolls[g.id] * g.by)}. <button class="link" onclick={() => { game.earn(rolls[g.id] * g.by); delete rolls[g.id]; }}>Into your purse</button> or <button class="link" onclick={() => { game.earn(-rolls[g.id] * g.by); delete rolls[g.id]; }}>pay it</button>{/if}</p>
 {/each}
-{#each pays as n (n)}<p class="line"><button class="link" onclick={() => game.earn(-n)}>Pay {gp(n)}</button></p>{/each}
-{#if things.length}<p class="line">Into your pack: {#each things as u, i (u)}{i ? ", " : ""}<button class="link" onclick={() => game.find(u)}>{db.need("item", u).name}</button>{/each}</p>{/if}
+{#each keyed(pays, n => n) as {one: n, nth} (nth)}<p class="line"><button class="link" onclick={() => game.earn(-n)}>Pay {gp(n)}</button></p>{/each}
+{#if things.length}<p class="line">Into your pack: {#each keyed(things, u => u) as {one: u, nth}, i (nth)}{i ? ", " : ""}<button class="link" onclick={() => game.find(u)}>{db.need("item", u).name}</button>{/each}</p>{/if}
 
 <style>
 	.line { font-size: 16.5px; line-height: 1.4; margin-top: 4px; }

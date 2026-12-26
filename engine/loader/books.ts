@@ -12,7 +12,7 @@ export async function tomes (read: ReadJson): Promise<Tome[]> {
 	const [b, a] = await Promise.all([read("books.json"), read("adventures.json")]);
 	const make = (story: boolean, dir: string) => (x: any): Tome => ({
 		id: x.id.toLowerCase(), name: x.name, source: x.source, story, published: x.published, file: `${dir}/${dir}-${x.id.toLowerCase()}.json`,
-		chapters: x.contents.map((c: any) => (c.ordinal ? `${{chapter: "Chapter", appendix: "Appendix", part: "Part", episode: "Episode", level: "Level", section: "Section"}[c.ordinal.type as string] ?? ""} ${c.ordinal.identifier}: ${c.name}`.trim() : c.name)),
+		chapters: x.contents.map((c: any) => (c.ordinal ? `${{chapter: "Chapter", appendix: "Appendix", part: "Part", episode: "Episode", level: "Level", section: "Section"}[c.ordinal.type as string] ?? ""}${c.ordinal.identifier == null ? "" : ` ${c.ordinal.identifier}`}: ${c.name}`.trim() : c.name)),
 	});
 	return [...b.book.map(make(false, "book")), ...a.adventure.map(make(true, "adventure"))];
 }

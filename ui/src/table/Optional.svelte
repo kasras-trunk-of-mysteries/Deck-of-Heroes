@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Optional rules of the books, each with its own text. None is on until the table says so.
 	import {extrasOf, playsWith, rulesToRead, TABLE_RULES, type TableRule} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	const db = game.db!, hero = $derived(game.hero!), read = rulesToRead(db);
 	const on = $derived((hero.table?.rules ?? []).length);
@@ -21,9 +22,9 @@
 
 <p>The books offer optional rules. {on ? `Your table plays with ${on}.` : "Your table plays with none of them."} <button class="link" onclick={() => (open = !open)}>{open ? "Hide them" : "Show them"}</button></p>
 {#if open}
-	{#each [["sheet", "They change the sheet"], ["play", "They change play mode"]] as [TableRule["sort"], string][] as [sort, title] (sort)}<h4>{title}</h4>{#each TABLE_RULES.filter(r => r.sort === sort) as r (r.id)}{@render line(r.id, r.name, r.line, r.group)}{/each}{/each}
+	{#each keyed([["sheet", "They change the sheet"], ["play", "They change play mode"]] as [TableRule["sort"], string][], ([sort, title]) => sort) as {one: [sort, title], nth} (nth)}<h4>{title}</h4>{#each TABLE_RULES.filter(r => r.sort === sort) as r (r.id)}{@render line(r.id, r.name, r.line, r.group)}{/each}{/each}
 	<h4>Only to read</h4><p class="soft">The ones you tick are kept at the end of "My turn".</p>
-	{#each read as e (e._uid)}{@render line(e._uid, e.name, "")}{/each}
+	{#each keyed(read, e => e._uid) as {one: e, nth} (nth)}{@render line(e._uid, e.name, "")}{/each}
 {/if}
 
 <style>

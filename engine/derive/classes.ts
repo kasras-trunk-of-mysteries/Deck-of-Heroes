@@ -172,7 +172,7 @@ export function gainFeature (b: Build, c: ClassState, f: Ent, kind: "classFeatur
 		const words = (x: any) => plain(JSON.stringify(x));
 		if (!MILESTONE.test(f.name) && f.entries?.length && !words(again.entries).includes(words(f.entries).slice(1, -1))) again.entries = [...again.entries, {type: "entries", name: `At level ${f.level}`, entries: f.entries}];
 	} else {
-		b.feature({uid: f._uid, kind, name: f.name, ent: f, from: `${kind === "subclassFeature" ? c.subclass!.name : c.ent.name} ${f.level}`, level: b.now, entries: f.entries || [], parent, quiet: wrapper || rule?.quiet || MILESTONE.test(f.name)});
+		b.feature({uid: f._uid, kind, name: f.name, ent: f, from: `${kind === "subclassFeature" ? c.subclass!.name : c.ent.name} ${f.level}`, level: b.now, entries: f.entries || [], parent, root: kind === "subclassFeature" ? c.subclass!._uid : c.uid, quiet: wrapper || rule?.quiet || MILESTONE.test(f.name)});
 		b.onFinish(() => b.finishOwner(o, rule));
 	}
 	// From this level on the hero counts as having the feature, for feats that need it

@@ -2,6 +2,7 @@
 	// One piece of gear as the Dungeon Master made it: another name, other dice, a bonus. Whatever is left alone stays as the book has it.
 	import {fade} from "svelte/transition";
 	import {bookOf, DAMAGE, damageText, diceOf, isArmor, isShield, plain, signed, type Made} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Reading from "../text/Reading.svelte";
 	import Term from "../text/Term.svelte";
@@ -87,7 +88,7 @@
 						<div class="pair">{@render words("more", "Extra damage", "none")}{#if m.more}{@render kind("moreType", "Kind of extra damage", m.moreType)}{/if}</div>
 						{@render step("Critical Hit on", now.crit!, book.crit!, n => set(x => { x.crit = n; }), now.crit === 20 ? "20" : `${now.crit} to 20`, book.crit === 20 ? "20" : `${book.crit} to 20`, 1, 2, 20)}
 						{#if ranged || now.props.includes("T")}{@render words("range", "Range in feet", book.range ?? "20/60")}{/if}
-						<p class="props">{#each traits as [p, name] (p)}<button class={["prop", now.props.includes(p) && "on"]} aria-pressed={now.props.includes(p)} onclick={() => flip(p)}><span class="mark" aria-hidden="true"></span>{name}</button>{/each}</p>
+						<p class="props">{#each keyed(traits, ([p, name]) => p) as {one: [p, name], nth} (nth)}<button class={["prop", now.props.includes(p) && "on"]} aria-pressed={now.props.includes(p)} onclick={() => flip(p)}><span class="mark" aria-hidden="true"></span>{name}</button>{/each}</p>
 					{/if}
 					{#if armored}
 						<h3>Protection</h3>

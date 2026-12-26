@@ -1,5 +1,6 @@
 <script lang="ts">
 	// What the new level brought, in the book's words.
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
 	import Foot from "./Foot.svelte";
@@ -15,7 +16,7 @@
 
 <Heading title="You are now level {sheet.level}" ask={fresh.length || chosen.length ? "This is what you gained." : "This level makes you tougher and brings your next feature closer."} />
 <div class="leaf paper scroll">
-	{#each fresh as f (f.uid)}<article class="entry"><h3>{f.name}</h3><Entries entries={f.entries} depth={1} mine refs="skip" /></article>{/each}
+	{#each keyed(fresh, f => f.uid) as {one: f, nth} (nth)}<article class="entry"><h3>{f.name}</h3><Entries entries={f.entries} depth={1} mine refs="skip" /></article>{/each}
 	{#if chosen.length}<article class="entry"><h3>You chose</h3><ul>{#each chosen as c}<li>{c}</li>{/each}</ul></article>{/if}
 	{#if !fresh.length && !chosen.length}<article class="entry"><p>Your Hit Point maximum is now {sheet.hp.value}.</p></article>{/if}
 </div>

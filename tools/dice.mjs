@@ -45,6 +45,18 @@ await stage("dice", heroes, async ({p, at, shot, say, button, open, first}) => {
 	await button("Empty my hand").click();
 	say(await button("Roll").isDisabled(), `${at} an empty hand can't roll`);
 
+	// A click must not blur the picture or fill it with grain: an empty spot of the cloth looks the same right after it as when all has settled
+	if (process.env.DOH_GPU) {
+		const spot = async () => { const b = await box.locator(".tray").boundingBox(), clip = {x: Math.round(b.x + b.width * .2), y: Math.round(b.y + b.height * .68), width: 120, height: 60}; return p.evaluate(async u => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement("canvas"); c.width = 120; c.height = 60; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return [...g.getImageData(0, 0, 120, 60).data]; }, "data:image/png;base64," + (await p.screenshot({clip})).toString("base64")); };
+		await button("Take a d6").click(); await p.waitForTimeout(3000);
+		for (const what of ["Take a d6", "One more", "Put back a d6"]) {
+			await button(what).click(); await p.waitForTimeout(30); const now = await spot(); await p.waitForTimeout(2500); const then = await spot();
+			const off = now.reduce((a, x, i) => a + Math.abs(x - then[i]), 0) / now.length;
+			say(off < .3, `${at} no blur after "${what}": off by ${off.toFixed(2)} of 255`);
+		}
+		await button("Empty my hand").click();
+	}
+
 	// Advantage asks for a d20 by itself
 	for (const [way, better] of [["Advantage", Math.max], ["Disadvantage", Math.min]]) {
 		await box.getByRole("radio", {name: way, exact: true}).click();

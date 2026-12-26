@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Casting a spell: which slot it takes, and what happens to Concentration.
-	import {castThis, pools, waysToCast, type Pool, type Way} from "../../../engine/index.ts";
+	import {castThis, pools, waysToCast, whence, type Pool, type Way} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {spellDuration, spellLine, spellRange, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
@@ -36,12 +37,13 @@
 
 <h2>Cast {e.name}</h2>
 <p class="soft"><Rich text="{spellLine(e)}. {spellTime(e)}. Range: {spellRange(e)}. Duration: {spellDuration(e)}." /></p>
+<p class="soft">From {whence(x.spell)}.</p>
 {#if holds && p.focus}<p class="stop">This ends your Concentration on {p.focus}.</p>{/if}
 <div class="ways">
 	{#if !e.level && !ways.length}<button onclick={() => cast(null, "a cantrip")}>Cast it<small>no spell slot</small></button>{/if}
-	{#each ways as w (w.id)}<button disabled={!!w.not} onclick={() => go(w)}>{w.label}<small>{w.not ?? (w.max ? `${w.left} of ${w.max} left` : "no spell slot")}</small></button>{/each}
-	{#each open as y (y.id)}<button onclick={() => cast(y, y.name.replace("Level", "level"))}>{y.name}<small>{y.max - y.spent} of {y.max} left</small></button>{/each}
-	{#each made as y (y.level)}<button onclick={() => spend(y)}>As level {y.level}<small>{y.cost} of {rest} spell points</small></button>{/each}
+	{#each keyed(ways, w => w.id) as {one: w, nth} (nth)}<button disabled={!!w.not} onclick={() => go(w)}>{w.label}<small>{w.not ?? (w.max ? `${w.left} of ${w.max} left` : "no spell slot")}</small></button>{/each}
+	{#each keyed(open, y => y.id) as {one: y, nth} (nth)}<button onclick={() => cast(y, y.name.replace("Level", "level"))}>{y.name}<small>{y.max - y.spent} of {y.max} left</small></button>{/each}
+	{#each keyed(made, y => y.level) as {one: y, nth} (nth)}<button onclick={() => spend(y)}>As level {y.level}<small>{y.cost} of {rest} spell points</small></button>{/each}
 	{#if e.meta?.ritual}<button onclick={() => cast(null, "as a Ritual")}>As a Ritual<small>10 minutes longer, no spell slot</small></button>{/if}
 </div>
 {#if apart && !anyway && (all.some(y => y.kind === "slot") || s.points)}<p class="soft">{x.spell.from.label} gives this spell on its own, not for your spell slots. <button class="link" onclick={() => (anyway = true)}>My DM lets me use a spell slot</button></p>

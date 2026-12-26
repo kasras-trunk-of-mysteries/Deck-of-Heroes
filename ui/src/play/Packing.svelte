@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Finds one thing by its name, half typed or misspelled, and hands it over.
 	import type {Ent} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {itemLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {search} from "../lib/search.ts";
@@ -13,7 +14,7 @@
 
 <div class="packing">
 	<input type="text" placeholder={label} aria-label={label} bind:value={find} onkeydown={e => { if (e.key === "Enter" && hits[0]) choose(hits[0]); }}>
-	{#if hits.length}<ul>{#each hits as e (e._uid)}<li><button class="link" onclick={() => game.read_("item", e._uid)}>{e.name}</button> <small>{[itemLine(db, e), e.source].filter(Boolean).join(", ")}</small> <button class="words" onclick={() => choose(e)}>{verb}</button></li>{/each}</ul>
+	{#if hits.length}<ul>{#each keyed(hits, e => e._uid) as {one: e, nth} (nth)}<li><button class="link" onclick={() => game.read_("item", e._uid)}>{e.name}</button> <small>{[itemLine(db, e), e.source].filter(Boolean).join(", ")}</small> <button class="words" onclick={() => choose(e)}>{verb}</button></li>{/each}</ul>
 	{:else if find.trim()}<p>Nothing is called that.</p>{/if}
 </div>
 

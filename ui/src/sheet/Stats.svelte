@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The six abilities, each with its saving throw and skills beneath, and every condition that bends those rolls.
 	import {ABILITY_NAME, cap, type Ability, type Src} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
@@ -28,7 +29,7 @@
 			</section>
 		{/each}
 	</div>{/each}
-	{#each s.extra as x (x.id)}<section><div class="head"><b>{#if x.set}<Tap num={{value: x.mod, parts: [{label: `${x.name} ${x.score.value}`, value: x.mod}]}} title="{x.name} modifier" plus />{:else}–{/if}</b><div><h3>{x.name}</h3>{#if x.set}<Tap num={x.score} title={x.name} />{:else}<button class="link" onclick={() => game.edit("abilities")}>not set yet</button>{/if}</div></div></section>{/each}
+	{#each keyed(s.extra, x => x.id) as {one: x, nth} (nth)}<section><div class="head"><b>{#if x.set}<Tap num={{value: x.mod, parts: [{label: `${x.name} ${x.score.value}`, value: x.mod}]}} title="{x.name} modifier" plus />{:else}–{/if}</b><div><h3>{x.name}</h3>{#if x.set}<Tap num={x.score} title={x.name} />{:else}<button class="link" onclick={() => game.edit("abilities")}>not set yet</button>{/if}</div></div></section>{/each}
 </div>
 {#if notes.length}<ul>{#each notes as n}<li><strong>{n.on}.</strong> <Rich text={n.text} />{n.text.includes(n.from) ? "" : ` (${n.from})`}.</li>{/each}</ul>{/if}
 

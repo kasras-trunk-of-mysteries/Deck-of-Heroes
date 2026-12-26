@@ -31,6 +31,7 @@ The old browser version is on the `master` branch.
   - `derive/groups.ts`: `Character.groups` with their score. Each step reached is a feature with the uid `<group>#<step>`, and its rules stand in `rules/groups.ts`
   - `derive/bastion.ts`, `rules/facilities.ts` and `days.ts`: rooms of a Bastion, what they give, and orders, builders and events while days pass. `days.ts` is meant to carry crafting and downtime too
   - `derive/free.ts` and `rules/freecasts.ts`: castings without a spell slot, counted per spell, in total or per moon phase, as each text says
+  - `derive/whence.ts`: says of every spell which feature brings it and in which part of that feature's table it stands (moon phase, land, genie), read from the entries themselves. `whence(spell)` puts it in words for the sheet, play mode and the PDF
   - `derive/optional.ts`: optional rules of a table (`Character.table.rules`). `TABLE_RULES` are carried out, `rulesToRead` are only shown under "My turn"
   - `derive/cursed.ts`: lycanthropy and vampirism, put together at loading from the Monster Manual's rule and the creature (kind `curse`)
   - `derive/tables.ts`: a dice table of a book as a question: roll, or pick a line
@@ -44,22 +45,25 @@ The old browser version is on the `master` branch.
   - `lib/forms.ts`: what each "Make your own" form asks, and which form belongs to which question. `table/Owning.svelte` draws them all
   - `lib/ahead.ts` and `lib/facts.ts`: levels 1 to 20, and what two cards are compared by
   - `lib/grimoire.svelte.ts`: the Omniscient Grimoire's search and pages, drawn by `table/Grimoire.svelte` and `text/Chapter.svelte`. There `game.read_` turns the page instead of opening a note
-  - `dice/`: the dice tray, opened by the die in the corner that `App.svelte` shows on every screen. `solids.ts` shapes and numbering and `HOLDS`, the equal ways of holding each die; `throw.ts` the physics (worked out before the first picture; the face on top decides, nothing else). One of the `HOLDS` is drawn for each die apart from the fall, which makes every number exactly equally likely: never choose or repeat a throw by what it shows, and keep that draw even (`rollDie`), `count.ts` what is added up, `light.ts` the ray tracer's programs for the graphics card and `tracer.ts` around it, `plain.ts` the painted fallback, `engrave.ts` numbers and drawings, `sound.ts` the clatter, `themes.ts` what they are made of
+  - `dice/`: the dice tray, opened by the die in the corner that `App.svelte` shows on every screen. `solids.ts` shapes and numbering and `HOLDS`, the equal ways of holding each die; `throw.ts` the physics (worked out before the first picture; the face on top decides, nothing else). One of the `HOLDS` is drawn for each die apart from the fall, which makes every number exactly equally likely: never choose or repeat a throw by what it shows, and keep that draw even (`rollDie`), `count.ts` what is added up, `light.ts` the ray tracer's programs for the graphics card and `tracer.ts` around it (see "Shaders"), `plain.ts` the painted fallback, `engrave.ts` numbers and drawings, `sound.ts` the clatter, `themes.ts` what they are made of
   - `lib/bridge.ts`: messages to the exe. In a plain browser it uses local storage instead
-- `app/`: the exe. `Table.cs` (window, serves the interface and the packed rules, answers the bridge),
-  `HeroStore.cs` (one file per hero, dated copies, games, PDFs), `Folder.cs` (where things live)
+- `app/`: the exe. `Table.cs` (window, serves the interface and the packed rules, answers the bridge;
+  if Windows ends the browser or its page, `Again` sets the table anew), `HeroStore.cs` (one file per hero, dated copies, games, PDFs), `Folder.cs` (where things live)
+  - `table/Safe.svelte` holds every page, paper and sheet page: what can't be drawn is replaced by `Stuck.svelte` and everything around it goes on. No hero may ever keep the others from being opened. What went wrong goes to `trouble.txt` in the cache
+  - `lib/keyed.ts`: keys for every list on screen. The same key twice stops a whole page in Svelte, and heroes do have things twice
 - `art/`: `art.json` lists the pictures with sources and crops, `family.json` says which subclasses, species and backgrounds share one. `tools/art.mjs` turns them into cards. `tools/tome.mjs` makes the Grimoire's pages and cover from two scans, `tools/drawings.mjs` picks the drawings on the dice
 - `tests/`: rules, whole heroes worked out by hand (`golden`), sweeps, ledger, book text on screen, and `tests/exe/run.mjs` for the real exe
 
 ## Saved characters
 Only decisions are saved (`Character` in `engine/model.ts`); everything else is derived. Choice ids such as
 `fighter|xphb:L1:fighting style` must stay stable, or saved heroes lose picks. Picks that no longer fit are reported in `choice.lost`, not deleted.
+`whole()` fills in what an old, cut off or hand-written file lacks, as for a new hero.
 What happens during play is a file of its own (`Play` in `engine/play.ts`, `characters/play/<id>.json`) and never touches the hero.
 
 ## Adding rules
 1. Run `node tools/audit.ts --list` and read every sentence it names. It also lists sentences that only a wording pattern settled.
 2. Write the rule in `engine/rules/` with its quotes, or list it as used in play with a reason (`ledger/inplay.ts`).
-3. Test it with a number worked out from the text by hand. Then `node tools/audit.ts --accept`.
+3. Test it with a number worked out from the text by hand, at the level where it begins and at one below: things that only begin later were missed once by looking at level 20 alone. Then `node tools/audit.ts --accept`.
 
 ## Commands
 Rules data for development goes in `rules-dev/data` (git-ignored): the `data` folder of the 5etools 2.42.0 release.
@@ -68,16 +72,26 @@ Rules data for development goes in `rules-dev/data` (git-ignored): the `data` fo
 - `npm test`: rules, sweeps, ledger and book-text tests
 - `npm run check`: types. `npm run audit`: rules ledger
 - `node tools/walks.mjs`: clicks through everything at five window sizes, checks that all of it is visible and clickable, takes pictures
+- `node tools/sheets.mjs`: the sheet, play mode, casting and rests of every class and subclass at low, middle and high levels in a real browser; `DOH_WHAT=choices` every decision screen instead. `DOH_PART=1/3` runs a third. Run it after every change to the engine or the sheet
+- `node tools/monkey.mjs [seconds] [seed]`: eight players who click around at random and report whatever breaks, with the clicks that led there. `tools/stuck.mjs` clicks through every fault of this kind that was ever found. New seeds find new things: the seeds up to 9 found four faults in version 1.5.1 that no planned test had
 - `node tools/keys.mjs`: builds a hero by keyboard only. `tools/later.mjs`: skips everything, then fills it in; DM override. `tools/creatures.mjs`: companions, Wild Shape,
-  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/bastion.mjs`: Bastions and days between adventures. `tools/optional.mjs`: optional rules, a werewolf. `tools/allow.mjs`: what the rules forbid and the DM allows, a mage of High Sorcery. `tools/supplies.mjs`: potions, scrolls and supplies, taken and used up. `tools/grimoire.mjs`: the Grimoire. `tools/castings.mjs`: free castings and the moon phase. `tools/dice.mjs`: the dice, painted; with `DOH_GPU=1` ray traced. `DOH_ONE=1` runs only the first window size, for developing. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
+  sidekicks, gifts. `tools/table.mjs`: looking ahead, comparing, "My turn", a whole game with damage, dying and rests, earlier versions. `tools/given.mjs`: scores handed out by the DM. `tools/made.mjs`: gear changed by the DM. `tools/offers.mjs`: optional choices are offered once, a new level shows its swaps. `tools/worlds.mjs`: campaign worlds. `tools/own.mjs`: "Make your own". `tools/groups.mjs`: factions and renown. `tools/bastion.mjs`: Bastions and days between adventures. `tools/optional.mjs`: optional rules, a werewolf. `tools/allow.mjs`: what the rules forbid and the DM allows, a mage of High Sorcery. `tools/supplies.mjs`: potions, scrolls and supplies, taken and used up. `tools/grimoire.mjs`: the Grimoire. `tools/castings.mjs`: free castings and the moon phase. `tools/dice.mjs`: the dice, painted; with `DOH_GPU=1` ray traced. `tools/grain.mjs`: how clean they are while they roll. `DOH_ONE=1` runs only the first window size, for developing. `tools/stage.mjs` is the shared start for new click-throughs. `tools/cards.mjs`: every class, species and background card
 - `npm run build`: audit, interface, rules data, exe. Fails if the data isn't the pinned release (`tools/rulesdata.ts`) or a picture is missing
-- `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file with and without a copy, the Grimoire, the dice, a game, earlier versions, the PDF.
-  `tests/exe/pdf.ps1` draws a PDF with Windows' own reader. Only the exe shows what printing really looks like: its window colour once filled the margins
+- `node tests/exe/run.mjs`: the real exe from an empty folder: first day, next day, no internet, read-only folder, a folder of an older version, a damaged hero file with and without a copy, a hero that can't be drawn, Windows ending the browser under it, the Grimoire, the dice, a game, earlier versions, the PDF.
+  `tests/exe/quiet.ps1 "<command>" <log>` runs it on a desktop nobody sees, at low priority: no window comes up while somebody works on this PC. `tests/exe/pdf.ps1` draws a PDF with Windows' own reader. Only the exe shows what printing really looks like: its window colour once filled the margins
 - `node tools/parity.mjs` and `node tools/parity-text.mjs`: our loader and the words we show for every link, compared with 5etools' own code. Needs their `js/` and `node/` folders, see `DOH_5E_JS`
 
 On this PC, Git and Node may be missing from PATH in new shells: `C:\Program Files\Git\cmd`, `C:\Program Files\nodejs`.
 
 ## Shaders
+No picture of the dice starts from nothing, or it would be blurred or full of grain. The steps of one picture: SEE (what each point shows, and its own colour) → TRACE (rays, light only) → PART and MERGE (joined with the light the last picture found at the same spots, wherever they moved) → SMOOTH → JOIN (light times colour) → SOFT, SHOW, EDGE.
+- Nothing that can be worked out may be left to chance: rays go through the middle of a point, the lantern on cloth and rim is looked at in twelve parts, the room in the polished rim in twelve directions and what a die itself mirrors of it in six (a ray then only finds out what stands in the way), a glowing die is looked at on purpose from cloth and rim, flakes and glow are drawn by SEE. Soft outlines come from EDGE alone
+- What is left to chance is spread evenly: the first sixteen numbers of a ray go on from point to point by the steps in `EVEN`, so neighbours look in different directions. The weights in SMOOTH let nothing of such a pattern through; change them only together
+- A bright thing found by luck is a spark, and taking sparks away takes light away: moving dice were 6 % darker than lying ones until light scattered inside a die was only asked for and no longer found
+- What a die mirrors is old after one turn, so dice remember about two rays, the still cloth forty. A shadow of a die is marked by a distance below 0 in the guide, and there the past counts less
+- The depth of a point says how many rays it gets. The card skips whole blocks that way; a check inside the program saves nothing
+- `node tools/grain.mjs` measures a moment in mid-throw against a clean picture of it. In version 1.5.2, at step 10, the cloth has a grain of about .4 and the dice .6 to 2.2, with a brightness of 96 to 101 % in all nine sets. Differences to look for show only enlarged: put both pictures side by side at four times their size
+
 Windows' own compiler (FXC) decides whether `light.ts` works, and it is picky: give `vec3()` real numbers only (`0.`, not `0`), no `continue` and no second loop with a changing end inside the bounce loop, `textureLod` instead of `texture`. If it fails, the browser only says "Error compiling dynamic pixel executable" and the dice are painted instead, so run `DOH_GPU=1 node tools/dice.mjs` after every change.
 
 ## Conventions

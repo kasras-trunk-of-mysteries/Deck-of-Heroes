@@ -82,6 +82,12 @@ describe("a chapter shows every word of the book", () => {
 		expect(Object.fromEntries(strange)).toEqual({});
 	}, 60000);
 });
+it("every chapter of every book has a title that can be read", () => {
+	const titles = shelf.flatMap(t => t.chapters.map(c => `${t.name}: ${c}`));
+	expect(titles.length).toBeGreaterThan(1000);
+	expect(titles.filter(t => /undefined|null|: $|: :|\{@/.test(t))).toEqual([]);
+});
+
 it("each statement of a book that shows an entry leads to that entry", async () => {
 	const lost = new Set<string>();
 	const go = (x: any): void => { if (Array.isArray(x)) x.forEach(go); else if (x && typeof x === "object") { if (x.type === "statblock" && !meant(db, x) && !branches(db, x).length) lost.add(`${x.tag ?? x.prop} ${x.name}|${x.source}`); Object.values(x).forEach(go); } };

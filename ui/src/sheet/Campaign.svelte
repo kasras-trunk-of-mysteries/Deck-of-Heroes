@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What ties the hero to the campaign: its world, everyone they belong to, and how high they stand there.
 	import {plain, signed, worldOf, type Joined} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
 	import Tap from "../text/Tap.svelte";
@@ -20,18 +21,18 @@
 <p class="line">{world ? `${world.name}. Its feats, gifts and groups come first in every list.` : "No world chosen."} <button class="link" onclick={() => game.edit("world")}>{world ? "Change it" : "Choose one"}</button></p>
 
 <h2>Belongs to</h2>
-{#each s.groups as g (g.id)}
+{#each keyed(s.groups, g => g.id) as {one: g, nth} (nth)}
 	<section>
 		<div class="head"><h3><button class="link" onclick={() => game.read_("group", g.uid)}>{g.name}</button></h3>
 			{#if g.score}<div class="score"><span>{g.word}</span><button aria-label="{g.word} with {g.name}: less" disabled={g.score.value <= g.min} onclick={() => game.rate(g, -1)}>−</button><b><Tap num={g.score} title="{g.word}: {g.name}" /></b><button aria-label="{g.word} with {g.name}: more" disabled={g.score.value >= g.max} onclick={() => game.rate(g, 1)}>+</button></div>{/if}
 		</div>
 		{#if g.asks}<label class="line">{g.asks} <input class="which" type="text" maxlength="60" value={g.which ?? ""} aria-label={g.asks} onchange={e => { const v = e.currentTarget.value.trim(); game.member(g.id, m => { if (v) m.which = v; else delete m.which; }); }}></label>{/if}
 		{#if g.sort === "friend"}<label class="line tick"><input type="checkbox" checked={!!g.beloved} onchange={e => { const on = e.currentTarget.checked; game.member(g.id, m => { if (on) m.beloved = true; else delete m.beloved; }); }}> This student is your Beloved</label>{/if}
-		{#each got(g) as r (r.title)}
+		{#each keyed(got(g), r => r.title) as {one: r, nth} (nth)}
 			{@const f = featureOf(g, r.title)}
 			<details><summary><span>{short(g, r.title)}<small>{glance(r)}</small></span>{#each f?.numbers ?? [] as n}<em>{n.label} {n.plus ? signed(n.num.value) : n.num.value}{n.unit ?? ""}</em>{/each}</summary><div class="entry"><Entries entries={f?.entries ?? r.entries} depth={1} mine refs="skip" /></div></details>
 		{:else}<p class="soft">Nothing yet at this {g.word?.toLowerCase() ?? "point"}.</p>{/each}
-		{#if next(g).length}<details class="later"><summary><span>Later: {short(g, next(g)[0].title)}{next(g).length > 1 ? ` and ${next(g).length - 1} more` : ""}</span></summary><div class="entry">{#each next(g) as r (r.title)}<h4>{short(g, r.title)}</h4><Entries entries={r.entries} depth={2} mine />{/each}</div></details>{/if}
+		{#if next(g).length}<details class="later"><summary><span>Later: {short(g, next(g)[0].title)}{next(g).length > 1 ? ` and ${next(g).length - 1} more` : ""}</span></summary><div class="entry">{#each keyed(next(g), r => r.title) as {one: r, nth} (nth)}<h4>{short(g, r.title)}</h4><Entries entries={r.entries} depth={2} mine />{/each}</div></details>{/if}
 		<p class="ends"><button class="words" onclick={() => { game.join(g.uid); game.say(`${g.name}: no longer.`, () => game.undo(), "Undo this"); }}>Leave</button></p>
 	</section>
 {:else}<p class="soft">Nobody yet. Factions, guilds, gods and patrons give more the longer your hero serves them.</p>{/each}

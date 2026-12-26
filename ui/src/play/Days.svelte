@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Days between adventures. What happened is read first, then the player says what everybody does next, and lets time pass.
 	import {aid, askOf, attackDice, attackOn, bastionEvents, begin, defenders, drop, folk, hauntings, join, joinsBy, lineOn, mark, passDays, sentences, plain, textBits, type News, type Order, type Play as Played, type Room, type Work} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
@@ -90,7 +91,7 @@
 
 <h2>Days between adventures</h2>
 <div class="scroll in" bind:this={top}>
-	{#each p.news as x (x.id)}{@const e = about(x)}
+	{#each keyed(p.news, x => x.id) as {one: x, nth} (nth)}{@const e = about(x)}
 		{#if e}<section>
 			<h3>{e.name}</h3>
 			<p class="soft">{x.kind === "event" ? "This happened in your Bastion." : "Your Bastion was haunted."} Your DM may want something else: <select aria-label="What happened" value={x.name} onchange={ev => swap(x, ev.currentTarget.value)}>{#each x.kind === "event" ? events : ghosts as o}<option>{o.name}</option>{/each}</select></p>
@@ -106,7 +107,7 @@
 			<p class="line"><button class="words" onclick={() => done(x)}>Done with this</button></p>
 		</section>{/if}
 	{/each}
-	{#each ready as w (w.id)}{@const o = orderOf(w)}{@const f = roomOf(w) && joinsBy(roomOf(w)!, w, lieutenants)}
+	{#each keyed(ready, w => w.id) as {one: w, nth} (nth)}{@const o = orderOf(w)}{@const f = roomOf(w) && joinsBy(roomOf(w)!, w, lieutenants)}
 		<section>
 			<h3>{w.name}</h3>
 			<p class="soft">Finished{w.what ? `: ${w.what}` : ""}.{w.gold ? ` It cost ${gp(w.gold)}.` : ""}</p>
@@ -122,14 +123,14 @@
 		<h3>{b.name || "Your Bastion"}</h3>
 		{#if special.length}
 			<div class="turn" role="radiogroup" aria-label="This Bastion turn"><label><input type="radio" name="turn" checked={!keep} onchange={() => (keep = false)}> Give orders</label><label><input type="radio" name="turn" checked={keep} onchange={() => (keep = true)}> Only keep it running, or be away: an event may happen</label></div>
-			{#if !keep}{#each special as r (r.id)}{@const g = given[r.id]}{@const asks = r.orders.map(o => ({o, a: askOf(r, o, b, p)}))}{@const o = g && r.orders.find(x => x.id === g.id)}{@const a = o && askOf(r, o, b, p)}
+			{#if !keep}{#each keyed(special, r => r.id) as {one: r, nth} (nth)}{@const g = given[r.id]}{@const asks = r.orders.map(o => ({o, a: askOf(r, o, b, p)}))}{@const o = g && r.orders.find(x => x.id === g.id)}{@const a = o && askOf(r, o, b, p)}
 				<div class="room">
 					<button class="link name" onclick={() => game.read_("facility", r.uid)}>{r.name}</button>
 					{#if p.shut.includes(r.id)}<span class="soft">can't be used this turn. <button class="link" onclick={() => shut(r)}>It is open again</button></span>
 					{:else if asks.length && asks.every(x => x.a.stop)}<span class="soft">{asks[0].a.stop}</span>
-					{:else}<select aria-label="Order for {r.name}" value={g?.id ?? ""} onchange={e => order(r, e.currentTarget.value)}><option value="">No order</option>{#each asks as x (x.o.id)}<option value={x.o.id} disabled={!!x.a.stop}>{x.o.order}: {x.o.name}{x.a.stop ? ` (${x.a.stop})` : ""}</option>{/each}</select>{/if}
+					{:else}<select aria-label="Order for {r.name}" value={g?.id ?? ""} onchange={e => order(r, e.currentTarget.value)}><option value="">No order</option>{#each keyed(asks, x => x.o.id) as {one: x, nth} (nth)}<option value={x.o.id} disabled={!!x.a.stop}>{x.o.order}: {x.o.name}{x.a.stop ? ` (${x.a.stop})` : ""}</option>{/each}</select>{/if}
 					{#if g && o && a}<div class="more">
-						{#if a.rows}<label>Which <select value={g.what} onchange={e => pickRow(r, o, e.currentTarget.value)}>{#each a.rows as x (x.name)}<option value={x.name}>{[x.name, x.note, x.gold ? gp(x.gold) : ""].filter(Boolean).join(", ")}</option>{/each}</select></label>
+						{#if a.rows}<label>Which <select value={g.what} onchange={e => pickRow(r, o, e.currentTarget.value)}>{#each keyed(a.rows, x => x.name) as {one: x, nth} (nth)}<option value={x.name}>{[x.name, x.note, x.gold ? gp(x.gold) : ""].filter(Boolean).join(", ")}</option>{/each}</select></label>
 						{:else if /^(?:Craft|Research|Trade|Harvest)$/.test(o.order)}<label>What exactly <input type="text" maxlength="80" placeholder="optional" bind:value={g.what}></label>{/if}
 						<label>Days <input type="number" min="1" bind:value={g.days}></label><label>GP <input type="number" min="0" bind:value={g.gold}></label>
 						<p class="soft">{a.why ?? o.price ?? sentences(plain(typeof o.entries[0] === "string" ? o.entries[0] : ""))[0]}{o.order === "Craft" && /Magic Item|Spell Scroll|Gear|Tools|Supplies/.test(o.name) ? " Time and price follow the item." : ""}</p>
@@ -138,15 +139,15 @@
 			{/each}{/if}
 		{/if}
 		<h3>Who lives there</h3>
-		{#each p.folk as f (f.id)}<p class="folk"><span>{#if f.uid && db.get("creature", f.uid)}<button class="link" onclick={() => game.read_("creature", f.uid!)}>{f.name}</button>{:else}{f.name}{/if}</span>
+		{#each keyed(p.folk, f => f.id) as {one: f, nth} (nth)}<p class="folk"><span>{#if f.uid && db.get("creature", f.uid)}<button class="link" onclick={() => game.read_("creature", f.uid!)}>{f.name}</button>{:else}{f.name}{/if}</span>
 			<label class="tick"><input type="checkbox" checked={f.guards} onchange={e => { const on = e.currentTarget.checked; game.happen({...p, folk: p.folk.map(x => (x.id === f.id ? {...x, guards: on} : x))}); }}> defends</label>
 			<button class="step" aria-label="One less" onclick={() => game.happen(folk(p, f.id, f.n - 1))}>−</button><b>{f.n}</b><button class="step" aria-label="One more" onclick={() => game.happen(folk(p, f.id, f.n + 1))}>+</button></p>{/each}
 		<p class="line"><input type="text" maxlength="60" placeholder="Someone else" aria-label="Who" bind:value={newName}> <input type="number" min="1" aria-label="How many" bind:value={newN}> <button class="link" disabled={!newName.trim() || !(newN > 0)} onclick={() => { game.happen(join(p, {name: newName.trim(), n: newN, guards: true})); newName = ""; newN = 1; }}>Add them</button></p>
 	{/if}
 
 	{#if under.length || building.length}<h3>Still being done</h3>
-		<ul>{#each under as w (w.id)}<li>{w.name}{w.what ? ` (${w.what})` : ""}: {span(w.left)} left. <button class="link" onclick={() => game.happen({...p, works: p.works.map(x => (x.id === w.id ? {...x, left: 0} : x))})}>It is finished</button> or <button class="link" onclick={() => game.happen(drop(p, w.id))}>stop it</button></li>{/each}
-			{#each building as x (x.id)}<li>{callOf(x)}: {span(x.days!)} left.</li>{/each}</ul>{/if}
+		<ul>{#each keyed(under, w => w.id) as {one: w, nth} (nth)}<li>{w.name}{w.what ? ` (${w.what})` : ""}: {span(w.left)} left. <button class="link" onclick={() => game.happen({...p, works: p.works.map(x => (x.id === w.id ? {...x, left: 0} : x))})}>It is finished</button> or <button class="link" onclick={() => game.happen(drop(p, w.id))}>stop it</button></li>{/each}
+			{#each keyed(building, x => x.id) as {one: x, nth} (nth)}<li>{callOf(x)}: {span(x.days!)} left.</li>{/each}</ul>{/if}
 	<Purse />
 	<p class="soft">{p.day ? `Day ${p.day} since you began to count.` : "Days are counted from here on."}</p>
 </div>

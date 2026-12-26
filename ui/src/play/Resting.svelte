@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A rest, step by step: which one, the Hit Dice, and everything the rules give back. What they don't give back is named.
 	import {backWords, halfSlots, longRest, lookUp, maxHp, nowHp, plain, restNotes, sentences, shortRest, spendDie, textBits} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Days from "./Days.svelte";
@@ -58,7 +59,7 @@
 			{#if needsKit && kind === "short"}<label class="tick"><input type="checkbox" bind:checked={kit}> One use of a healer's kit was spent on my hero's wounds</label>{/if}
 			<div class="dice">
 				{#if own}<label>I rolled <input type="number" min="1" bind:value={mine}></label>{/if}
-				{#each s.hitDice as h (h.faces)}{@const have = h.count - Math.min(h.count, p.dice[h.faces] ?? 0)}
+				{#each keyed(s.hitDice, h => h.faces) as {one: h, nth} (nth)}{@const have = h.count - Math.min(h.count, p.dice[h.faces] ?? 0)}
 					<button class="words" disabled={!have || hp >= max || needsKit && kind === "short" && !kit || own && !(mine && mine >= 1 && mine <= h.faces)} onclick={() => roll(h.faces, own ? mine! : undefined)}>{own ? `on a d${h.faces}` : `Roll a d${h.faces}`} <small>{have} left</small></button>{/each}
 				<button class="words quiet" onclick={() => (own = !own)}>{own ? "Let the program roll" : "I roll my own dice"}</button>
 			</div>

@@ -1,13 +1,13 @@
-// Shows dice in a tray by following rays of light, on the graphics card. While dice move the picture is coarse and smoothed;
-// as soon as they lie still, every new frame adds light to the last ones until it is as clean as a photograph.
+// Shows dice in a tray by following rays of light, on the graphics card. A few rays for each point leave grain, so no picture starts from nothing:
+// each one takes over the light the last one found in the same places, wherever dice and camera have moved since. Once everything lies still, rays add up.
 import {engrave, FIRST} from "./engrave.ts";
-import {FULL, SHOW, SMOOTH, SOFT, TRACE} from "./light.ts";
+import {EDGE, FULL, JOIN, MERGE, PART, SEE, SHOW, SMOOTH, SOFT, TRACE} from "./light.ts";
 import {DICE, SOLID, type Die, type V3} from "./solids.ts";
 import type {Theme} from "./themes.ts";
 import type {Tray} from "./throw.ts";
 
-/** One picture: seven numbers per die (place, turn), as in `Thrown.track`. `before`: the picture shown last, for motion blur. */
-export interface Scene { dice: Die[]; at: ArrayLike<number>; before?: ArrayLike<number>; dim?: boolean[] }
+/** One picture: seven numbers per die (place, turn), as in `Thrown.track`. */
+export interface Scene { dice: Die[]; at: ArrayLike<number>; dim?: boolean[] }
 
 export const MOST = 48;
 const RIM = .75, TALL = 1.05, STEEP = 63 * Math.PI / 180, FOV = 26 * Math.PI / 180;
@@ -72,22 +72,38 @@ function clouds (): Float32Array {
 }
 
 interface Target { tex: WebGLTexture[]; frame: WebGLFramebuffer; w: number; h: number }
+/** One picture before it is shown. `seen`: the colour of the surfaces, and the guide. `rays`: added-up light. Both share `depth`. `light`: joined with the last picture. */
+interface Work { seen: Target; rays: Target; depth: WebGLRenderbuffer; light: Target }
+/** What a picture showed, so that the next one can take over its light. */
+interface Shown { work: Work; view: View; dice: Die[]; at: Float32Array; dim: string; tray: Tray; W: number; H: number }
+
+/** What a card can do in time while dice move: the share of points, and how many extra rays dice get. */
+const STEPS: [number, number][] = [[.3, 1], [.4, 1], [.5, 1], [.6, 2], [.7, 2], [.8, 2], [.9, 2], [1, 2], [1, 3], [1, 5], [1, 8]];
+/** One more ray for the dice alone costs about a fifteenth of the whole picture. */
+const cost = ([share, more]: [number, number]): number => share * share * (1 + .07 * more);
+/** From point to point, the first sixteen numbers of a ray go on by these steps. Found by search: any two that follow each other spread over a patch of 5 by 5 points three times as evenly as chance would, and no two of the others move together. */
+const EVEN = [[0.7549, 0.5698], [0.3480, 0.2044], [0.7611, 0.1984], [0.9576, 0.5998], [0.3988, 0.0376], [0.4017, 0.4393], [0.6015, 0.3238], [0.4021, 0.8799], [0.1115, 0.5788], [0.8035, 0.0442], [0.9454, 0.8075], [0.1167, 0.8042], [0.4807, 0.1992], [0.1963, 0.3137], [0.7924, 0.8659], [0.6014, 0.4528]];
+
+/** Milliseconds the card may take for one picture, so that every second one of a fast screen is in time. */
+const GOAL = 9.5;
 
 export class Tracer {
 	private gl: WebGL2RenderingContext;
-	private programs: Record<"trace" | "smooth" | "soft" | "show", WebGLProgram>;
+	private programs: Record<"see" | "trace" | "part" | "merge" | "smooth" | "join" | "soft" | "show" | "edge", WebGLProgram>;
 	private spots = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 	private planes: WebGLTexture; private dice: WebGLTexture; private ink: WebGLTexture; private wood: WebGLTexture; private cloud: WebGLTexture;
-	private still?: Target; private moving?: Target; private pair: Target[] = []; private glow: Target[] = [];
+	/** Two pictures in turn: the one being made, and the last one. */
+	private works: (Work | undefined)[] = []; private turn = 0;
+	private last?: Shown; private past?: Shown;
+	private bare?: Target; private pair: Target[] = []; private whole?: Target; private glow: Target[] = [];
 	private theme?: Theme;
-	private frame = 0;
-	private timer: any; private asked: {q: WebGLQuery; size: number}[] = [];
-	/** Which share of the points is worked out while dice move. It finds its own level on every graphics card. */
-	share = .4;
-	/** The same while they lie still. A strong card does every point. */
-	private whole = .5;
-	/** Milliseconds for one ray, as measured. Until that is known, pictures stay small: a weak card must not choke on the first one. */
-	private each = 0; private tried = 0;
+	private frame = 0; private pictures = 0;
+	private timer: any; private asked: {q: WebGLQuery; size: number; calm: boolean}[] = [];
+	private step = 2; private paced = false; private since = 0; private late = 0;
+	/** Milliseconds per point, as measured: while dice move, and while they lie still. Until that is known, pictures stay small: a weak card must not choke on the first one. */
+	private each = [0, 0]; private tried = 0;
+	/** New colours: nothing of the last picture is of use, so it stays on screen until the new one is good. */
+	private hold = 0;
 	/** Milliseconds the card took for the last picture. */
 	took = 0;
 	/** How many rays each point has gathered since the picture stands still. */
@@ -97,7 +113,7 @@ export class Tracer {
 	canvas: HTMLCanvasElement;
 	constructor (canvas: HTMLCanvasElement) {
 		this.canvas = canvas;
-		const gl = canvas.getContext("webgl2", {alpha: false, antialias: false, depth: false, powerPreference: "high-performance", desynchronized: false});
+		const gl = canvas.getContext("webgl2", {alpha: false, antialias: false, depth: true, powerPreference: "high-performance", desynchronized: false});
 		if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("This graphics card can't follow light");
 		this.gl = gl;
 		gl.getExtension("KHR_parallel_shader_compile"); gl.getExtension("OES_texture_float_linear");
@@ -109,7 +125,7 @@ export class Tracer {
 			gl.linkProgram(p);
 			return p;
 		};
-		this.programs = {trace: make(TRACE), smooth: make(SMOOTH), soft: make(SOFT), show: make(SHOW)};
+		this.programs = {see: make(SEE), trace: make(TRACE), part: make(PART), merge: make(MERGE), smooth: make(SMOOTH), join: make(JOIN), soft: make(SOFT), show: make(SHOW), edge: make(EDGE)};
 		gl.bindVertexArray(gl.createVertexArray());
 		const tex = (filter: number, wrap: number = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter === gl.NEAREST ? filter : gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
 		this.planes = tex(gl.NEAREST);
@@ -119,12 +135,14 @@ export class Tracer {
 		this.dice = tex(gl.NEAREST);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, MOST, 5, 0, gl.RGBA, gl.FLOAT, null);
 		this.ink = tex(gl.LINEAR_MIPMAP_LINEAR);
+		const slant = gl.getExtension("EXT_texture_filter_anisotropic");
+		if (slant) gl.texParameteri(gl.TEXTURE_2D, slant.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(slant.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
 		this.wood = tex(gl.LINEAR_MIPMAP_LINEAR, gl.MIRRORED_REPEAT);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([96, 60, 34, 255]));
 		this.cloud = gl.createTexture()!;
 		gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D, this.cloud);
-		for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
-		gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, 64, 64, 64, 0, gl.RGBA, gl.FLOAT, clouds());
+		for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+		gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, 64, 64, 64, 0, gl.RGBA, gl.FLOAT, clouds()); gl.generateMipmap(gl.TEXTURE_3D);
 	}
 
 	/** Waits until the card has understood the programs, without holding up the page. */
@@ -142,20 +160,21 @@ export class Tracer {
 		gl.bindTexture(gl.TEXTURE_2D, this.ink);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, cut);
 		gl.generateMipmap(gl.TEXTURE_2D);
-		this.theme = t; this.gathered = 0;
+		this.theme = t; this.last = undefined; this.gathered = 0; this.hold = performance.now();
 	}
-	/** The picture has changed: start gathering light anew. */
-	fresh (): void { this.gathered = 0; }
 
-	private set (p: WebGLProgram, name: string, ...v: number[]): void {
-		const gl = this.gl;
+	/** Asking for a place makes the page wait for the card, so each is asked for once. */
+	private spot (p: WebGLProgram, name: string): WebGLUniformLocation | null {
 		let m = this.spots.get(p); if (!m) this.spots.set(p, m = new Map());
-		if (!m.has(name)) m.set(name, gl.getUniformLocation(p, name));
-		const at = m.get(name)!;
+		if (!m.has(name)) m.set(name, this.gl.getUniformLocation(p, name));
+		return m.get(name)!;
+	}
+	private set (p: WebGLProgram, name: string, ...v: number[]): void {
+		const gl = this.gl, at = this.spot(p, name);
 		if (v.length === 1) gl.uniform1f(at, v[0]); else if (v.length === 2) gl.uniform2f(at, v[0], v[1]); else if (v.length === 3) gl.uniform3f(at, v[0], v[1], v[2]); else gl.uniform4f(at, v[0], v[1], v[2], v[3]);
 	}
 	private int (p: WebGLProgram, name: string, ...v: number[]): void {
-		const gl = this.gl, at = gl.getUniformLocation(p, name);
+		const gl = this.gl, at = this.spot(p, name);
 		if (v.length === 1) gl.uniform1i(at, v[0]); else gl.uniform2i(at, v[0], v[1]);
 	}
 	private bind (p: WebGLProgram, name: string, unit: number, t: WebGLTexture): void { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); this.int(p, name, unit); }
@@ -177,106 +196,164 @@ export class Tracer {
 		gl.drawBuffers(tex.map((_, k) => gl.COLOR_ATTACHMENT0 + k));
 		return {tex, frame, w, h};
 	}
-	private place (s: Scene): void {
-		const gl = this.gl, d = new Float32Array(MOST * 5 * 4), n = Math.min(MOST, s.dice.length), b = s.before ?? s.at;
+	/** The dice as they lie now and, if the last picture had them too, how they lay there. */
+	private place (s: Scene, past?: Shown): void {
+		const gl = this.gl, d = new Float32Array(MOST * 5 * 4), n = Math.min(MOST, s.dice.length), used = new Set<number>();
 		for (let i = 0; i < n; i++) {
-			const o = i * 7, k = DICE.indexOf(s.dice[i]), same = [3, 4, 5, 6].reduce((x, j) => x + s.at[o + j] * b[o + j], 0) < 0 ? -1 : 1, put = (row: number, v: number[]) => d.set(v, (row * MOST + i) * 4);
-			put(0, [s.at[o], s.at[o + 1], s.at[o + 2], SOLID[s.dice[i]].r]); put(1, [b[o], b[o + 1], b[o + 2], 0]);
-			put(2, [s.at[o + 3], s.at[o + 4], s.at[o + 5], s.at[o + 6]]); put(3, [b[o + 3] * same, b[o + 4] * same, b[o + 5] * same, b[o + 6] * same]);
+			const k = DICE.indexOf(s.dice[i]), put = (row: number, v: number[]) => d.set(v, (row * MOST + i) * 4), at = (a: ArrayLike<number>, j: number, from: number, to: number) => Array.from({length: to - from}, (_, x) => a[j * 7 + from + x]);
+			// The third d6 of this picture is the third d6 of the last one
+			const j = past ? past.dice.findIndex((x, y) => x === s.dice[i] && y < MOST && !used.has(y)) : -1;
+			used.add(j);
+			put(0, [...at(s.at, i, 0, 3), SOLID[s.dice[i]].r]); put(2, at(s.at, i, 3, 7));
+			put(1, j < 0 ? [0, 0, 0, -1] : [...at(past!.at, j, 0, 3), j]); put(3, j < 0 ? [0, 0, 0, 1] : at(past!.at, j, 3, 7));
 			put(4, [k, SOLID[s.dice[i]].faces.length, s.dim?.[i] ? 1 : 0, i + 1]);
 		}
 		gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.dice);
 		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MOST, 5, gl.RGBA, gl.FLOAT, d);
 	}
+	private work (old: Work | undefined, w: number, h: number): Work {
+		if (old && old.rays.w === w && old.rays.h === h) return old;
+		const gl = this.gl, half: [number, number, number] = [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], depth = gl.createRenderbuffer()!;
+		if (old) gl.deleteRenderbuffer(old.depth);
+		const seen = this.target(old?.seen, w, h, [half, half], gl.NEAREST), rays = this.target(old?.rays, w, h, [[gl.RGBA32F, gl.RGBA, gl.FLOAT]], gl.NEAREST);
+		gl.bindRenderbuffer(gl.RENDERBUFFER, depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+		for (const {frame} of [seen, rays]) { gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth); }
+		return {seen, rays, depth, light: this.target(old?.light, w, h, [half, half], gl.NEAREST)};
+	}
+	private look (p: WebGLProgram, v: View, last = ""): void { this.set(p, "uEye" + last, ...v.eye); this.set(p, "uRight" + last, ...v.right); this.set(p, "uUp" + last, ...v.up); this.set(p, "uFront" + last, ...v.front); }
 
-	/** Paints one picture. `calm`: nothing moves, so it may add to the last one. */
+	/** Paints one picture. `calm`: nothing moves, so it may add to the last one if that showed the same. */
 	draw (s: Scene, tray: Tray, spot: Spot, calm: boolean): void {
 		const gl = this.gl, t = this.theme, {width: W, height: H} = this.canvas;
 		if (!t || this.lost || !W || !H) return;
-		if (calm && this.timer && !this.each && this.tried++ < 40) calm = false;
-		if (calm && !this.gathered) this.whole = this.each ? Math.max(.3, Math.min(1, Math.sqrt(32 / this.each / W / H))) : .5;
-		const share = calm ? this.whole : this.share, w = Math.max(16, Math.round(W * share)), h = Math.max(16, Math.round(H * share));
-		const formats: [number, number, number][] = [[gl.RGBA32F, gl.RGBA, gl.FLOAT], [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]];
-		let to: Target;
-		if (calm) to = this.still = this.target(this.still, w, h, formats, gl.NEAREST); else { to = this.moving = this.target(this.moving, w, h, formats, gl.NEAREST); this.gathered = 0; }
-		this.place(s);
-		const p = this.programs.trace, view = viewOf(tray, W / H, spot), lampHigh = 24 + tray.deep * .9;
-		gl.useProgram(p);
-		this.bind(p, "uPlanes", 0, this.planes); this.bind(p, "uDice", 1, this.dice); this.bind(p, "uInk", 2, this.ink); this.bind(p, "uWood", 3, this.wood); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D, this.cloud); this.int(p, "uCloud", 4);
-		this.int(p, "uSize", w, h); this.int(p, "uCount", Math.min(MOST, s.dice.length)); this.int(p, "uFrame", ++this.frame & 0xffffff);
-		// Two rays for each point, and more if the card has time for them
-		const spp = calm ? 1 : this.each ? Math.max(2, Math.min(6, Math.floor(11 / this.each / w / h))) : 2;
-		this.int(p, "uDeep", calm ? 11 : 7);
-		this.set(p, "uEye", ...view.eye); this.set(p, "uRight", ...view.right); this.set(p, "uUp", ...view.up); this.set(p, "uFront", ...view.front);
-		this.set(p, "uTray", tray.wide / 2, tray.deep / 2);
-		// The brightest a single ray may be. A moving picture has too few of them to hide a spark
-		this.set(p, "uMost", calm ? 9 : 2.6);
-		// How many points of the engraving fall on one point of the screen
-		this.set(p, "uTexel", 256 * view.eye[1] / Math.sin(STEEP) * Math.tan(FOV / 2) / h);
-		this.set(p, "uLamp", -tray.wide * .3, lampHigh, -tray.deep * .42, 2.9);
-		this.set(p, "uA", ...t.a); this.set(p, "uB", ...t.b); this.set(p, "uInkCol", ...t.ink); this.set(p, "uGlow", ...t.glow); this.set(p, "uFelt", ...t.felt);
-		this.set(p, "uMat", t.metal, t.rough, t.pattern, t.glitter); this.set(p, "uIn", t.clear, Math.max(.01, t.depth), t.milk, t.inkMetal); this.set(p, "uInkRough", t.inkRough);
-		gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame); gl.viewport(0, 0, w, h);
-		const add = calm && this.gathered > 0;
-		gl.blendFunc(gl.ONE, gl.ONE);
-		if (add) gl.enable(gl.BLEND);
+		// The first pictures only tell how strong the card is
+		if (calm && this.timer && !this.each[0] && this.tried++ < 40) calm = false;
+		const view = viewOf(tray, W / H, spot), dim = (s.dim ?? []).join(), l = this.last;
+		const same = calm && this.gathered > 0 && l && l.W === W && l.H === H && l.dim === dim && l.tray.wide === tray.wide && l.tray.deep === tray.deep && l.dice.length === s.dice.length && l.dice.every((d, i) => d === s.dice[i]) && l.at.every((x, i) => x === Math.fround(s.at[i])) && l.view.eye.every((x, i) => x === view.eye[i]);
+		let now: Shown;
+		if (same) now = l; else {
+			this.gathered = 0;
+			if (!calm) this.pace(W * H);
+			const still = this.each[1] || this.each[0], share = calm ? (still ? [1, .85, .7, .6, .5, .4].find(x => x * x * W * H * still < 32) ?? .3 : .5) : STEPS[this.step][0];
+			this.past = l;
+			this.turn ^= 1; this.pictures++;
+			now = this.last = {work: this.works[this.turn] = this.work(this.works[this.turn], Math.max(16, Math.round(W * share)), Math.max(16, Math.round(H * share))), view, dice: [...s.dice], at: Float32Array.from(s.at), dim, tray: {...tray}, W, H};
+			this.place(s, this.past);
+		}
+		const {seen, rays, light} = now.work, {w, h} = rays, past = this.past, fresh = !this.gathered;
 		const q = this.timer && this.asked.length < 4 ? gl.createQuery() : null;
 		if (q) gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q);
-		// Only light adds up. What the surfaces are stays as the first picture saw it
-		if (add) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
-		for (let i = 0; i < spp; i++) {
-			if (i) { gl.enable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); this.int(p, "uFrame", ++this.frame & 0xffffff); }
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-		}
-		gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-		this.gathered = calm ? this.gathered + spp : 0;
 
-		let from = to.tex[0];
-		const n = calm ? this.gathered : spp, rounds = n > 90 ? 0 : n > 40 ? 1 : n > 12 ? 2 : 3;
-		if (rounds) {
-			const m = this.programs.smooth;
-			gl.useProgram(m);
-			this.bind(m, "uGuide", 1, to.tex[1]);
-			for (let i = 0; i < rounds; i++) {
-				const one = this.pair[i % 2] = this.target(this.pair[i % 2], w, h, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.LINEAR);
-				gl.bindFramebuffer(gl.FRAMEBUFFER, one.frame);
-				this.bind(m, "uLight", 0, from); this.int(m, "uStep", 1 << i); this.set(m, "uSharp", (calm ? 1.2 + n * 1.1 : 1.3) * (1 + i));
-				gl.drawArrays(gl.TRIANGLES, 0, 3);
-				from = one.tex[0];
-			}
+		const box = [0, 1, 2].map(k => { const v = s.dice.map((d, i) => [s.at[i * 7 + k] - SOLID[d].r, s.at[i * 7 + k] + SOLID[d].r]); return v.length ? [Math.min(...v.map(x => x[0])) - .01, Math.max(...v.map(x => x[1])) + .01] : [-99, -98]; });
+		const stand = (p: WebGLProgram) => {
+			this.look(p, view); this.bind(p, "uPlanes", 0, this.planes); this.bind(p, "uDice", 1, this.dice); this.int(p, "uCount", Math.min(MOST, s.dice.length));
+			this.set(p, "uLow", box[0][0], box[1][0], box[2][0]); this.set(p, "uHigh", box[0][1], box[1][1], box[2][1]); this.set(p, "uTray", tray.wide / 2, tray.deep / 2);
+		};
+		const ready = (p: WebGLProgram) => {
+			gl.useProgram(p); stand(p);
+			this.bind(p, "uInk", 2, this.ink); this.bind(p, "uWood", 3, this.wood); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_3D, this.cloud); this.int(p, "uCloud", 4);
+			this.int(p, "uSize", w, h); this.int(p, "uDeep", calm ? 11 : 7); this.set(p, "uFar", 0);
+			// The brightest a single ray may be
+			this.set(p, "uMost", 9);
+			// How many points of the engraving fall on one point of the screen
+			this.set(p, "uTexel", 256 * view.eye[1] / Math.sin(STEEP) * Math.tan(FOV / 2) / h);
+			this.set(p, "uLamp", -tray.wide * .3, 24 + tray.deep * .9, -tray.deep * .42, 2.9);
+			this.set(p, "uA", ...t.a); this.set(p, "uB", ...t.b); this.set(p, "uInkCol", ...t.ink); this.set(p, "uGlow", ...t.glow); this.set(p, "uFelt", ...t.felt);
+			this.set(p, "uMat", t.metal, t.rough, t.pattern, t.glitter); this.set(p, "uIn", t.clear, Math.max(.01, t.depth), t.milk, t.inkMetal); this.set(p, "uInkRough", t.inkRough);
+		};
+		gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST);
+		if (fresh) {
+			const e = this.programs.see;
+			ready(e); this.int(e, "uSkip", calm || !past ? 0 : 1 + (this.pictures & 3));
+			gl.bindFramebuffer(gl.FRAMEBUFFER, seen.frame); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.drawArrays(gl.TRIANGLES, 0, 3);
+			gl.bindFramebuffer(gl.FRAMEBUFFER, rays.frame); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+		} else gl.bindFramebuffer(gl.FRAMEBUFFER, rays.frame);
+		const p = this.programs.trace, extra = calm ? 3 : STEPS[this.step][1];
+		ready(p); gl.depthMask(false); gl.depthFunc(gl.GEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+		// First everything but what rests (up to a depth of .5), then dice alone (up to .3)
+		const chance = EVEN.map(() => Math.random());
+		for (let i = 0; i <= extra; i++) {
+			// The rays of one point keep apart as well
+			gl.uniform3fv(this.spot(p, "uEven"), EVEN.flatMap(([x, y], k) => [x, y, (chance[k] + i * (k % 2 ? .5698 : .7549)) % 1]));
+			this.set(p, "uFar", i ? -.4 : 0); this.int(p, "uFrame", ++this.frame & 0xffffff); gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
-		const f = this.programs.soft, gw = Math.ceil(W / 4), gh = Math.ceil(H / 4), bright = 2.1;
-		gl.useProgram(f);
-		for (let i = 0; i < 3; i++) {
-			const one = this.glow[i % 2] = this.target(this.glow[i % 2], gw, gh, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.LINEAR);
-			gl.bindFramebuffer(gl.FRAMEBUFFER, one.frame); gl.viewport(0, 0, gw, gh);
-			this.bind(f, "uLight", 0, i ? this.glow[1 - i % 2].tex[0] : from); this.set(f, "uSize", gw, gh); this.set(f, "uWay", i === 1 ? 1 : 0, i === 2 ? 1 : 0); this.set(f, "uBright", i ? 0 : bright);
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-		}
-		const e = this.programs.show;
-		gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
-		gl.useProgram(e); this.bind(e, "uLight", 0, from); this.set(e, "uSize", W, H); this.bind(e, "uSoft", 1, this.glow[0].tex[0]); this.set(e, "uBright", bright);
+		gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+		this.gathered = calm ? this.gathered + 1 : 0;
+
+		const b = this.programs.part, bare = this.bare = this.target(this.bare, w, h, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.NEAREST);
+		gl.useProgram(b); gl.bindFramebuffer(gl.FRAMEBUFFER, bare.frame);
+		this.bind(b, "uLight", 0, rays.tex[0]); this.bind(b, "uPaint", 1, seen.tex[0]); this.bind(b, "uGuide", 2, seen.tex[1]);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
-		if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.asked.push({q, size: w * h * spp}); }
+		const m = this.programs.merge;
+		gl.useProgram(m); gl.bindFramebuffer(gl.FRAMEBUFFER, light.frame);
+		this.bind(m, "uLight", 0, rays.tex[0]); this.bind(m, "uDice", 1, this.dice); this.bind(m, "uPart", 2, bare.tex[0]); this.bind(m, "uGuide", 3, seen.tex[1]);
+		this.bind(m, "uOld", 5, past?.work.light.tex[0] ?? this.planes); this.bind(m, "uOldGuide", 6, past?.work.seen.tex[1] ?? this.planes);
+		this.int(m, "uPast", past ? 1 : 0); this.set(m, "uTray", tray.wide / 2, tray.deep / 2); this.set(m, "uTray0", (past?.tray ?? tray).wide / 2, (past?.tray ?? tray).deep / 2); this.look(m, view); this.look(m, past?.view ?? view, "0");
+		// What a die mirrors changes with every turn of it, so only the last moment counts
+		this.set(m, "uKeep", 40, extra > 1 ? 2 : 4); this.set(m, "uFade", calm ? 48 : 0);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+		let from = light.tex[1];
+		const rounds = this.gathered > 120 ? 2 : 3, x = this.programs.smooth;
+		gl.useProgram(x);
+		this.bind(x, "uGuide", 1, seen.tex[1]);
+		for (let i = 0; i < rounds; i++) {
+			const one = this.pair[i % 2] = this.target(this.pair[i % 2], w, h, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.NEAREST);
+			gl.bindFramebuffer(gl.FRAMEBUFFER, one.frame);
+			this.bind(x, "uLight", 0, from); this.int(x, "uStep", 1 << rounds - 1 - i);
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			from = one.tex[0];
+		}
+		const j = this.programs.join, all = this.whole = this.target(this.whole, w, h, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.LINEAR);
+		gl.useProgram(j); gl.bindFramebuffer(gl.FRAMEBUFFER, all.frame);
+		this.bind(j, "uLight", 0, from); this.set(j, "uGlow", ...t.glow); this.bind(j, "uPaint", 1, seen.tex[0]);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		from = all.tex[0];
+
+		if (this.hold && calm && this.gathered < 10 && performance.now() - this.hold < 200) { /* not yet: the last picture stays */ } else {
+			this.hold = 0;
+			const f = this.programs.soft, gw = Math.ceil(W / 4), gh = Math.ceil(H / 4), bright = 2.1;
+			gl.useProgram(f);
+			for (let i = 0; i < 3; i++) {
+				const one = this.glow[i % 2] = this.target(this.glow[i % 2], gw, gh, [[gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]], gl.LINEAR);
+				gl.bindFramebuffer(gl.FRAMEBUFFER, one.frame); gl.viewport(0, 0, gw, gh);
+				this.bind(f, "uLight", 0, i ? this.glow[1 - i % 2].tex[0] : from); this.set(f, "uSize", gw, gh); this.set(f, "uWay", i === 1 ? 1 : 0, i === 2 ? 1 : 0); this.set(f, "uBright", i ? 0 : bright);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+			}
+			gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST);
+			for (const e of [this.programs.show, this.programs.edge]) {
+				const first = e === this.programs.show;
+				gl.useProgram(e); if (!first) stand(e);
+				this.bind(e, "uLight", 2, from); this.set(e, "uSize", W, H); this.bind(e, "uSoft", 3, this.glow[0].tex[0]); this.bind(e, "uGuide", 5, seen.tex[1]); this.set(e, "uBright", bright);
+				gl.depthMask(first); gl.depthFunc(first ? gl.ALWAYS : gl.GEQUAL); gl.drawArrays(gl.TRIANGLES, 0, 3);
+			}
+			gl.disable(gl.DEPTH_TEST);
+		}
+		if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.asked.push({q, calm, size: w * h * cost([1, extra])}); }
 		this.measure();
 	}
-	/** Looks how long the card needed, and picks the share of points it can do in time: about 11 milliseconds a picture. */
+	/** Looks how long the card needed. */
 	private measure (): void {
 		const gl = this.gl;
 		while (this.asked.length) {
-			const {q, size} = this.asked[0];
+			const {q, size, calm} = this.asked[0];
 			if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return;
 			this.took = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); this.asked.shift();
-			if (this.took > .05) this.aim(this.took / size);
+			if (this.took > .05) { const k = calm ? 1 : 0, each = this.took / size; this.each[k] = this.each[k] ? this.each[k] * .85 + each * .15 : each; }
 		}
 	}
-	/** `each`: milliseconds per point and ray. */
-	private aim (each: number): void {
-		this.each = this.each ? this.each * .8 + each * .2 : each;
-		const goal = Math.sqrt(11 / each / 2 / (this.canvas.width * this.canvas.height));
-		this.share = Math.max(.18, Math.min(.8, this.share + (goal - this.share) * .2));
+	/** Picks what the card can do in time. It gives way at once and grows slowly, so that the picture doesn't jump to and fro. */
+	private pace (points: number): void {
+		const each = this.each[0];
+		if (!each) return;
+		const fits = (goal: number) => Math.max(0, STEPS.findLastIndex(x => cost(x) * points * each <= goal)), most = fits(GOAL), sure = fits(GOAL * .85);
+		if (!this.paced) { this.paced = true; this.step = sure; } else if (most < this.step) this.step = most; else if (sure > this.step && ++this.since > 6) { this.step++; this.since = 0; }
 	}
 	/** Without a clock on the card, the time between two pictures has to do. */
-	slow (ms: number): void { if (!this.timer) this.share = Math.max(.18, Math.min(.7, this.share * (ms > 24 ? .92 : ms < 14 ? 1.03 : 1))); }
+	slow (ms: number): void {
+		if (this.timer) return;
+		this.late = this.late * .8 + ms * .2;
+		if (this.late > 24 && this.step) { this.step--; this.late = 16; } else if (this.late < 14 && this.step < 7 && ++this.since > 20) { this.step++; this.since = 0; }
+	}
 	end (): void { this.gl.getExtension("WEBGL_lose_context")?.loseContext(); }
 }

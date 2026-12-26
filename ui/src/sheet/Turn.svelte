@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Everything the hero can do on a turn, sorted by what it costs. The sentence under each name is the book's own.
-	import {freeWords, rulesToRead, turnOf, WHENS, type Move, type Resource, type SpellMove, type When} from "../../../engine/index.ts";
+	import {freeWords, rulesToRead, turnOf, whence, WHENS, type Move, type Resource, type SpellMove, type When} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
 	import Rich from "../text/Rich.svelte";
@@ -34,12 +35,12 @@
 		<section>
 			<h2><Term word={w === "check" || w === "free" ? undefined : NAME[w]}>{NAME[w]}</Term></h2><p class="when">{SAY[w]}</p>
 			{#if w === "action" && t.attacks.length}<Attacks />{/if}
-			{#each g.own as m (m.id)}{@render move(m)}{/each}
-			{#each g.spells as [level, list] (level)}
+			{#each keyed(g.own, m => m.id) as {one: m, nth} (nth)}{@render move(m)}{/each}
+			{#each keyed(g.spells, ([level, list]) => level) as {one: [level, list], nth} (nth)}
 				<h3>{level ? `Level ${level} spells` : "Cantrips"}</h3>
-				{#each list as x (x.id)}<p class="spell"><button class="link name" onclick={() => game.read_("spell", x.spell.uid)}>{x.spell.ent.name}</button><span class="num">{#if x.hit}<Tap num={x.hit} title="{x.spell.ent.name}: to hit" plus /> to hit{line(x) ? "; " : ""}{/if}{line(x)}</span>{#if oncast && (x.spell.ent.level || x.spell.ent.duration?.some((d: any) => d.concentration))}<button class="link do" aria-label="Cast {x.spell.ent.name}" onclick={() => oncast(x)}>cast</button>{/if}</p>{/each}
+				{#each keyed(list, x => x.id) as {one: x, nth} (nth)}<p class="spell"><button class="link name" onclick={() => game.read_("spell", x.spell.uid)}>{x.spell.ent.name}</button>{#if x.spell.from.kind !== "class" || x.spell.through}<small>{whence(x.spell)}</small>{/if}<span class="num">{#if x.hit}<Tap num={x.hit} title="{x.spell.ent.name}: to hit" plus /> to hit{line(x) ? "; " : ""}{/if}{line(x)}</span>{#if oncast && (x.spell.ent.level || x.spell.ent.duration?.some((d: any) => d.concentration))}<button class="link do" aria-label="Cast {x.spell.ent.name}" onclick={() => oncast(x)}>cast</button>{/if}</p>{/each}
 			{/each}
-			{#if g.pack.length}<details open={all || w === "check" && !g.own.length}><summary>From your pack <small>{g.pack.length}</small></summary>{#each g.pack as m (m.id)}{@render move(m)}{/each}</details>{/if}
+			{#if g.pack.length}<details open={all || w === "check" && !g.own.length}><summary>From your pack <small>{g.pack.length}</small></summary>{#each keyed(g.pack, m => m.id) as {one: m, nth} (nth)}{@render move(m)}{/each}</details>{/if}
 			{#if g.common.length}<p class="common"><em>Anyone can:</em> {#each g.common as c, i}{i ? ", " : ""}<button class="link" onclick={() => game.read_("action", c.ent._uid)}>{c.ent.name}</button>{/each}.</p>{/if}
 		</section>
 	{/if}
@@ -47,7 +48,7 @@
 {#if t.slow.length}<p class="common"><em>Takes longer than a turn:</em> {#each t.slow as p, i}{i ? ", " : ""}<button class="link" onclick={() => game.read_("spell", p.uid)}>{p.ent.name}</button>{#if oncast} (<button class="link do" aria-label="Cast {p.ent.name}" onclick={() => oncast({spell: p})}>cast</button>){/if}{/each}.</p>{/if}
 {#if t.rest.length}<p class="common"><em>Everything else your hero has:</em> {#each t.rest as r, i}{i ? ", " : ""}<button class="link" onclick={() => game.read_(r.kind, r.uid)}>{r.name}</button>{r.why ? ` (${r.why})` : ""}{/each}.</p>{/if}
 
-{#if house.length}<section><h2>At your table</h2><p class="when">Optional rules you play with</p>{#each house as e (e._uid)}<details open={all}><summary>{e.name}</summary><div class="say all"><Entries entries={e.entries} depth={3} /></div></details>{/each}</section>{/if}
+{#if house.length}<section><h2>At your table</h2><p class="when">Optional rules you play with</p>{#each keyed(house, e => e._uid) as {one: e, nth} (nth)}<details open={all}><summary>{e.name}</summary><div class="say all"><Entries entries={e.entries} depth={3} /></div></details>{/each}</section>{/if}
 
 <style>
 	section { margin-bottom: 20px; break-inside: auto; }

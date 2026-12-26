@@ -53,6 +53,10 @@ const FIELDS: Record<string, string> = {
 	"on the class page, as a second class": "multiclassing",
 	"the data's own bookkeeping": "name source page edition srd srd52 basicRules basicRules2024 freeRules2024 referenceSources otherSources additionalSources reprintedAs hasFluff hasFluffImages alias header subclassShortName subclassSource shortName className classSource subclassTitle featureType ruleType abbreviation template rarity weaponCategory weapon armor sword axe club dagger hammer mace spear lance rapier polearm staff bow crossbow firearm arrow bolt needleBlowgun bulletSling bulletFirearm seeAlsoAction seeAlsoVehicle repeatableHidden soundClip miscTags areaTags traitTags languageTags attachedSpells additionalEntries entries entriesHigherLevel fluff foundrySystem",
 };
+it("the page of every class opens, sidekicks and all", () => {
+	for (const k of ["class", "subclass"] as const) for (const e of db.all(k)) expect(words(render(Reading, {props: {kind: k, uid: e._uid}}).body), e._uid).toContain(tight(e.name));
+});
+
 it("every data field is shown or accounted for", () => {
 	const known = new Set(Object.values(FIELDS).join(" ").split(" "));
 	const odd = new Map<string, string>();

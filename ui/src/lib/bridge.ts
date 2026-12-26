@@ -64,5 +64,7 @@ export const bridge = {
 	discard: (id: string): Promise<void> => (host ? ask("discard", {hero: id}) : local.discard(id)),
 	restore: (id: string): Promise<void> => (host ? ask("restore", {hero: id}) : local.restore(id)),
 	settings: (s: Settings): Promise<void> => (host ? ask("settings", {value: s}) : local.settings(s)),
+	/** Writes down what broke, in `trouble.txt` beside the program's cache. It never leaves the computer. */
+	trouble: (text: string): void => { if (host) void ask("trouble", {text}).catch(() => {}); },
 	openFolder: (): void => { if (host) void ask("openFolder"); },
 };

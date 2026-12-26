@@ -1,5 +1,6 @@
 <script lang="ts">
 	// What matters when swords are drawn: the big numbers, attacks, and things with a limited number of uses.
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
@@ -29,7 +30,7 @@
 <Attacks full />
 {#if s.resources.length}
 	<h3>Limited uses</h3>
-	<table><tbody>{#each uses as r (r.id)}<tr><td>{#if r.from.kind && r.from.uid}<button class="link" onclick={() => game.read_(r.from.kind!, r.from.uid!)}>{r.name}</button>{:else}{r.name}{/if}</td><td class="pips">{#if r.max.value >= 99}unlimited{:else}<Tap num={r.max} title={r.name} text={r.roll && !r.max.value ? `roll ${r.roll}` : undefined} />{/if}{r.die ? ` × ${r.die}` : ""}<span class="boxes" aria-hidden="true">{r.max.value > 12 ? "" : "□".repeat(r.max.value)}</span></td><td class="back"><Rich text={r.back} /></td></tr>{/each}</tbody></table>
+	<table><tbody>{#each keyed(uses, r => r.id) as {one: r, nth} (nth)}<tr><td>{#if r.from.kind && r.from.uid}<button class="link" onclick={() => game.read_(r.from.kind!, r.from.uid!)}>{r.name}</button>{:else}{r.name}{/if}</td><td class="pips">{#if r.max.value >= 99}unlimited{:else}<Tap num={r.max} title={r.name} text={r.roll && !r.max.value ? `roll ${r.roll}` : undefined} />{/if}{r.die ? ` × ${r.die}` : ""}<span class="boxes" aria-hidden="true">{r.max.value > 12 ? "" : "□".repeat(Math.max(0, r.max.value))}</span></td><td class="back"><Rich text={r.back} /></td></tr>{/each}</tbody></table>
 {/if}
 
 <style>

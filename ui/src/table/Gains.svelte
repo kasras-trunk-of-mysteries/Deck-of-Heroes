@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What something homemade changes: one line per effect, each from a list, so the program knows exactly what to count.
 	import {ABILITIES, ABILITY_NAME, gainKind, GAINS, gainReady, type Gain} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {among} from "../lib/forms.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {search} from "../lib/search.ts";
@@ -20,7 +21,7 @@
 </script>
 
 <h3>{title}</h3>
-{#each gains as g, i (g.id)}
+{#each keyed(gains, g => g.id) as {one: g, nth}, i (nth)}
 	{@const k = gainKind(g.k)}
 	{#if k}
 		{@const of = k.of ? among(k.of, db, game.hero!) : undefined}
@@ -48,7 +49,7 @@
 	<div class="menu">
 		<!-- svelte-ignore a11y_autofocus -->
 		<input class="field" type="text" placeholder="Search {GAINS.length} effects" aria-label="Search the effects" bind:value={find} autofocus onkeydown={e => { if (e.key === "Enter" && find && found.hits[0]) add(found.hits[0].k); if (e.key === "Escape") { e.stopPropagation(); adding = false; find = ""; } }}>
-		{#each groups as [name, list] (name)}{#if name}<h4>{name}</h4>{/if}<div class="kinds">{#each list as g (g.k)}<button onclick={() => add(g.k)}>{g.label}</button>{/each}</div>{/each}
+		{#each keyed(groups, ([name, list]) => name) as {one: [name, list], nth} (nth)}{#if name}<h4>{name}</h4>{/if}<div class="kinds">{#each keyed(list, g => g.k) as {one: g, nth} (nth)}<button onclick={() => add(g.k)}>{g.label}</button>{/each}</div>{/each}
 		<button class="words" onclick={() => { adding = false; find = ""; }}>Not now</button>
 	</div>
 {:else}<button class="words add" onclick={() => (adding = true)}>Add an effect</button>{/if}

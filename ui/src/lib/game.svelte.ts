@@ -1,5 +1,5 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, dropOwn, freshTag, itemAt, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropOwn, freshTag, itemAt, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told, whole} from "../../../engine/index.ts";
 import {grimoire} from "./grimoire.svelte.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
@@ -130,8 +130,8 @@ class Game {
 		this.db = db;
 		this.book = readBook(shelf.xphb, db);
 		const laid = await bridge.list();
-		const heroes = laid.heroes.flatMap(j => { try { return [JSON.parse(j) as Character]; } catch { return []; } });
-		this.heroes = heroes.sort((a, b) => b.updated.localeCompare(a.updated));
+		const heroes = laid.heroes.flatMap(j => { try { const c = whole(JSON.parse(j)); return c ? [c] : []; } catch { return []; } });
+		this.heroes = heroes.sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
 		this.stage = "table";
 		if (laid.mended.length) this.say(`The file of ${laid.mended.join(" and ")} was damaged, so the latest copy took its place.`);
 	}
@@ -147,15 +147,34 @@ class Game {
 	take (c: Character): void {
 		this.hero = c;
 		this.past = []; this.future = []; this.rise = null;
-		const open = this.path.find(p => this.waits(p));
-		this.at = open?.id ?? "finish";
-		// A sealed hero opens as a sheet, even with things left for later
-		this.stage = c.sealed?.includes("hero") || !open ? "sheet" : "build";
+		try {
+			const open = this.path.find(p => this.waits(p));
+			this.at = open?.id ?? "finish";
+			// A sealed hero opens as a sheet, even with things left for later
+			this.stage = c.sealed?.includes("hero") || !open ? "sheet" : "build";
+		// The page says what is wrong, and leads back to the table
+		} catch { this.stage = "sheet"; }
+	}
+	/** Lays the card being read beside another of its list. What the Dungeon Master allows isn't on that list, so the card itself is added if it is missing. */
+	compare (now: Side, list: Side[], go: (uid: string) => void): void { this.versus = {list: list.some(x => x.uid === now.uid) ? list : [now, ...list], a: now.uid, b: null, go}; }
+	/** Something in the program broke. It is written down, so it can be found and mended later. `aside`: outside of what is being drawn, where nothing else would say so. */
+	broke (e: unknown, aside = false): void {
+		console.error(e);
+		bridge.trouble(`${this.stage}: ${e instanceof Error ? e.stack ?? e.message : String(e)}\n${JSON.stringify(this.hero)}`);
+		if (aside) this.say("That didn't work, and it is a mistake in the program. Nothing is lost.");
+	}
+	/** Every paper off the table. */
+	clear (): void {
+		this.notes = []; this.sum = null; this.drawer = false; this.ahead = null; this.versus = null; this.history = null; this.changing = false; this.lone = null; this.supplying = false;
+		this.gifts = false; this.joining = false; this.making = null; this.owning = null; this.resting = null; this.casting = null; this.words = false; this.rolling = false;
 	}
 	async toTable (): Promise<void> {
-		await this.saveNow();
-		if (this.hero) void bridge.keep(this.hero.id);
-		await this.savePlayNow();
+		// Whatever happens to this hero, the way back to the others stays open
+		try {
+			await this.saveNow();
+			if (this.hero) void bridge.keep(this.hero.id).catch(() => {});
+			await this.savePlayNow();
+		} catch (e) { this.say(`This hero couldn't be saved: ${(e as Error).message}`); }
 		this.hero = null; this.rise = null; this.rest = null; this.play = null;
 		this.stage = "table";
 	}
@@ -215,7 +234,7 @@ class Game {
 	async saveNow (): Promise<void> {
 		clearTimeout(this.saveTimer);
 		const c = this.hero;
-		if (!c || (!c.levels.length && !c.species && !c.background && !c.name && !c.later?.length)) return;
+		if (!c || (!c.levels?.length && !c.species && !c.background && !c.name && !c.later?.length)) return;
 		this.heroes = [c, ...this.heroes.filter(h => h.id !== c.id)];
 		// The first change of a day, and one every ten minutes, leaves the version before it as a copy. Not waited for: the window may be closing
 		if (Date.now() - (this.kept.get(c.id) ?? 0) > 600_000) { this.kept.set(c.id, Date.now()); void bridge.keep(c.id).catch(() => {}); }

@@ -2,6 +2,7 @@
 	// Name, portrait and the parts of a hero no rule decides. Only the name is needed.
 	import {extraName, plain, trinketsFor, type Trinkets} from "../../../engine/index.ts";
 	import {artOf, pictures} from "../cards/deck.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDice} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
@@ -28,7 +29,9 @@
 	const left = $derived(game.todo);
 	function seal (): void {
 		stamped = true;
-		setTimeout(() => game.stamp(), game.still ? 0 : 620);
+		// Whoever leaves before the wax has set leaves an unsealed hero, and never seals the next one
+		const {id} = hero;
+		setTimeout(() => { if (game.hero?.id === id && game.stage === "build") game.stamp(); }, game.still ? 0 : 620);
 	}
 </script>
 
@@ -51,13 +54,13 @@
 			<div class="line"><h3>Faith</h3>
 				{#if god}<p><button class="link" onclick={() => game.read_("deity", god._uid)}>{god.name}</button>{god.title ? `, ${plain(god.title)}` : ""}. <button class="words" onclick={() => set("faith", "")}>Take back</button></p>
 				{:else}<input class="god" type="text" placeholder="A god your hero follows, if any: a name, or a word such as sea or death" aria-label="Search the gods" bind:value={find}>
-					{#each near as g (g._uid)}<button class="pick" onclick={() => { set("faith", g._uid); find = ""; }}>{g.name}<small>{[g.title && plain(g.title), g.pantheon].filter(Boolean).join(", ")}</small></button>{/each}
+					{#each keyed(near, g => g._uid) as {one: g, nth} (nth)}<button class="pick" onclick={() => { set("faith", g._uid); find = ""; }}>{g.name}<small>{[g.title && plain(g.title), g.pantheon].filter(Boolean).join(", ")}</small></button>{/each}
 					<button class="words" onclick={() => game.makeOwn({kind: "deity", name: find.trim()}, tag => { find = ""; set("faith", `${tag}|own`); })}>{find.trim() ? `Make “${find.trim()}” yourself` : "Make a god of your own"}</button>{/if}
 			</div>
 			<div class="line trinket"><h3>A trinket</h3>
 				<p>{d.trinket ?? "Roll once for a small thing touched by mystery."} <button class="words" onclick={() => roll(now)}>{d.trinket ? "Roll again" : "Roll"}</button> <button class="words" onclick={() => (picking = !picking)}>{picking ? "Close the table" : "Pick one"}</button></p>
-				{#if tables.length > 1}<p class="tables">{#each tables as t, i (t.name)}<button class:on={t === now} aria-pressed={t === now} onclick={() => (table = i)}>{t.name}</button>{/each}</p>{/if}
-				{#if picking}{#each now.rows as r (r.on[0])}<button class="pick" onclick={() => { set("trinket", r.text); picking = false; }}>{r.text}</button>{/each}{/if}
+				{#if tables.length > 1}<p class="tables">{#each keyed(tables, t => t.name) as {one: t, nth}, i (nth)}<button class:on={t === now} aria-pressed={t === now} onclick={() => (table = i)}>{t.name}</button>{/each}</p>{/if}
+				{#if picking}{#each keyed(now.rows, r => r.on[0]) as {one: r, nth} (nth)}<button class="pick" onclick={() => { set("trinket", r.text); picking = false; }}>{r.text}</button>{/each}{/if}
 			</div>
 			<label class="line"><h3>Looks</h3><textarea rows="2" value={d.looks ?? ""} onchange={e => set("looks", e.currentTarget.value.trim())}></textarea></label>
 			<label class="line"><h3>Story</h3><textarea rows="4" value={d.story ?? ""} onchange={e => set("story", e.currentTarget.value.trim())}></textarea></label>

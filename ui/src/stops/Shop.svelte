@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The hero's pack and purse, and the book's price list.
 	import {cap, closed, coins, dropGear, isArmor, isMagic, isShield, price, putIn, type Ent, type GearItem} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {itemLine} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
@@ -45,7 +46,8 @@
 	const cost = $derived(see ? price(cut, see) : null);
 	const add = (uid: string, paid?: number) => game.change(c => putIn(c, uid, {paid}));
 	/** Laid beside any other thing on the list. */
-	const compare = () => { game.versus = {list: all.map(i => ({kind: "item", uid: i._uid, title: i.name, note: isMagic(i) ? cap(i.rarity) : itemLine(db, i)})), a: see!._uid, b: null, go: uid => { shown = uid; }}; };
+	const side = (i: Ent) => ({kind: "item" as const, uid: i._uid, title: i.name, note: isMagic(i) ? cap(i.rarity) : itemLine(db, i)});
+	const compare = () => game.compare(side(see!), all.map(side), uid => { shown = uid; });
 	/** Bought things are handed back for what they cost. Starting gear is simply left behind. */
 	const remove = (g: GearItem) => { if (shown === g.key && g.made) shown = g.uid; game.change(c => dropGear(c, g)); };
 	/** One more of its own, laid open to be changed. It never joins a stack, so nothing else changes with it. */
@@ -71,7 +73,7 @@
 				<div class="higher"><p>For starting at level {sheet.level}, the book's guide for the Dungeon Master is: {start.money.replace(/ GP/gi, " GP")}. Magic items: {start.magic}.</p>
 					{#if purse}<button class="words" onclick={higher}>{hero.coins ? `Rolled ${coins(hero.coins)}. Roll again` : "Roll and add the money"}</button>{#if hero.coins}<button class="words" onclick={() => game.change(c => { delete c.coins; })}>Take it away</button>{/if}{/if}</div>
 			{/if}
-			{#each sheet.gear as g (g.id)}
+			{#each keyed(sheet.gear, g => g.id) as {one: g, nth} (nth)}
 				<div class="row" class:see={shown === g.key}>
 					<button class={["name", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => (shown = g.key)}>{g.qty > 1 ? `${g.qty} × ` : ""}{g.name}</button>
 					{#if g.ent && isArmor(g.ent)}<button class="words" onclick={() => wear(g.key, wornArmor !== g.key)}>{wornArmor === g.key ? "worn" : "wear"}</button>
@@ -85,9 +87,9 @@
 			<h3>{magic ? "Magic items" : "Price list"} <button class="words" onclick={() => (magic = !magic)}>{magic ? "Show the price list" : "Show magic items"}</button></h3>
 			<button class="words own" onclick={() => own({name: found?.guess ? find : ""})}>{found?.guess ? `Make “${find}” yourself` : "Make your own"}</button>
 			<input class="find" type="text" placeholder="Search {all.length.toLocaleString("en-US")} items" bind:value={find} aria-label="Search all gear">
-			{#each wares as [name, items] (name)}
+			{#each keyed(wares, ([name, items]) => name) as {one: [name, items], nth} (nth)}
 				<details open={!!find}><summary>{name} <small>{items.length}</small></summary>
-					{#each items as i (i._uid)}<button class="row ware" class:see={shown === i._uid} onclick={() => (shown = i._uid)}><span class="name">{i.name}</span><span class="note">{isMagic(i) ? (found ? cap(i.rarity) : i.reqAttune ? "attunement" : "") : i.value == null ? "" : coins(price(cut, i)!)}</span></button>{/each}
+					{#each keyed(items, i => i._uid) as {one: i, nth} (nth)}<button class="row ware" class:see={shown === i._uid} onclick={() => (shown = i._uid)}><span class="name">{i.name}</span><span class="note">{isMagic(i) ? (found ? cap(i.rarity) : i.reqAttune ? "attunement" : "") : i.value == null ? "" : coins(price(cut, i)!)}</span></button>{/each}
 				</details>
 			{/each}
 		</div>

@@ -49,7 +49,11 @@ const spent = (text: string, pools: Resource[]): Resource | undefined => pools.f
 /** The number that is rolled for a spell, as its text first gives it. */
 export function spellRoll (e: Ent, level: number, mod: number | null): string | undefined {
 	const scale = [e.scalingLevelDice].flat().filter(Boolean);
-	if (scale.length) return scale.map((x: any) => `${Object.entries<string>(x.scaling).filter(([l]) => Number(l) <= Math.max(level, 1)).at(-1)![1].replace(/\s*\+\s*\{\{spellcasting_mod\}\}/, mod == null ? " + your spellcasting ability modifier" : mod < 0 ? ` − ${-mod}` : ` + ${mod}`).replace("{{spellcasting_mod}}", mod == null ? "your spellcasting ability modifier" : String(mod))} ${cap(x.label ?? "damage")}`).join(", ");
+	// Some of it only begins later: Booming Blade hits no harder before level 5
+	if (scale.length) return scale.flatMap((x: any) => {
+		const now = Object.entries<string>(x.scaling).filter(([l]) => Number(l) <= Math.max(level, 1)).at(-1)?.[1];
+		return now ? [`${now.replace(/\s*\+\s*\{\{spellcasting_mod\}\}/, mod == null ? " + your spellcasting ability modifier" : mod < 0 ? ` − ${-mod}` : ` + ${mod}`).replace("{{spellcasting_mod}}", mod == null ? "your spellcasting ability modifier" : String(mod))} ${cap(x.label ?? "damage")}`] : [];
+	}).join(", ") || undefined;
 	const lines: string[] = [];
 	const walk = (x: any): void => { if (typeof x === "string") lines.push(...x.split(/(?<=\.)\s+/)); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object" && x.type !== "table") { walk(x.entries); walk(x.items); } };
 	walk(e.entries);

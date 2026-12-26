@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The hero's attacks with everything added in. `full` also explains masteries and conditions.
 	import {damageText, signed, type Attack} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
@@ -21,7 +22,7 @@
 <table>
 	<thead><tr><th>Attack</th><th class="n">To hit</th><th>Damage</th></tr></thead>
 	<tbody>
-		{#each s.attacks as a (a.id)}
+		{#each keyed(s.attacks, a => a.id) as {one: a, nth} (nth)}
 			<tr>
 				<td>{#if a.uid}<button class={["link", a.uid.includes("#") && "dmade"]} title={a.uid.includes("#") ? "Changed by your DM" : undefined} onclick={() => game.read_("item", a.uid!)}>{a.name}</button>{:else}{a.name}{/if}{#if extra(a)}<small>{extra(a)}</small>{/if}{#if !a.trained}<small>Not proficient</small>{/if}</td>
 				<td class="n"><Tap num={a.hit} title="{a.name}: to hit" plus /></td>

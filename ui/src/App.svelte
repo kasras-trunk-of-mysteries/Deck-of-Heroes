@@ -15,6 +15,7 @@
 	import Over from "./table/Over.svelte";
 	import Supplies from "./table/Supplies.svelte";
 	import Owning from "./table/Owning.svelte";
+	import Safe from "./table/Safe.svelte";
 	import Die from "./dice/Die.svelte";
 	/** The dice and their light are read the first time someone wants to roll. */
 	const dice = () => import("./dice/Dice.svelte");
@@ -43,24 +44,24 @@
 	<div class="wood noprint" aria-hidden="true"><i></i></div>
 	{#key waiting ? "opening" : game.stage}
 		<div class="view" in:fade={{duration: game.still ? 0 : 260}}>
-			{#if waiting}<Opening />
+			<Safe>{#if waiting}<Opening />
 			{:else if game.stage === "table"}<Heroes />
 			{:else if game.stage === "grimoire"}<Grimoire />
 			{:else if game.stage === "edition"}<Edition />
 			{:else if game.stage === "sheet"}<Sheet />
 			{:else if game.stage === "play"}<Play />
-			{:else}<Build />{/if}
+			{:else}<Build />{/if}</Safe>
 		</div>
 	{/key}
-	{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
+	<Safe as="over">{#if game.gifts && game.hero}<div class="noprint"><Gifts /></div>{/if}
 	{#if game.supplying && game.hero}<div class="noprint"><Supplies /></div>{/if}
 	{#if game.changing && game.hero}<div class="noprint"><Choices /></div>{/if}
 	{#if game.joining && game.hero}<div class="noprint"><Joining /></div>{/if}
 	{#if game.making && game.hero}{#key game.making}<div class="noprint"><Making id={game.making} /></div>{/key}{/if}
 	{#if game.owning && game.hero}{#key game.owning.tag}<div class="noprint"><Owning tag={game.owning.tag} /></div>{/key}{/if}
-	<div class="noprint"><Over /></div>
+	<div class="noprint"><Over /></div></Safe>
 	{#if !waiting && !game.rolling}<button class="dice noprint" aria-label="Roll dice" onpointerenter={dice} onclick={() => (game.rolling = true)}><Die die="d20" size={38} text="20" />Dice</button>{/if}
-	{#if game.rolling}{#await dice() then d}<div class="noprint"><d.default /></div>{/await}{/if}
+	<Safe as="over">{#if game.rolling}{#await dice() then d}<div class="noprint"><d.default /></div>{/await}{/if}</Safe>
 </div>
 
 <style>

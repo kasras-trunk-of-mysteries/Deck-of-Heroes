@@ -2,6 +2,7 @@
 	// "Make your own": one form for everything a player can choose. What it says is read on the right, as if it stood in the book.
 	import {fade} from "svelte/transition";
 	import {answersOf, bringOver, entryKind, renameOwn, type Own, type OwnPart} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {formOf, things, untouched, type Field} from "../lib/forms.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Reading from "../text/Reading.svelte";
@@ -62,13 +63,13 @@
 		<label class="say"><span>{x.label}</span><textarea rows="2" placeholder={x.hold} value={f[x.k] ?? ""} oninput={e => set(x.k, e.currentTarget.value || null, x.k)}></textarea></label>
 	{:else if x.t === "many" || x.t === "levels"}
 		{@const l = f[x.k] ?? []}
-		<div class="many"><p>{x.label}{#if x.note}<small>{x.note}</small>{/if}</p><div class={["props", x.t === "levels" && "nums"]}>{#each x.t === "many" ? x.of : Array.from({length: 20}, (_, i) => [i + 1, String(i + 1)] as const) as [v, t] (v)}<button class={["prop", l.includes(v) && "on"]} aria-pressed={l.includes(v)} aria-label={x.t === "levels" ? `${x.label}: ${t}` : t} onclick={() => flip(x.k, v, x.t === "many" ? x.max : 20)}><span class="mark" aria-hidden="true"></span>{t}</button>{/each}</div></div>
+		<div class="many"><p>{x.label}{#if x.note}<small>{x.note}</small>{/if}</p><div class={["props", x.t === "levels" && "nums"]}>{#each keyed(x.t === "many" ? x.of : Array.from({length: 20}, (_, i) => [i + 1, String(i + 1)] as const), ([v, t]) => v) as {one: [v, t], nth} (nth)}<button class={["prop", l.includes(v) && "on"]} aria-pressed={l.includes(v)} aria-label={x.t === "levels" ? `${x.label}: ${t}` : t} onclick={() => flip(x.k, v, x.t === "many" ? x.max : 20)}><span class="mark" aria-hidden="true"></span>{t}</button>{/each}</div></div>
 	{:else if x.t === "seek"}
 		<div class="line top"><span>{x.label}</span><Seek of={x.of} hold={x.hold} label={x.label} value={f[x.k]} onpick={id => set(x.k, id || null)} /></div>
 	{:else}
 		{@const l = f[x.k] ?? []}
 		<div class="many"><p>{x.label}</p>
-			{#each l as v, i (typeof v === "string" ? v : v.uid)}
+			{#each keyed(l, v => typeof v === "string" ? v : v.uid) as {one: v, nth}, i (nth)}
 				{@const id = typeof v === "string" ? v : v.uid}
 				<div class="line got"><b>{x.of().find(t => t.id === id)?.label ?? id}</b>{#if x.levels}<label class="soft">from level <input class="num" type="number" min="1" max="20" aria-label="From level" value={v.at} onchange={e => { const at = Math.min(20, Math.max(1, Math.round(e.currentTarget.valueAsNumber) || 1)); e.currentTarget.value = String(at); set(x.k, l.map((y: any, j: number) => (j === i ? {...y, at} : y))); }}></label>{/if}<button class="words" onclick={() => set(x.k, l.filter((_: any, j: number) => j !== i))}>take away</button></div>
 			{/each}
@@ -86,13 +87,13 @@
 					<!-- svelte-ignore a11y_autofocus -->
 					<input class="name" type="text" autocomplete="off" maxlength="80" placeholder={form.hold} aria-label="Name" value={o.name} autofocus={!o.name} oninput={e => { const v = e.currentTarget.value; game.changeOwn(tag, (x, c) => renameOwn(c, db, x, v), "name"); }}>
 					{#if form.like}<div class="line top"><span>Start from</span><Seek of={() => things(db, hero, form.like!, e => !e._mine)} hold="One in the book, if you like" label="Start from" value={o.like} onpick={id => change(x => { if (id) { x.like = id; delete x.f.what; } else delete x.like; })} /></div>{/if}
-					{#each others as {h, x} (h.id + x.tag)}<p class="soft">Made for {h.name || "another hero"}: {x.name}. <button class="link" onclick={() => bring(h.own!, x.tag)}>Use it here too</button></p>{/each}
+					{#each keyed(others, ({h, x}) => h.id + x.tag) as {one: {h, x}, nth} (nth)}<p class="soft">Made for {h.name || "another hero"}: {x.name}. <button class="link" onclick={() => bring(h.own!, x.tag)}>Use it here too</button></p>{/each}
 					<label class="say"><span>{form.say}</span><textarea rows="3" placeholder={form.sayHold} value={o.text ?? ""} oninput={e => { const v = e.currentTarget.value; change(x => { x.text = v; }, "text"); }}></textarea></label>
-					{#each fields as x (x.k)}{@render field(x)}{/each}
+					{#each keyed(fields, x => x.k) as {one: x, nth} (nth)}{@render field(x)}{/each}
 					{#if form.gains}<Gains title={form.gains} gains={o.gains ?? []} levels={o.kind !== "item"} change={(g, t) => change(x => { x.gains ??= []; g(x.gains); }, t && `gain:${t}`)} />{/if}
 					{#if form.parts}
 						<h3>{form.parts.title}</h3>
-						{#each parts as p (p.id)}
+						{#each keyed(parts, p => p.id) as {one: p, nth} (nth)}
 							{#if part === p.id}
 								<div class="part">
 									<input class="field big" type="text" maxlength="80" placeholder={form.parts.hold} aria-label="Name of this part" value={p.name} oninput={e => { const v = e.currentTarget.value; inPart(p.id, y => { y.name = v; }, "name"); }}>

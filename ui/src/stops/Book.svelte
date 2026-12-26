@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Longer lists open as a book: what can be picked on the left page, its full text on the right.
 	import {beyond, closed, crText, hasBeyond, plain, worldOf, type Choice, type Option} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {rollDice} from "../lib/dice.ts";
 	import {spellLine} from "../lib/facts.ts";
@@ -75,7 +76,8 @@
 		return [...m].sort(([a], [b]) => Number(a === ASK) - Number(b === ASK) || Number(b === MINE) - Number(a === MINE) || Number(b === home && !!home) - Number(a === home && !!home) || (a === "Cantrips" ? -1 : b === "Cantrips" ? 1 : /^Level/.test(a) ? a.localeCompare(b, undefined, {numeric: true}) : 0));
 	});
 	/** Lays what is on the right page beside something else on this list. */
-	const compare = () => { game.versus = {list: choice.options.filter(o => o.kind && o.uid && !o.part).map(o => ({kind: o.kind!, uid: o.uid!, title: o.label, note: note(o)})), a: see!.uid!, b: null, go: uid => { find = ""; shown = choice.options.find(o => o.uid === uid)?.id ?? null; }}; };
+	const side = (o: Option) => ({kind: o.kind!, uid: o.uid!, title: o.label, note: note(o)});
+	const compare = () => game.compare(side(see!), choice.options.filter(o => o.kind && o.uid && !o.part).map(side), uid => { find = ""; shown = [...choice.options, ...outside].find(o => o.uid === uid)?.id ?? null; });
 	/** With nothing picked yet, the right page shows the rule that grants this choice. */
 	const source = $derived(choice.from.kind && choice.from.uid ? db.get(choice.from.kind, choice.from.uid) : undefined);
 
@@ -120,12 +122,12 @@
 		{#if dm}<div class="scroll list">
 			<p class="none lead">By the rules your hero can't take these. Your DM may see it differently.</p>
 			<p class="row more"><span class="mark"></span><span class="name">Number of picks: {choice.count}</span><span class="note"><button class="words dm" onclick={() => game.tune(`count:${choice.id}`, extra + 1)}>My DM gives me one more</button>{#if extra > 0}<button class="words dm" onclick={() => game.tune(`count:${choice.id}`, extra - 1)}>One less</button>{/if}</span></p>
-			{#if allowed.length}<h3>Allowed by your DM</h3>{#each allowed as o (o.id)}{@const on = choice.picked.includes(o.id)}
+			{#if allowed.length}<h3>Allowed by your DM</h3>{#each keyed(allowed, o => o.id) as {one: o, nth} (nth)}{@const on = choice.picked.includes(o.id)}
 				<button class="row" class:on class:see={see?.id === o.id} aria-pressed={on} onmouseenter={() => (shown = o.id)} onfocus={() => (shown = o.id)} onclick={() => tap(o)}><span class="mark"></span><span class="name">{o.label}</span><span class="note">{on ? "tap to put it back" : ""}</span></button>
 			{/each}{/if}
-			{#each [["On this list, but closed", shut], [shut.length ? "Not on this list" : "", strange.slice(0, MANY)]] as [string, Option[]][] as [name, rows] (name)}
+			{#each keyed([["On this list, but closed", shut], [shut.length ? "Not on this list" : "", strange.slice(0, MANY)]] as [string, Option[]][], ([name, rows]) => name) as {one: [name, rows], nth} (nth)}
 				{#if rows.length && name}<h3>{name}</h3>{/if}
-				{#each rows as o (o.id)}
+				{#each keyed(rows, o => o.id) as {one: o, nth} (nth)}
 					<div class="row off" class:see={see?.id === o.id} role="group" onmouseenter={() => (shown = o.id)}><span class="mark"></span><button class="name" onfocus={() => (shown = o.id)} onclick={() => (shown = o.id)}>{o.label}{#if rows === shut}<small>{o.blocked}</small>{:else if note(o)}<small>{note(o)}</small>{/if}</button><button class="words dm" aria-label="My DM allows {o.label}" onclick={() => grant(o.id)}>My DM allows it</button></div>
 				{/each}
 			{/each}
@@ -133,9 +135,9 @@
 			{#if find && !shut.length && !strange.length}<p class="none">Nothing in the books by that name.</p>{/if}
 		</div>{:else}<div class="scroll list">
 			{#if meant}<p class="none"><button class="link" onclick={() => (dm = true)}>{meant.label} isn't open to your hero, unless your DM allows it</button></p>{/if}
-			{#each groups as [name, options] (name)}
+			{#each keyed(groups, ([name, options]) => name) as {one: [name, options], nth} (nth)}
 				{#if name && (groups.length > 1 || find)}<h3>{name}</h3>{/if}
-				{#each options as o (o.id)}
+				{#each keyed(options, o => o.id) as {one: o, nth} (nth)}
 					{@const on = choice.picked.includes(o.id)}
 					<button class="row" class:on class:see={see?.id === o.id} aria-pressed={on} onmouseenter={() => (shown = o.id)} onfocus={() => (shown = o.id)} onclick={() => tap(o)}>
 						<span class="mark" aria-hidden="true"></span>

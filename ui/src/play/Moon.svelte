@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Something the hero is in until the next rest, such as the phase of a Lunar sorcerer's moon. It decides which castings and gifts work.
 	import {turnPhase, type Phase} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
 	import Term from "../text/Term.svelte";
@@ -19,11 +20,11 @@
 {#if now}
 	<div class="now">{@render disc(now.id)}<div><b>{now.label}</b>{#each now.gives as g}<p><Rich text={g} /></p>{/each}</div></div>
 	{#if f.change || mine}
-		<p class="soft">{mine ? "Change to" : `Change ${f.change!.when} for ${f.change!.label}`}: {#each f.options.filter(o => o.id !== now.id) as o, i (o.id)}{i ? " or " : ""}<button class="link" onclick={() => turn(o.id, mine)}>{o.label}</button>{/each}.{#if !mine}{" "}<button class="link quiet" onclick={() => (mine = true)}>My DM lets me change it for free</button>{/if}</p>
+		<p class="soft">{mine ? "Change to" : `Change ${f.change!.when} for ${f.change!.label}`}: {#each keyed(f.options.filter(o => o.id !== now.id), o => o.id) as {one: o, nth}, i (nth)}{i ? " or " : ""}<button class="link" onclick={() => turn(o.id, mine)}>{o.label}</button>{/each}.{#if !mine}{" "}<button class="link quiet" onclick={() => (mine = true)}>My DM lets me change it for free</button>{/if}</p>
 	{:else}<p class="soft">It stays until you finish a <Term word={f.back}>{f.back}</Term>. <button class="link quiet" onclick={() => (mine = true)}>My DM lets me change it</button></p>{/if}
 {:else}
 	<p class="soft">Choose one. It stays until you finish a <Term word={f.back}>{f.back}</Term>.</p>
-	{#each f.options as o (o.id)}<button class="pick" onclick={() => turn(o.id)}>{@render disc(o.id)}<span><b>{o.label}</b><small>{o.gives[0]}</small></span></button>{/each}
+	{#each keyed(f.options, o => o.id) as {one: o, nth} (nth)}<button class="pick" onclick={() => turn(o.id)}>{@render disc(o.id)}<span><b>{o.label}</b><small>{o.gives[0]}</small></span></button>{/each}
 {/if}
 
 <style>

@@ -62,6 +62,7 @@ export {bundleOf, doseOf, itemAt, putIn, readingOf, severalIn, shelfOf, SHELVES,
 export {beyond, hasBeyond} from "./derive/beyond.ts";
 export {trinketsFor, type Trinkets} from "./derive/trinkets.ts";
 export * from "./play.ts";
+export {whence} from "./derive/whence.ts";
 export * from "./days.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";

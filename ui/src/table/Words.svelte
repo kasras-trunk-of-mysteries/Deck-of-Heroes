@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Every word of the game, for when someone at the table uses one that isn't on the screen.
 	import {glossary} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {noun} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {search} from "../lib/search.ts";
@@ -11,7 +12,7 @@
 </script>
 
 <label class="find"><span class="soft">What does a word mean?</span><input type="text" placeholder="For example: grappled, cover, long rest" bind:value={typed}></label>
-{#if found.length}<ul>{#each found as w (w.kind + w.uid)}<li><button class="link" onclick={() => game.read_(w.kind, w.uid)}>{w.name}</button> <small>{noun(w.kind)}</small></li>{/each}</ul>{/if}
+{#if found.length}<ul>{#each keyed(found, w => w.kind + w.uid) as {one: w, nth} (nth)}<li><button class="link" onclick={() => game.read_(w.kind, w.uid)}>{w.name}</button> <small>{noun(w.kind)}</small></li>{/each}</ul>{/if}
 
 <style>
 	.find { display: grid; gap: 3px; }

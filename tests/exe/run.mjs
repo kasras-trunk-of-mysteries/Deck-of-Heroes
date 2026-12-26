@@ -36,8 +36,13 @@ class Player {
 			DOH_CACHE: this.cache, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --proxy-server=127.0.0.1:9 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows`,
 		}});
 		this.gone = new Promise(r => this.proc.once("exit", r));
+		this.port = port;
+		return this.reach();
+	}
+	async reach () {
+		this.page = null;
 		for (let i = 0; ; i++) {
-			try { this.browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`); break; } catch (e) { if (i > 60) throw e; await wait(200); }
+			try { this.browser = await chromium.connectOverCDP(`http://127.0.0.1:${this.port}`); break; } catch (e) { if (i > 60) throw e; await wait(200); }
 		}
 		for (let i = 0; i < 50 && !this.page; i++) { this.page = this.browser.contexts()[0].pages().find(p => p.url().startsWith("https://deck.example")); if (!this.page) await wait(100); }
 		this.page.setDefaultTimeout(8000);
@@ -49,8 +54,10 @@ class Player {
 	async shot (name) { await wait(450); await this.page.screenshot({path: path.join(shots, `${name}.png`)}); }
 	/** Closes the window as a person would. */
 	async close () {
-		execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${this.proc.pid}).CloseMainWindow() | Out-Null`]);
-		await Promise.race([this.gone, wait(8000).then(() => { throw new Error("The window did not close"); })]);
+		// Without /F this only asks the window to close. On the desktop nobody sees (quiet.ps1) the first asking may not reach it. On a real one it has to
+		let out = false; void this.gone.then(() => { out = true; });
+		for (let i = 0; i < (process.env.DOH_QUIET ? 5 : 1) && !out; i++) { try { execFileSync("taskkill", ["/PID", String(this.proc.pid)], {stdio: "ignore"}); } catch { /* gone meanwhile */ } await Promise.race([this.gone, wait(process.env.DOH_QUIET ? 2000 : 8000)]); }
+		if (!out) throw new Error("The window did not close");
 		this.page = null;
 	}
 	async clean () { try { this.proc?.kill(); await wait(400); fs.rmSync(this.base, {recursive: true, force: true, maxRetries: 8, retryDelay: 250}); } catch (e) { console.log(`(left behind: ${this.base}: ${e.message})`); } }
@@ -88,6 +95,39 @@ async function build (p, name) {
 }
 
 const cases = {
+	async "Windows ends the browser" (w) {
+		// It may when memory runs out, for example beside a big game. The window must not stay empty, and must still close
+		const kept = path.join(w.data, "characters"); fs.mkdirSync(kept, {recursive: true});
+		fs.writeFileSync(path.join(kept, "Mira.json"), JSON.stringify({v: 1, id: "mira", created: "2026-12-25T23:01:01.587Z", updated: "2026-12-25T23:02:53.549Z", edition: "2014", name: "Mira", levels: [{cls: "wizard|phb"}], abilities: {method: "array", scores: {int: 15, con: 14, dex: 13, wis: 12, cha: 10, str: 8}, auto: true}, picks: {}}));
+		await w.start(); await w.see("Mira");
+		const end = kind => execFileSync("powershell", ["-NoProfile", "-Command", `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*${path.basename(w.base)}*' -and $_.CommandLine ${kind === "page" ? "-match" : "-notmatch"} '--type=${kind === "page" ? "renderer" : ""}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`], {encoding: "utf8"}).trim().split(/\s+/).filter(Boolean).length;
+		for (const kind of ["page", "browser"]) {
+			assert.ok(end(kind) > 0, `there was a ${kind} to end`);
+			await w.browser.close().catch(() => {}); await wait(2500);
+			const p = await w.reach(); await w.see("Mira");
+			await p.locator(".wrap .hero", {hasText: "Mira"}).click(); await p.locator(".build").waitFor(); await w.shot(`again-${kind}`);
+		}
+		assert.match(fs.readFileSync(path.join(w.cache, "trouble.txt"), "utf8"), /RenderProcessExited[\s\S]*BrowserProcessExited/);
+		await w.close();
+	},
+	async "a hero that can't be drawn" (w) {
+		// Such a hero once kept all others from being opened until it was removed. Orla is one it happened to: Booming Blade below level 5
+		const kept = path.join(w.data, "characters"); fs.mkdirSync(kept, {recursive: true});
+		const orla = {"v":1,"id":"wizard-with-a-blade","created":"2026-12-25T23:01:01.587Z","updated":"2026-12-25T23:02:53.549Z","edition":"2014","name":"Orla","levels":[{"cls":"wizard|phb"},{"cls":"wizard|phb"},{"cls":"wizard|phb"}],"abilities":{"method":"array","scores":{"int":15,"con":14,"dex":13,"wis":12,"cha":10,"str":8},"auto":true},"picks":{"world":["faerun"],"bg:language":["Chondathan","Dambrathan"],"wizard|phb:skill":["history","investigation"],"wizard|phb:variants":["cantrip formulas|wizard|phb|3|tce"],"wizard|phb:subclass":["chronurgy|wizard|phb|egw"],"wizard|phb:cantrips":["control flames|xge","druidcraft|phb","booming blade|tce"],"wizard|phb:book":["chromatic orb|phb","burning hands|phb","alarm|phb","false life|phb","warding wind|xge","suggestion|phb","magnify gravity|egw","distort value|ai","charm person|phb","tasha's hideous laughter|phb"],"wizard|phb:spells":["burning hands|phb","distort value|ai","magnify gravity|egw","suggestion|phb","warding wind|xge","false life|phb"],"wizard|phb:gear:way":["gold"]},"gear":[],"details":{"alignment":"Neutral"},"sealed":["level","world","wizard|phb:variants","shop","hero"],"species":"gnome (deep/svirfneblin)|scag","background":"simic scientist|ggr"};
+		fs.writeFileSync(path.join(kept, "Orla.json"), JSON.stringify(orla));
+		fs.writeFileSync(path.join(kept, "Broken.json"), JSON.stringify({...orla, id: "broken", name: "Broken", levels: [null]}));
+		fs.writeFileSync(path.join(kept, "Hollow.json"), JSON.stringify({id: "hollow", name: "Hollow"}));
+		const p = await w.start(), open = n => p.locator(".wrap .hero", {hasText: n}).click(), back = async () => { await p.getByRole("button", {name: "Back to the table"}).first().click(); await p.locator(".new").waitFor(); };
+		await w.see("New hero");
+		await open("Broken"); await w.see("The cards got stuck"); await w.shot("stuck"); await back();
+		// A file that lacks nearly everything is filled in like a new hero
+		await open("Hollow"); await p.locator(".build").waitFor(); assert.equal(await p.getByText("The cards got stuck").count(), 0); await p.locator(".build .top button").first().click(); await p.locator(".new").waitFor();
+		await open("Orla"); await p.locator(".screen .book").waitFor();
+		await p.locator("nav button", {hasText: "My turn"}).click(); await w.see("Booming Blade"); await w.shot("wizard");
+		await p.getByRole("button", {name: "Start playing"}).click(); await w.see("Take a rest");
+		assert.equal(await p.getByText("The cards got stuck").count(), 0);
+		assert.match(fs.readFileSync(path.join(w.cache, "trouble.txt"), "utf8"), /null|undefined/, "what went wrong stands in the log");
+	},
 	async "first day, next day, no internet" (w) {
 		const p = await w.start();
 		const asked = [];

@@ -2,6 +2,7 @@
 	// A hand of cards: one in front, two behind on each side, the rest in the deck.
 	import type {Snippet} from "svelte";
 	import {fly} from "svelte/transition";
+	import {keyed} from "../lib/keyed.ts";
 	import {classOf} from "../lib/ahead.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {about} from "../lib/look.ts";
@@ -39,7 +40,8 @@
 	const canRead = $derived(!!now?.uid && !now.blocked);
 	/** What the front card can be laid beside: every card of this deck that has a text. */
 	const others = $derived(items.filter(i => i.kind && i.uid));
-	const compare = () => { game.versus = {list: others.map(i => ({kind: i.kind!, uid: i.uid!, title: i.title, note: i.book})), a: now.uid!, b: null, go: uid => go(items.find(i => i.uid === uid)!)}; };
+	const side = (i: DeckItem) => ({kind: i.kind!, uid: i.uid!, title: i.title, note: i.book});
+	const compare = () => game.compare(side(now), others.map(side), uid => go(items.find(i => i.uid === uid)!));
 	const levels = () => { const e = game.db!.need(now.kind!, now.uid!); game.ahead = now.kind === "class" ? {cls: now.uid!} : {cls: classOf(game.db!, e)._uid, sub: now.uid!}; };
 	/** A card of one's own, put in front once it is written. */
 	const own = (name = "") => game.makeOwn({...make!, name}, tag => { made?.(tag); const i = items.findIndex(isIt(tag)); if (i >= 0) { index = false; find = ""; to(i); } });
@@ -74,7 +76,7 @@
 
 <div class="deck">
 	<div class="hand" class:open={open || index} class:spread class:short style:--n={items.length} onwheel={turn}>
-		{#each items as item, i (item.id)}
+		{#each keyed(items, item => item.id) as {one: item, nth}, i (nth)}
 			{@const d = seat(i)}
 			{#if spread || Math.abs(d) < 5}
 			<button
@@ -96,12 +98,12 @@
 				<div class="scroll">
 					{#if find}
 						{#if found.guess}<p class="hint">Nothing is called that. These come closest:</p>{/if}
-						<div class="cols">{#each found.hits as i (i.id)}<button class:mine={i.id === chosen} class:down={!!i.blocked} onclick={() => go(i)}>{i.title}{#if i.book}<small>{i.book}</small>{/if}</button>{/each}</div>
-						{#if found.also.length}<h3>Mentioned in their text</h3><div class="cols">{#each found.also as i (i.id)}<button class:down={!!i.blocked} onclick={() => go(i)}>{i.title}{#if i.book}<small>{i.book}</small>{/if}</button>{/each}</div>{/if}
+						<div class="cols">{#each keyed(found.hits, i => i.id) as {one: i, nth} (nth)}<button class:mine={i.id === chosen} class:down={!!i.blocked} onclick={() => go(i)}>{i.title}{#if i.book}<small>{i.book}</small>{/if}</button>{/each}</div>
+						{#if found.also.length}<h3>Mentioned in their text</h3><div class="cols">{#each keyed(found.also, i => i.id) as {one: i, nth} (nth)}<button class:down={!!i.blocked} onclick={() => go(i)}>{i.title}{#if i.book}<small>{i.book}</small>{/if}</button>{/each}</div>{/if}
 					{:else}
-						{#each shelves as [name, list] (name)}
+						{#each keyed(shelves, ([name, list]) => name) as {one: [name, list], nth} (nth)}
 							{#if name}<h3>{name}</h3>{/if}
-							<div class="cols">{#each list as i (i.id)}<button class:mine={i.id === chosen} class:down={!!i.blocked} onclick={() => go(i)}>{i.title}</button>{/each}</div>
+							<div class="cols">{#each keyed(list, i => i.id) as {one: i, nth} (nth)}<button class:mine={i.id === chosen} class:down={!!i.blocked} onclick={() => go(i)}>{i.title}</button>{/each}</div>
 						{/each}
 						{#if away || game.hero?.table?.mixed}<p class="hint">{game.hero?.table?.mixed ? "The cards of both editions are on the table." : `${away} more are put away: older printings, and the other edition's.`} <button class="link" onclick={everything}>{game.hero?.table?.mixed ? "Put the others away" : "Put everything on the table"}</button></p>{/if}
 					{/if}

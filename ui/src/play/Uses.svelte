@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Spell slots and everything else that runs out. The words beside each say when it comes back.
 	import {atHour, backWords, freeKey, plain, pools, type Pool} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Rich from "../text/Rich.svelte";
@@ -26,15 +27,15 @@
 	const spell = (x: Pool) => s.spells.find(y => freeKey(y) === x.id)?.uid;
 </script>
 
-{#each s.phases as f (f.id)}<Moon {f} />{/each}
+{#each keyed(s.phases, f => f.id) as {one: f, nth} (nth)}<Moon {f} />{/each}
 {#if slots.length}<h3><Term word="Spell Slot">Spell slots</Term></h3>
-	{#each slots as x (x.id)}<div class="row"><span>{x.name}</span><Pips name={x.name} max={x.max} spent={x.spent} onset={n => set(x, n)} /></div>{/each}{/if}
+	{#each keyed(slots, x => x.id) as {one: x, nth} (nth)}<div class="row"><span>{x.name}</span><Pips name={x.name} max={x.max} spent={x.spent} onset={n => set(x, n)} /></div>{/each}{/if}
 {#if rest.length || unrolled.length}<h3>Limited uses</h3>
-	{#each rest as x (x.id)}
+	{#each keyed(rest, x => x.id) as {one: x, nth} (nth)}
 		{@const from = src(x)}{@const sp = spell(x)}
 		<div class="row"><span>{#if sp}<button class="link" onclick={() => game.read_("spell", sp)}>{x.name}</button>{:else if from?.kind && from.uid && game.db!.get(from.kind, from.uid.split("#")[0])}<button class="link" onclick={() => game.read_(from.kind!, from.uid!.split("#")[0])}>{x.name}</button>{:else}{x.name}{/if}{x.die ? ` (${x.die})` : ""}<small><Rich text={backWords(x.back)} />{#if x.spent && atHour(x.back)}<button class="link" onclick={() => hour(x)}>It's {atHour(x.back)!.hour}</button>{/if}</small></span><Pips name={x.name} max={x.max} spent={x.spent} onset={n => set(x, n)} /></div>
 	{/each}
-	{#each unrolled as r (r.id)}<div class="row"><span>{r.name}<small>roll {plain(r.roll!)} once, then tap to enter the number{mayBeNone(r.roll!) ? ". A 0 needs no entry" : ""}</small></span><Tap num={r.max} title={r.name} text="not rolled" /></div>{/each}{/if}
+	{#each keyed(unrolled, r => r.id) as {one: r, nth} (nth)}<div class="row"><span>{r.name}<small>roll {plain(r.roll!)} once, then tap to enter the number{mayBeNone(r.roll!) ? ". A 0 needs no entry" : ""}</small></span><Tap num={r.max} title={r.name} text="not rolled" /></div>{/each}{/if}
 
 <style>
 	h3 { font: 700 21px/1.2 var(--title); color: var(--deep); margin: 15px 0 2px; }

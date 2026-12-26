@@ -13,6 +13,7 @@ import {tonguesOf, type Tongue, type World} from "./worlds.ts";
 import {gainAll} from "./gains.ts";
 import {nameOfOwn, optionId} from "../own.ts";
 import {readDcs, readFree, readUses, type Uses} from "./autonumbers.ts";
+import {tellWhence} from "./whence.ts";
 import {limitCasting, mergeSame, namedIn, rootOf, sameRoot, settleCosts, settleFree} from "./free.ts";
 import {inField, readable} from "./readers.ts";
 import {stranger} from "./beyond.ts";
@@ -183,7 +184,7 @@ export class Build {
 	coinsMore = 0;
 	priceCut: {percent: number; src: Src} | null = null;
 	/** Spells added to what a class can choose from, by a patron, a dragonmark or a guild. */
-	expanded: {uid?: string; filter?: SpellFilter; slot: number; cls?: string; from: Src}[] = [];
+	expanded: {uid?: string; filter?: SpellFilter; slot: number; cls?: string; from: Src; group?: string; since?: number}[] = [];
 	/** Rules this app can't carry out yet. Always shown, never skipped. */
 	unfinished: {text: string; from: Src}[] = [];
 	carrySize = 0;
@@ -252,7 +253,7 @@ export class Build {
 		}
 	}
 	onFinish (run: () => void): void { this.finishers.push(run); }
-	finish (): void { for (const f of this.finishers) f(); mergeSame(this); settleCosts(this); this.crossCheck(); }
+	finish (): void { for (const f of this.finishers) f(); mergeSame(this); settleCosts(this); tellWhence(this); this.crossCheck(); }
 	/** Marks what a later choice already brought, so picking it here too can't quietly undo that choice. */
 	private crossCheck (): void {
 		for (const [c, again] of this.again) {
@@ -728,6 +729,11 @@ export class Build {
 		};
 		const g = this.oneOf(list, o, "spells", plainly && list.length < 4 && own ? `${called.slice(0, -1).join(", ")} or ${called.at(-1)}` : own ? "which one" : "spells", x => (/\d$/.test(x.name ?? "") ? `${x.name.replace(/ \d+$/, "")}: ${names(x)}` : x.name ?? names(x)), x => (list.length > 1 && empty(x) ? "Nothing on this list fits" : undefined), {ask: own, text: links});
 		if (!g) return null;
+		// "Lorehold 1" and "Lorehold 2" differ only in how their spells are chosen
+		const group = list.length > 1 && g.name ? String(g.name).replace(/ \d+$/, "") : undefined, lists = group ? list.map(x => JSON.stringify(x).toLowerCase()) : [];
+		// What every one of the lists gives has nothing to do with the choice between them
+		const groupOf = (s: any): string | undefined => (lists.every(l => l.includes(JSON.stringify(s).toLowerCase())) ? undefined : group);
+		let since: number | undefined;
 		const abilityOf = (): Ability | null => {
 			if (!g.ability) return this.castingAbility(o);
 			if (g.ability === "inherit") return o.ability ?? null;
@@ -743,17 +749,17 @@ export class Build {
 		const ability = abilityOf();
 		type Use = Pick<GrantedSpell, "free" | "use" | "pay" | "cost">;
 		const atWill = /\bat will\b/i.test(JSON.stringify(o.ent.entries ?? ""));
-		const add = (uid: string, how: GrantedSpell["how"], use: Use = {}) => {
+		const add = (uid: string, how: GrantedSpell["how"], use: Use = {}, at: Pick<GrantedSpell, "group" | "since" | "chosen"> = {}) => {
 			const id = this.spellUid(uid);
 			if (!this.db.get("spell", id)) return this.byHand(o, `Spell: ${cap(id.split("|")[0])}`);
 			const cantrip = this.db.need("spell", id).level === 0;
 			// "If you already know this cantrip, you learn a different wizard cantrip of your choice."
 			const other = cantrip && typeof uid === "string" && /If you already know (?:it|this cantrip), you learn a different (\w+) cantrip of your choice/i.exec(this.wordsOf(o))?.[1];
 			if (other) this.defer(40, () => {
-				if (!this.spells.some(s => s.uid === id)) return this.addSpell({uid: id, how: "cantrip", ability, from: o.src});
-				this.askSpells(`${o.id}:instead`, [parseSpellFilter(`level=0|class=${other}`)], 1, true, o, x => this.addSpell({uid: x, how: "cantrip", ability, from: o.src}));
+				if (!this.spells.some(s => s.uid === id)) return this.addSpell({uid: id, how: "cantrip", ability, from: o.src, ...at});
+				this.askSpells(`${o.id}:instead`, [parseSpellFilter(`level=0|class=${other}`)], 1, true, o, x => this.addSpell({uid: x, how: "cantrip", ability, from: o.src, ...at, chosen: true}));
 			});
-			else this.addSpell({uid: id, how: cantrip && !use.free ? "cantrip" : how, ability, from: o.src, ...use, ...(use.pay && {pay: [...use.pay]}), ...(use.free && {free: use.free})});
+			else this.addSpell({uid: id, how: cantrip && !use.free ? "cantrip" : how, ability, from: o.src, ...at, ...use, ...(use.pay && {pay: [...use.pay]}), ...(use.free && {free: use.free})});
 		};
 		let asked = 0;
 		const times = (key: string, back: string): Use => {
@@ -767,7 +773,8 @@ export class Build {
 		};
 		const each = (entries: any, how: GrantedSpell["how"], use: Use = {}): void => {
 			for (const s of Array.isArray(entries) ? entries : [entries]) {
-				if (typeof s === "string") add(s, how, use);
+				const from = {group: groupOf(s), since};
+				if (typeof s === "string") add(s, how, use, from);
 				else if (s && typeof s === "object" && "choose" in s) {
 					const n = s.count ?? s.choose.count ?? 1;
 					const id = `${o.id}:spell${asked++ ? asked : ""}`;
@@ -775,10 +782,10 @@ export class Build {
 					if (typeof s.choose === "string") {
 						const f = parseSpellFilter(s.choose);
 						const cantrip = f.levels?.length === 1 && f.levels[0] === 0;
-						this.askSpells(id, [f], n, cantrip, o, uid => add(uid, cantrip ? "cantrip" : how, use), more);
+						this.askSpells(id, [f], n, cantrip, o, uid => add(uid, cantrip ? "cantrip" : how, use, {...from, chosen: true}), more);
 					} else {
-						const from = (s.choose.from as string[]).flatMap(u => this.db.get("spell", this.spellUid(u)) ?? []);
-						this.askSpells(id, from, n, from.every(x => x.level === 0), o, uid => add(uid, how, use), more);
+						const some = (s.choose.from as string[]).flatMap(u => this.db.get("spell", this.spellUid(u)) ?? []);
+						this.askSpells(id, some, n, some.every(x => x.level === 0), o, uid => add(uid, how, use, {...from, chosen: true}), more);
 					}
 				} else if (s && typeof s === "object") sorts(s, how);
 				else this.byHand(o, "A spell of its own");
@@ -810,16 +817,19 @@ export class Build {
 				const how = mode === "innate" ? "innate" as const : "always" as const;
 				const slot = /^s(\d)$/.exec(lvl);
 				// "s3" waits until the hero has a spell slot of level 3
-				if (slot) this.defer(39, () => { if (this.casters.some(c => c.maxSpellLevel >= Number(slot[1]) && (!o.cls || c.id.startsWith(o.cls)))) sorts(body, how); });
+				since = Number(lvl) || undefined;
+				if (slot) this.defer(39, () => { since = undefined; if (this.casters.some(c => c.maxSpellLevel >= Number(slot[1]) && (!o.cls || c.id.startsWith(o.cls)))) sorts(body, how); });
 				else if (lvl === "_" || Number(lvl) <= at) sorts(body, how);
 			}
 		}
+		const first = Math.min(...Object.keys(g.expanded || {}).map(Number).filter(Boolean));
+		since = Number.isFinite(first) ? first : undefined;
 		for (const [lvl, body] of Object.entries<any>(g.expanded || {})) {
 			const slot = Number(/^s(\d)$/.exec(lvl)?.[1] ?? 0);
 			if (!slot && lvl !== "_" && Number(lvl) > at) continue;
 			for (const s of [body].flat()) {
-				if (typeof s === "string") this.expanded.push({uid: this.spellUid(s), slot, cls: o.cls, from: o.src});
-				else if (s.all) this.expanded.push({filter: parseSpellFilter(s.all), slot, cls: o.cls, from: o.src});
+				if (typeof s === "string") this.expanded.push({uid: this.spellUid(s), slot, cls: o.cls, from: o.src, group: groupOf(s), since});
+				else if (s.all) this.expanded.push({filter: parseSpellFilter(s.all), slot, cls: o.cls, from: o.src, group: groupOf(s), since});
 			}
 		}
 		return ability;

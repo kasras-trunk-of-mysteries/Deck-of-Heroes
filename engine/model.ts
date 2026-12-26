@@ -138,6 +138,12 @@ export interface Made {
 export function newCharacter (edition: Edition, id: string, now: string): Character {
 	return {v: 1, id, created: now, updated: now, edition, name: "", levels: [], abilities: {method: "array", scores: {}}, picks: {}, gear: [], details: {}};
 }
+/** A hero as read from a file. What an old, cut off or hand-written file lacks is filled in as for a new hero, so that nothing has to ask for it. Null if it is no hero at all. */
+export function whole (from: unknown): Character | null {
+	const c = from as Partial<Character> | null;
+	if (typeof c !== "object" || !c?.id) return null;
+	return {...newCharacter("2024", c.id, new Date(0).toISOString()), ...Object.fromEntries(Object.entries(c).filter(([, v]) => v != null))} as Character;
+}
 
 // ---------------------------------------------------------------- worked-out sheet
 
@@ -221,6 +227,8 @@ export interface Feature {
 	numbers: FeatureNumber[];
 	/** Nested under another feature, such as a maneuver under Maneuvers. */
 	parent?: string;
+	/** The class or subclass that brings it. Its own uid may name another one: Warcraft's Paladins borrow the features of the Player's Handbook. */
+	root?: string;
 	/** The entry this feature was read from, for one trait of a species. */
 	entries: any[];
 	quiet?: boolean;
@@ -284,6 +292,12 @@ export interface GrantedSpell {
 	/** Any other way it may be cast: "At will", "Right after you...". Nothing is counted for it. */
 	use?: string;
 	caster?: string;
+	/** Which of several lists the player took it from: a land, a moon, a lineage. */
+	group?: string;
+	/** The class level at which the list gives it, and whether the player picked it. */
+	since?: number; chosen?: boolean;
+	/** Where it comes from in full, worked out last (`derive/whence.ts`): the class or subclass above `from`, what widened the class's list, the feature that brings it, and the part of that feature's table. */
+	root?: string; through?: string; via?: {name: string; kind: Kind; uid: string}; part?: string;
 }
 
 export interface Caster {

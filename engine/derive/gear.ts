@@ -2,6 +2,7 @@
 import type {Ent} from "../loader/copy.ts";
 import {cap, num, type GearItem, type Option} from "../model.ts";
 import type {Build, Owner} from "./build.ts";
+import {plain} from "../text.ts";
 import {changed, remake} from "./made.ts";
 import {bundleOf, withSpell} from "./supplies.ts";
 
@@ -89,12 +90,12 @@ function give (b: Build, bag: Bag, o: Owner, raw: any, gid: string): void {
 	const qty = e.quantity ?? 1;
 	if (e.containsValue) bag.coins += e.containsValue;
 	if (e.value) bag.coins += e.value;
-	else if (e.item) bag.add(e.item, qty, o.src.label, gid, {name: e.displayName});
+	else if (e.item) bag.add(e.item, qty, o.src.label, gid, {name: e.displayName && plain(e.displayName)});
 	else if (e.equipmentTypes) {
 		// "Artisan's Tools or Musical Instrument chosen for the tool proficiency above"
 		const chosen = b.choices.find(c => c.id === `${o.id}:tool`)?.picked[0];
 		if (chosen) bag.add(b.toolUid(chosen), qty, o.src.label, gid);
-	} else if (e.special) bag.addPlain(e.special, qty, o.src.label, gid);
+	} else if (e.special) bag.addPlain(plain(e.special), qty, o.src.label, gid);
 	else if (e.equipmentType) {
 		const group = GEAR_GROUP[e.equipmentType];
 		if (!group) return b.byHand(o, `Gear: ${e.equipmentType}`);
@@ -124,8 +125,8 @@ export function describe (b: Build, raw: any): string {
 	if (e.value) return coins(e.value);
 	if (e.equipmentType) return `${many}${GEAR_GROUP[e.equipmentType]?.[1] ?? e.equipmentType}`;
 	if (e.equipmentTypes) return `${many}The tool you are proficient with`;
-	if (e.special) return `${many}${e.special}`;
-	return `${many}${e.displayName ?? b.db.need("item", e.item).name}${e.containsValue ? ` with ${coins(e.containsValue)}` : ""}`;
+	if (e.special) return `${many}${plain(e.special)}`;
+	return `${many}${e.displayName ? plain(e.displayName) : b.db.need("item", e.item).name}${e.containsValue ? ` with ${coins(e.containsValue)}` : ""}`;
 }
 
 /** Copper pieces written the way players say it. */

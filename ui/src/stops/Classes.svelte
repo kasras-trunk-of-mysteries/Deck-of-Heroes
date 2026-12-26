@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Picking another class for a level: every class of the hero's rules, and what each one asks for.
 	import {closed, multiclassNeeds, type Ent} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {about} from "../lib/look.ts";
 	import {search} from "../lib/search.ts";
@@ -24,7 +25,7 @@
 		<!-- svelte-ignore a11y_autofocus -->
 		<input class="find" type="text" placeholder="Search {all.length} classes" bind:value={find} aria-label="Search the classes" autofocus onkeydown={e => { if (e.key === "Escape") { e.stopPropagation(); onclose(); } if (e.key === "Enter" && list[0] && !(set && needs(list[0]))) onpick(list[0]._uid); }}>
 		<div class="scroll">
-			{#each list as c (c._uid)}{@const need = needs(c)}
+			{#each keyed(list, c => c._uid) as {one: c, nth} (nth)}{@const need = needs(c)}
 				<div class="one"><button class="row" disabled={set && !!need} onclick={() => pick(c._uid)}><span>{c.name}{#if known.has(c._uid)}<em>already yours</em>{/if}</span><small>{need ? `Needs ${need}` : db.bookName(c.source)}</small></button>{#if set && need}<button class="words dm" onclick={() => pick(c._uid, true)}>My DM allows it</button>{/if}</div>
 			{/each}
 		</div>

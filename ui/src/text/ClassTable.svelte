@@ -12,7 +12,7 @@
 	const groups = $derived((ent.classTableGroups ?? []) as any[]);
 </script>
 
-<dl>{#each traits as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>
+{#if traits.length}<dl>{#each traits as [k, v]}<div><dt>{k}</dt><dd>{v}</dd></div>{/each}</dl>{/if}
 <div class="table"><table>
 	<caption>{ent.name} features</caption>
 	<thead><tr><th>Level</th><th>Proficiency Bonus</th><th>Features</th>{#each groups as g}{#each g.colLabels as c}<th class="n"><Rich text={c} /></th>{/each}{/each}</tr></thead>

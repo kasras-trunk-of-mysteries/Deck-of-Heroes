@@ -70,25 +70,24 @@
 		if (eye.lost) { void change(); return; }
 		if (falling && thrown) {
 			const f = (now - thrown.since) / 1000 * RATE;
-			if (now - last > 12) {
+			if (now - last > 9.5) {
 				if (last && f > 0) eye.slow(now - last);
 				last = now;
 				// The whole tray while they roll. As the last one settles, the camera comes closer
 				glide(f > thrown.t.frames - .3 * RATE ? near(moment(thrown.t, 1e9), thrown.tray) : WHOLE, now);
-				eye.draw({dice: thrown.t.dice, at: moment(thrown.t, f), before: moment(thrown.t, f - 1.1)}, thrown.tray, spot, false);
+				eye.draw({dice: thrown.t.dice, at: moment(thrown.t, f)}, thrown.tray, spot, false);
 			}
 			if (f >= thrown.t.frames - 1) landed();
-		} else if (now - last > 12) {
+		} else if (now - last > 9.5) {
 			last = now;
 			const s = thrown ? {scene: {dice: thrown.t.dice, at: moment(thrown.t, 1e9), dim}, tray: thrown.tray} : laid();
 			const there = glide(thrown ? near(s.scene.at, s.tray) : WHOLE, now);
 			eye.draw(s.scene, s.tray, spot, there);
-			if (!there) eye.fresh();
 		}
 		if (falling || eye.gathered < 260) go();
 	}
 	const go = () => { if (!loop && alive) loop = requestAnimationFrame(paint); };
-	const again = () => { eye?.fresh(); go(); };
+	const again = () => { last = 0; go(); };
 
 	function landed (): void {
 		falling = false; last = 0;

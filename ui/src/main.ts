@@ -15,6 +15,10 @@ import {mount} from "svelte";
 import App from "./App.svelte";
 import {game} from "./lib/game.svelte.ts";
 
+// A click that breaks says so instead of doing nothing. Browsers also report here that something changed its size while being measured, which is harmless
+addEventListener("error", e => { if (!/ResizeObserver/.test(e.message)) game.broke(e.error ?? e.message, true); });
+addEventListener("unhandledrejection", e => game.broke(e.reason, true));
+
 mount(App, {target: document.getElementById("app")!});
 void game.open();
 

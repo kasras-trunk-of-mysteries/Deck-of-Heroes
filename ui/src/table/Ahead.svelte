@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What every level of a class brings, from 1 to 20. Tapping a line opens its full text in place.
 	import {cap} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {ahead} from "../lib/ahead.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Entries from "../text/Entries.svelte";
@@ -15,7 +16,7 @@
 <h2>{s ? `${s.name}, level by level` : `The ${c.name}, level by level`}</h2>
 <p class="soft">{s ? `What the ${s.name} brings is written in colour, among everything else a ${c.name} gains. ` : ""}Tap a line to read it in full.{now ? ` Your hero stands at level ${now}.` : ""}</p>
 <div class="scroll list">
-	{#each levels as l (l.level)}
+	{#each keyed(levels, l => l.level) as {one: l, nth} (nth)}
 		<section class:had={l.level <= now}>
 			<b>{l.level}</b>
 			<div>

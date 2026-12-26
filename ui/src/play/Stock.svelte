@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What the hero carries that gets used up. One tap takes one out of the pack, and does what its words say.
 	import {doseOf, heal, readingOf, severalIn, shelfOf, shield, useUp, type GearItem, type Play} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
 	import {game} from "../lib/game.svelte.ts";
 	const s = $derived(game.sheet!), p = $derived(game.play!), hero = $derived(game.hero!), db = game.db!;
@@ -38,7 +39,7 @@
 </script>
 
 <h3>Potions, scrolls and supplies</h3>
-{#each all as g (g.id)}
+{#each keyed(all, g => g.id) as {one: g, nth} (nth)}
 	{@const more = severalIn(g.ent!)}{@const spell = spellOf(g)}
 	<div class="row"><span><button class="link" onclick={() => (spell ? game.read_("spell", spell._uid) : game.read_("item", g.key))}>{g.name}</button>{g.qty > 1 ? ` × ${g.qty}` : ""}{#if more}<small>{more}</small>{/if}</span>
 		{#if doseOf(g.ent!).heal}<button class="words" title="Somebody else gets it" onclick={() => gone(g, p, "given to somebody else.")}>Give it</button>{/if}

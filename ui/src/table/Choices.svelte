@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Everything that was decided, on one list. Tap a line to decide it anew; what follows from it comes right after, then the sheet again.
 	import {plain} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {GROUPS, type Stop} from "../lib/path.ts";
 	import {search} from "../lib/search.ts";
@@ -31,9 +32,9 @@
 		<!-- svelte-ignore a11y_autofocus -->
 		<input class="find" type="text" placeholder="Search {lines.length} choices, such as feat or language" aria-label="Search the choices" bind:value={find} autofocus onkeydown={e => { if (e.key === "Enter" && find && groups[0]?.[1][0]) game.redecide(groups[0][1][0].s.id); }}>
 		<div class="scroll">
-			{#each groups as [name, list] (name)}
+			{#each keyed(groups, ([name, list]) => name) as {one: [name, list], nth} (nth)}
 				{#if name}<h3>{name}</h3>{/if}
-				{#each list as l (l.s.id)}<button class="row" onclick={() => game.redecide(l.s.id)}><span>{l.s.title}</span><small class:open={l.now === "still open"}>{l.now}</small></button>{:else}<p class="none">Nothing like that was asked.</p>{/each}
+				{#each keyed(list, l => l.s.id) as {one: l, nth} (nth)}<button class="row" onclick={() => game.redecide(l.s.id)}><span>{l.s.title}</span><small class:open={l.now === "still open"}>{l.now}</small></button>{:else}<p class="none">Nothing like that was asked.</p>{/each}
 			{/each}
 		</div>
 		<div class="ends"><button class="words" onclick={() => { close(); game.edit(); }}>Go through everything again</button><button class="words" onclick={close}>Never mind</button></div>

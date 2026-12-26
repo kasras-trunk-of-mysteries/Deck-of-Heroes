@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Two cards side by side. Facts that differ carry a mark, and what is the same in both steps back.
+	import {keyed} from "../lib/keyed.ts";
 	import {ahead, classOf, names, subclassLevel} from "../lib/ahead.ts";
 	import {sideFacts} from "../lib/facts.ts";
 	import {game, type Side} from "../lib/game.svelte.ts";
@@ -44,7 +45,7 @@
 	<div class="scroll all">
 		<div class="two top">{@render head(a)}{@render head(b)}</div>
 		<table><tbody>
-			{#each rows as r (r.k)}
+			{#each keyed(rows, r => r.k) as {one: r, nth} (nth)}
 				<tr class:same={r.x === r.y}><th scope="row">{#if r.x !== r.y}<i title="Different"></i>{/if}{r.k}</th><td>{#if r.x}<Rich text={r.x} />{:else}–{/if}</td><td>{#if r.y}<Rich text={r.y} />{:else}–{/if}</td></tr>
 			{/each}
 		</tbody></table>
@@ -60,7 +61,7 @@
 	<input class="find" bind:this={field} type="text" placeholder="Search {others.length} others" aria-label="Search for the other one" bind:value={find} onkeydown={e => { if (e.key === "Enter" && find && shown[0]) { e.preventDefault(); e.stopPropagation(); pick(shown[0].uid); } }}>
 	<div class="scroll all">
 		{#if find && found.guess}<p class="soft">Nothing is called that. These come closest:</p>{/if}
-		<div class="cols">{#each shown as o (o.uid)}<button onclick={() => pick(o.uid)}>{o.title}{#if o.note}<small>{o.note}</small>{/if}</button>{/each}</div>
+		<div class="cols">{#each keyed(shown, o => o.uid) as {one: o, nth} (nth)}<button onclick={() => pick(o.uid)}>{o.title}{#if o.note}<small>{o.note}</small>{/if}</button>{/each}</div>
 	</div>
 {/if}
 

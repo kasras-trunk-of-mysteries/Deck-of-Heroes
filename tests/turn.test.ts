@@ -64,6 +64,22 @@ describe("whole heroes", () => {
 		expect(roll("cure wounds|xphb", 1)).toBe("2d8 + 4 Hit Points");
 		expect(roll("green-flame blade|tce", 5)).toContain("1d8 + 4 Fire damage to secondary creature");
 	});
+	it("counts dice that only begin at a later level from there on", () => {
+		const roll = (uid: string, level: number) => spellRoll(db.need("spell", uid), level, 3);
+		// "At 5th level, the melee attack deals an extra 1d8 thunder damage to the target on a hit, and the damage the target takes for moving increases to 2d8."
+		expect([1, 4, 5, 11].map(l => roll("booming blade|tce", l))).toEqual(["1d8 Thunder damage on moving", "1d8 Thunder damage on moving", "2d8 Thunder damage on moving, 1d8 Thunder damage on hit", "3d8 Thunder damage on moving, 2d8 Thunder damage on hit"]);
+		// "The second creature takes fire damage equal to your spellcasting ability modifier."
+		expect([1, 5].map(l => roll("green-flame blade|tce", l))).toEqual(["3 Fire damage to secondary creature", "1d8 + 3 Fire damage to secondary creature, 1d8 Fire damage on hit"]);
+		// "the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6)"
+		expect([1, 4, 5, 17].map(l => roll("true strike|xphb", l))).toEqual([undefined, undefined, "1d6 Extra Radiant damage", "3d6 Extra Radiant damage"]);
+	});
+	it("can say of every spell at every level what it rolls", () => {
+		const bad: string[] = [];
+		for (const e of db.all("spell")) for (let level = 0; level <= 20; level++) for (const mod of [null, -1, 0, 5]) {
+			try { const r = spellRoll(e, level, mod); if (r != null && (!r.trim() || /undefined|NaN|\{|\bnull\b/.test(r))) bad.push(`${e._uid} at level ${level}: "${r}"`); } catch (x) { bad.push(`${e._uid} at level ${level}: ${(x as Error).message}`); }
+		}
+		expect(bad).toEqual([]);
+	});
 	it("shows no spell attack for cantrips that swing the weapon", () => {
 		const {s, ed} = hero("wizard|xphb", 5, {picks: {"wizard|xphb:cantrips": ["booming blade|tce", "fire bolt|xphb"]}}), t = turnOf(s, db, ed);
 		expect(t.spells.find(x => x.spell.uid === "booming blade|tce")).toMatchObject({hit: undefined, weapon: true});

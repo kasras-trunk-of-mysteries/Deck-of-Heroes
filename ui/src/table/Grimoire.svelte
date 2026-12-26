@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Omniscient Grimoire. On the left what is looked for, on the right the page it stands on.
 	import {onMount, setContext, tick} from "svelte";
+	import {keyed} from "../lib/keyed.ts";
 	import {GROUPS, grimoire as g, type Hit, type Row} from "../lib/grimoire.svelte.ts";
 	import type {Place} from "../lib/rich.ts";
 	import Chapter from "../text/Chapter.svelte";
@@ -106,7 +107,7 @@
 {#snippet list(key: string, title: string, hits: Hit[])}
 	{#if hits.length}
 		<h3>{title} <small>{n(hits.length)}</small></h3>
-		{#each hits.slice(0, upTo(key)) as h (h.row.kind + h.row.id)}{@render row(h)}{/each}
+		{#each keyed(hits.slice(0, upTo(key)), h => h.row.kind + h.row.id) as {one: h, nth} (nth)}{@render row(h)}{/each}
 		{#if hits.length > upTo(key)}<button class="words more" onclick={() => show(key)}>Show more</button>{/if}
 	{/if}
 {/snippet}
@@ -134,8 +135,8 @@
 					{@render list("texts", "In the text", a.texts)}
 					{#if a.storyNames.length + a.storyTexts.length}
 						<h3>In adventures <small>{n(a.storyNames.length + a.storyTexts.length)}</small></h3>
-						{#if g.stories}{#each a.storyNames.slice(0, upTo("sn")) as h (h.row.kind + h.row.id)}{@render row(h)}{/each}{#if a.storyNames.length > upTo("sn")}<button class="words more" onclick={() => show("sn")}>Show more</button>{/if}
-							{#each a.storyTexts.slice(0, upTo("st")) as h (h.row.kind + h.row.id)}{@render row(h)}{/each}{#if a.storyTexts.length > upTo("st")}<button class="words more" onclick={() => show("st")}>Show more</button>{/if}
+						{#if g.stories}{#each keyed(a.storyNames.slice(0, upTo("sn")), h => h.row.kind + h.row.id) as {one: h, nth} (nth)}{@render row(h)}{/each}{#if a.storyNames.length > upTo("sn")}<button class="words more" onclick={() => show("sn")}>Show more</button>{/if}
+							{#each keyed(a.storyTexts.slice(0, upTo("st")), h => h.row.kind + h.row.id) as {one: h, nth} (nth)}{@render row(h)}{/each}{#if a.storyTexts.length > upTo("st")}<button class="words more" onclick={() => show("st")}>Show more</button>{/if}
 						{:else}<p class="hint">They can give a story away. <button class="words" onclick={() => (g.stories = true)}>Show them</button></p>{/if}
 					{/if}
 					{#if !a.names.length && !a.texts.length && !a.storyNames.length && !a.storyTexts.length}<p class="hint">{g.read < 1 ? "Nothing yet. The books are still being opened…" : "Nothing in any book fits these words."}</p>{/if}
@@ -143,9 +144,9 @@
 					{@const t = g.within}
 					{#each t.chapters as c, i}<button class="row" class:here={now?.id === `${t.id}/${i}/0`} onclick={() => g.turn("page", `${t.id}/${i}/0`)}><b>{c}</b></button>{/each}
 				{:else if g.group === "book" || g.group === "story"}
-					{#each g.group === "book" ? books : stories as t (t.id)}<button class="row" class:here={now?.id === t.id} onclick={() => g.turn("page", t.id)}><b>{t.name}</b> <small>{t.published.slice(0, 4)}</small></button>{/each}
+					{#each keyed(g.group === "book" ? books : stories, t => t.id) as {one: t, nth} (nth)}<button class="row" class:here={now?.id === t.id} onclick={() => g.turn("page", t.id)}><b>{t.name}</b> <small>{t.published.slice(0, 4)}</small></button>{/each}
 				{:else if g.group}
-					{#each g.all.slice(0, upTo("all") * 4) as r (r.kind + r.id)}{@render row({row: r})}{/each}
+					{#each keyed(g.all.slice(0, upTo("all") * 4), r => r.kind + r.id) as {one: r, nth} (nth)}{@render row({row: r})}{/each}
 					{#if g.all.length > upTo("all") * 4}<button class="words more" onclick={() => show("all")}>Show more</button>{/if}
 				{:else}
 					{#each GROUPS as [k, name]}<button class="row group" onclick={() => pick(k)}><b>{name}</b> <small>{size(k) ? n(size(k)) : ""}</small></button>{/each}

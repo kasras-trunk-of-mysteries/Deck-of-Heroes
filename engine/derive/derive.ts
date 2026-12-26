@@ -262,7 +262,9 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		ability: a, from: [...new Set(b.spells.filter(s => s.ability === a).map(s => s.from.label))], dc: b.tuned(`dc:${a}`, sum([...b.dc(a).parts, ...b.spellDc])),
 		attack: b.tuned(`attack:${a}`, sum([b.modPart(a), {label: "Proficiency Bonus", value: b.pb}, ...b.spellAttack])),
 	}));
-	for (const r of b.resources) r.max = b.tuned(`uses:${r.id}`, r.max);
+	// "A number of times equal to your Intelligence modifier" may come to -1. That means never, not less than never
+	const never = (n: Num): Num => (n.value < 0 ? {...n, value: 0, parts: [...n.parts, {label: "Never less than none", value: -n.value}]} : n);
+	for (const r of b.resources) r.max = never(b.tuned(`uses:${r.id}`, r.max));
 	for (const f of b.features) for (const n of f.numbers) n.num = b.tuned(`number:${f.uid}:${n.label}`, n.num);
 	if (carry.value && weight > carry.value) b.warnings.push({text: `Your gear weighs ${Math.round(weight)} lb., more than the ${carry.value} lb. you can carry.`, from: {label: "Carrying Capacity", kind: "variantrule", uid: "carrying capacity|xphb"}});
 

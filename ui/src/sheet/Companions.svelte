@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Creatures at the hero's side, shapes to turn into, and what the hero's spells can call. Each opens as a stat block.
 	import {companionBlock, creatureLine, type Companion} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Statblock from "../text/Statblock.svelte";
 	const s = $derived(game.sheet!), db = game.db!;
@@ -14,9 +15,9 @@
 	{@const list = s.companions.filter(c => c.group === group)}
 	{#if list.length}
 		<h2>{title}</h2>
-		{#each list as c (c.id)}
+		{#each keyed(list, c => c.id) as {one: c, nth} (nth)}
 			{#if c.forms.length > 1 || group === "summon" || group === "companion"}<p class="from">{#if c.from.kind && c.from.uid && db.get(c.from.kind, c.from.uid)}<button class="link" onclick={() => game.read_(c.from.kind!, c.from.uid!)}>{c.title}</button>{:else}{c.title}{/if}</p>{/if}
-			{#each c.forms as uid (uid)}
+			{#each keyed(c.forms, uid => uid) as {one: uid, nth} (nth)}
 				{@const e = db.need("creature", uid)}{@const key = `${c.id}>${uid}`}
 				<details bind:open={open[key]}>
 					<summary><span>{e.name}</span><em>{short(c, uid)}</em><small>{creatureLine(e)}</small></summary>

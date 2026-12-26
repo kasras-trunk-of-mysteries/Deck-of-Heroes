@@ -14,6 +14,11 @@ await stage("castings", [
 	const cast = async name => { await right.getByRole("button", {name: `Cast ${name}`, exact: true}).first().click(); await p.waitForTimeout(250); };
 	const way = text => over.locator(".ways button", {hasText: text}).first();
 
+	// The sheet says of each spell which phase it belongs to
+	await open("Selune"); await button("Spells").click(); await p.waitForTimeout(300);
+	for (const [name, phase] of [["Shield", "Full Moon"], ["Ray of Sickness", "New Moon"], ["Color Spray", "Crescent Moon"], ["Confusion", "New Moon"]]) say(await p.locator(".leaf, .book, main").getByText(`Lunar Sorcery, Lunar Embodiment: ${phase}`).count() >= 1 && (await p.locator("body").innerText()).split("\n").some((l, i, all) => l.includes(name) && all.slice(i, i + 8).join(" ").includes(`Lunar Embodiment: ${phase}`)), `${at} ${name} comes from the ${phase}`);
+	await shot("sources"); await p.getByText("Back to the table").click(); await p.waitForTimeout(350);
+
 	await play("Selune");
 	await has(left, "Moon phase", "the moon is asked for");
 	await has(left, "Choose one. It stays until you finish a Long Rest", "how long a choice holds");

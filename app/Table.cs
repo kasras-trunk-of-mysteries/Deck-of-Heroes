@@ -20,7 +20,10 @@ sealed class Table : Form {
 	const string Home = "https://deck.example/";
 	static readonly Color Wood = Color.FromArgb(13, 8, 5);
 
-	readonly WebView2 view = new() {Dock = DockStyle.Fill, DefaultBackgroundColor = Wood};
+	WebView2 view = Fresh();
+	static WebView2 Fresh () => new() {Dock = DockStyle.Fill, DefaultBackgroundColor = Wood};
+	/// <summary>When Windows ended the browser under us, as it may when memory runs out.</summary>
+	readonly List<DateTime> falls = new();
 	readonly Dictionary<string, byte[]> pages = new(StringComparer.OrdinalIgnoreCase);
 	readonly JavaScriptSerializer json = new() {MaxJsonLength = int.MaxValue};
 	readonly HeroStore heroes = new();
@@ -68,7 +71,7 @@ sealed class Table : Form {
 	}
 
 	async void Depart (object? sender, FormClosingEventArgs e) {
-		if (settled || view.CoreWebView2 == null) { Remember(); return; }
+		if (settled || !Awake) { Remember(); return; }
 		// Let the page hand over its last change first
 		e.Cancel = true;
 		settled = true;
@@ -84,8 +87,7 @@ sealed class Table : Form {
 
 	async Task Begin () {
 		try {
-			ReadPages();
-			CoreWebView2Environment.SetLoaderDllFolderPath(Loader());
+			if (pages.Count == 0) { ReadPages(); CoreWebView2Environment.SetLoaderDllFolderPath(Loader()); }
 			var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Folder.Cache, "browser"));
 			await view.EnsureCoreWebView2Async(env);
 		} catch (WebView2RuntimeNotFoundException) {
@@ -119,9 +121,34 @@ sealed class Table : Form {
 		core.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith(Home, StringComparison.Ordinal)) e.Cancel = true; };
 		core.NewWindowRequested += (_, e) => e.Handled = true;
 		core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
-		core.ProcessFailed += (_, e) => { Program.Log($"browser: {e.ProcessFailedKind}"); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload(); };
+		core.ProcessFailed += (_, e) => { Program.Log($"browser: {e.ProcessFailedKind}"); if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke(new Action(() => Again(e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited))); };
 		core.WebMessageReceived += (_, e) => { if (e.Source.StartsWith(Home, StringComparison.Ordinal)) Answer(e.WebMessageAsJson); };
 		core.Navigate(Home);
+	}
+
+	/// <summary>Sets the table again. Nothing is lost, because every change is saved at once. Only if it keeps falling over does the program give up, and says why.</summary>
+	async void Again (bool whole) {
+		if (IsDisposed || settled) return;
+		falls.RemoveAll(t => t < DateTime.Now.AddMinutes(-1));
+		falls.Add(DateTime.Now);
+		if (falls.Count > 3) {
+			settled = true;
+			MessageBox.Show(this, "Windows keeps closing the part that draws the table. This happens when the PC runs out of memory, for example beside a big game.\n\nYour heroes are saved. Close something else, then start Deck of Heroes again.", Program.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+			Close();
+			return;
+		}
+		try {
+			if (!whole) { view.CoreWebView2.Reload(); return; }
+			// A browser that is gone can't be woken, so a new one takes its place
+			Controls.Remove(view);
+			view.Dispose();
+			view = Fresh();
+			Controls.Add(view);
+			await Begin();
+		} catch (Exception e) {
+			Program.Log($"again: {e}");
+			if (!IsDisposed) { await Task.Delay(700); Again(true); }
+		}
 	}
 
 	byte[]? Rule (string name) => name.StartsWith("rules/", StringComparison.Ordinal) && rules.GetEntry(name.Substring("rules/".Length)) is {} e ? Unpack(e) : null;
@@ -179,6 +206,7 @@ sealed class Table : Form {
 				case "discard": heroes.Discard(Arg("hero")); break;
 				case "restore": heroes.Restore(Arg("hero")); break;
 				case "settings": File.WriteAllText(SettingsFile, json.Serialize(m["value"])); break;
+				case "trouble": Program.Log(Arg("text")); break;
 				case "openFolder": Process.Start("explorer.exe", $"\"{Folder.Heroes}\""); break;
 				default: throw new InvalidOperationException($"Unknown request \"{Arg("op")}\"");
 			}
@@ -188,7 +216,9 @@ sealed class Table : Form {
 		}
 		Send(new {id = m["id"], ok = error == null, value, error});
 	}
-	void Send (object what) { if (!IsDisposed && view.CoreWebView2 is {} core) core.PostWebMessageAsJson(json.Serialize(what)); }
+	void Send (object what) { if (!IsDisposed && Awake) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(what)); }
+	/// <summary>Asking a browser that is gone for anything is an error, and a window must always be able to close.</summary>
+	bool Awake { get { try { return view.CoreWebView2 != null; } catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException) { return false; } } }
 
 	/// <summary>
 	/// The page as it would be printed, with a table of contents that a phone can jump through.

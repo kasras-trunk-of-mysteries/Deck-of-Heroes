@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type {Option} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import type {Start} from "../lib/forms.ts";
 	/** A heading of the list. `own`: the form that makes one more of its kind. */
 	export interface Shelf { kind: string; title: string; list: Option[]; own?: Start }
@@ -43,15 +44,15 @@
 			<div class="scroll list">
 				{#if found}
 					{#if found.guess}<p class="soft">Nothing is called that. These come closest.{#if spare}{" "}<button class="link" onclick={() => make(spare!, find)}>Make “{find}” yourself</button>{/if}</p>{/if}
-					{#each found.best as o (o.id)}{@render row(o)}{/each}
-					{#each found.groups as g (g.kind)}<h3>{g.title}</h3>{#each g.list as o (o.id)}{@render row(o)}{/each}{/each}
-					{#if found.also.length}<h3>Mentioned in their text</h3>{#each found.also as o (o.id)}{@render row(o)}{/each}{/if}
+					{#each keyed(found.best, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}
+					{#each keyed(found.groups, g => g.kind) as {one: g, nth} (nth)}<h3>{g.title}</h3>{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/each}
+					{#if found.also.length}<h3>Mentioned in their text</h3>{#each keyed(found.also, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/if}
 				{:else}
-					{#if take && has.size}<h3>{had}</h3>{#each every.filter(o => has.has(o.id)) as o (o.id)}{@render row(o)}{/each}<hr>{/if}
-					{#each (first ?? []).filter(g => g.list.length) as g (g.title)}<h3>{g.title}</h3>{#each g.list as o (o.id)}{@render row(o)}{/each}{/each}
-					{#each shelves as g (g.kind)}
+					{#if take && has.size}<h3>{had}</h3>{#each keyed(every.filter(o => has.has(o.id)), o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}<hr>{/if}
+					{#each keyed((first ?? []).filter(g => g.list.length), g => g.title) as {one: g, nth} (nth)}<h3>{g.title}</h3>{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/each}
+					{#each keyed(shelves, g => g.kind) as {one: g, nth} (nth)}
 						<button class="kind" aria-expanded={open === g.kind} onclick={() => (open = open === g.kind ? "" : g.kind)}><span>{g.title}</span><small>{g.list.length}</small></button>
-						{#if open === g.kind}{#if g.own}<button class="words" onclick={() => make(g.own!)}>Make your own</button>{/if}{#each g.list as o (o.id)}{@render row(o)}{/each}{/if}
+						{#if open === g.kind}{#if g.own}<button class="words" onclick={() => make(g.own!)}>Make your own</button>{/if}{#each keyed(g.list, o => o.id) as {one: o, nth} (nth)}{@render row(o)}{/each}{/if}
 					{/each}
 					{#if foot}<p class="soft">{foot}</p>{/if}
 				{/if}

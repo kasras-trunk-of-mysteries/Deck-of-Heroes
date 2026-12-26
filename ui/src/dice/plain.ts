@@ -23,7 +23,6 @@ export class Plain {
 		g.putImageData(d, 0, 0);
 		this.ink = c; this.theme = t; this.gathered = 0;
 	}
-	fresh (): void { this.gathered = 0; }
 	slow (): void { /* always quick enough */ }
 	end (): void { /* nothing to give back */ }
 	draw (s: Scene, tray: Tray, spot: Spot): void {

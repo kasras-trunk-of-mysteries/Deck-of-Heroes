@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Earlier versions of a hero, laid out by day. Going back keeps the present version too, so nothing can be lost here.
-	import type {Character} from "../../../engine/index.ts";
+	import {whole, type Character} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {apart, heroLine} from "../lib/look.ts";
@@ -8,7 +9,7 @@
 	const db = game.db!;
 	const now = $derived(game.heroes.find(h => h.id === hero.id) ?? hero);
 	/** Each version once: a file that came from elsewhere may be kept twice, only written differently. */
-	const all = $derived(bridge.versions(hero.id).then(l => l.flatMap(j => { try { return [JSON.parse(j) as Character]; } catch { return []; } }).sort((a, b) => b.updated.localeCompare(a.updated)).filter((v, i, l) => v.updated !== now.updated && v.updated !== l[i - 1]?.updated)));
+	const all = $derived(bridge.versions(hero.id).then(l => l.flatMap(j => { try { return [whole(JSON.parse(j))].filter(c => c !== null); } catch { return []; } }).sort((a, b) => b.updated.localeCompare(a.updated)).filter((v, i, l) => v.updated !== now.updated && v.updated !== l[i - 1]?.updated)));
 	const day = (iso: string): string => {
 		const d = new Date(iso), ago = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5);
 		return ago === 0 ? "Today" : ago === 1 ? "Yesterday" : d.toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() && {year: "numeric"})});
@@ -21,9 +22,9 @@
 	{#if list.length}
 		<p class="soft">Copies are made by themselves while you change things. Going back keeps your present version as well.</p>
 		<div class="scroll list">
-			{#each [...Map.groupBy(list, v => day(v.updated))] as [name, versions] (name)}
+			{#each keyed([...Map.groupBy(list, v => day(v.updated))], ([name, versions]) => name) as {one: [name, versions], nth} (nth)}
 				<h3>{name}</h3>
-				{#each versions as v (v.updated)}
+				{#each keyed(versions, v => v.updated) as {one: v, nth} (nth)}
 					<div class="row"><b>{time(v.updated)}</b><span>{heroLine(db, v)}<small>{apart(v, now)}</small></span><button class="link" onclick={() => void game.goBackTo(v)}>Go back to this</button></div>
 				{/each}
 			{/each}

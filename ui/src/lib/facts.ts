@@ -165,6 +165,8 @@ const and = (x: string[], w = "and"): string => (x.length < 3 ? x.join(` ${w} `)
 /** A class's core traits, as the book's own table prints them. */
 export function classFacts (e: Ent): Fact[] {
 	const p = e.startingProficiencies;
+	// Sidekicks have no such table: what they are good at stands in their first feature
+	if (!p || !e.hd) return [];
 	const primary = (e.primaryAbility ?? []).map((a: any) => and(Object.keys(a).map(k => ABILITY_NAME[k as Ability]))).join(" or ");
 	const skills = p.skills?.[0]?.choose;
 	const armor = (p.armorProficiencies ?? []).flatMap((a: any) => Object.keys(a)).map((k: string) => (k === "shield" ? "Shields" : `${cap(k)} armor`));

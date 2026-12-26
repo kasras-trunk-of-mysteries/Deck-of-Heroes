@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The finished hero as an open book. The left page holds the numbers, the right page turns by its ribbons.
-	import {ABILITY_NAME, coins, extraName, freeWords, plain, signed, type Feature} from "../../../engine/index.ts";
+	import {ABILITY_NAME, coins, extraName, freeWords, plain, signed, whence, type Feature} from "../../../engine/index.ts";
+	import {keyed} from "../lib/keyed.ts";
 	import {bridge} from "../lib/bridge.ts";
 	import {faithOf, spellLine, spellsOnce} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
@@ -8,6 +9,7 @@
 	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
 	import Mine from "../table/Mine.svelte";
+	import Safe from "../table/Safe.svelte";
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
 	import {kin} from "../lib/look.ts";
@@ -65,7 +67,7 @@
 			<Entries entries={f.entries} depth={1} mine refs="skip" />
 		</div>
 	</details>
-	{#each under(f) as u (u.uid)}<div class="under">{@render feature(u)}</div>{/each}
+	{#each keyed(under(f), u => u.uid) as {one: u, nth} (nth)}<div class="under">{@render feature(u)}</div>{/each}
 {/snippet}
 
 <div class="screen noprint">
@@ -83,7 +85,7 @@
 		</div>
 		<div class="leaf paper right">
 			<div class="scroll in">
-				{#if page === "Combat"}
+				{#key page}<Safe as="part">{#if page === "Combat"}
 					{#each lost as l}<p class="warn">{l.title}: {l.why} <button class="link" onclick={() => game.edit(l.id)}>Choose again</button></p>{/each}
 					{#if game.todo.length}<p class="warn">Still open: {#each game.todo as t, i}{i ? ", " : ""}<button class="link" onclick={() => game.edit(t.id)}>{t.title}</button>{/each}.</p>{/if}
 					{#each s.warnings as w}<p class="warn">{w.text}</p>{/each}
@@ -93,9 +95,9 @@
 					</details>{/if}
 				{:else if page === "My turn"}<Turn />
 				{:else if page === "Features"}
-					{#each from as g}<h2>{g}</h2>{#each [...top, ...orphans].filter(f => sort(f) === g) as f (f.uid + (f.parent ?? ""))}{@render feature(f)}{/each}{/each}
+					{#each from as g}<h2>{g}</h2>{#each keyed([...top, ...orphans].filter(f => sort(f) === g), f => f.uid + (f.parent ?? "")) as {one: f, nth} (nth)}{@render feature(f)}{/each}{/each}
 					{#if changed.length || allowed.length || made.length}<h2>Changed by your DM</h2>
-						{#each made as g (g.id)}<p class="line"><button class="link" onclick={() => game.read_("item", g.key)}>{g.name}</button>{g.name === g.ent!.name ? "" : ` (${g.ent!.name})`}. <button class="link" onclick={() => (game.making = g.id.replace("*", ""))}>Change it</button></p>{/each}
+						{#each keyed(made, g => g.id) as {one: g, nth} (nth)}<p class="line"><button class="link" onclick={() => game.read_("item", g.key)}>{g.name}</button>{g.name === g.ent!.name ? "" : ` (${g.ent!.name})`}. <button class="link" onclick={() => (game.making = g.id.replace("*", ""))}>Change it</button></p>{/each}
 						{#each changed as [id, by]}<p class="line">{labelOf(s, id)}: {signed(by)}. <button class="link" onclick={() => game.tune(id, 0)}>Back to the rules</button></p>{/each}
 						{#each allowed as key}<p class="line">{allowedLabel(s, key)}: allowed. <button class="link" onclick={() => { const at = key.lastIndexOf(">"); game.allow(key.slice(0, at), key.slice(at + 1)); }}>Back to the rules</button></p>{/each}{/if}
 					{#if hero.extras?.length}<h2>Given by your DM</h2>{#each hero.extras as key}<p class="line">{extraName(game.db!, key)}. <button class="link" onclick={() => game.give(key)}>Take back</button></p>{/each}{/if}
@@ -106,24 +108,24 @@
 					<p class="line"><button class="link" onclick={() => (game.drawer = true)}>Change the rules your table plays with</button></p>
 					<h2>Made by you</h2><Mine />
 				{:else if page === "Spells"}
-					{#each s.casters as c (c.id)}
+					{#each keyed(s.casters, c => c.id) as {one: c, nth} (nth)}
 						<h2>{c.name}</h2>
-						<p class="line"><Term word="Spell save DC">Spell save DC</Term> <Tap num={c.dc} title="Spell save DC" />, <Term word="Spell attack">spell attack</Term> <Tap num={c.attack} title="Spell attack" plus />.{#if s.points && !c.pact}{" "}<Tap num={s.points.max} title="Spell points" text="{s.points.max.value} spell points" />: {s.points.cost.slice(0, s.points.top).map((n, i) => `${n} for level ${i + 1}`).join(", ")}.{" "}{:else if c.slots.some(Boolean)} <Term word="Spell Slot">{c.pact ? "Pact Magic slots" : "Slots"}</Term>: {#each s.slotNums.filter(x => x.pact === !!c.pact) as x, i}{i ? ", " : ""}<Tap num={x.num} title="Level {x.level} spell slots" text="{x.num.value} of level {x.level}" />{/each}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared} {modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
+						<p class="line"><Term word="Spell save DC">Spell save DC</Term> <Tap num={c.dc} title="Spell save DC" />, <Term word="Spell attack">spell attack</Term> <Tap num={c.attack} title="Spell attack" plus />.{#if s.points && !c.pact}{" "}<Tap num={s.points.max} title="Spell points" text="{s.points.max.value} spell points" />: {s.points.cost.slice(0, s.points.top).map((n, i) => `${n} for level ${i + 1}`).join(", ")}.{" "}{:else if c.slots.some(Boolean)}{" "}<Term word="Spell Slot">{c.pact ? "Pact Magic slots" : "Slots"}</Term>: {#each s.slotNums.filter(x => x.pact === !!c.pact) as x, i}{i ? ", " : ""}<Tap num={x.num} title="Level {x.level} spell slots" text="{x.num.value} of level {x.level}" />{/each}{!c.pact && s.casters.filter(x => !x.pact && x.slots.some(Boolean)).length > 1 ? ", shared by your classes" : ""}.{/if}{#if c.prepared}{" "}{modeOf[c.mode]} {c.prepared} {c.prepared === 1 ? "spell" : "spells"}.{/if}</p>
 					{/each}
-					{#each s.casting as c (c.ability)}
+					{#each keyed(s.casting, c => c.ability) as {one: c, nth} (nth)}
 						<p class="line">{c.from.join(", ")}: cast with {ABILITY_NAME[c.ability]}. Spell save DC <Tap num={c.dc} title="Spell save DC" />, spell attack <Tap num={c.attack} title="Spell attack" plus />.</p>
 					{/each}
 					{#each byLevel as l}
 						<h2>{l ? `Level ${l}` : "Cantrips"}</h2>
-						{#each spells.filter(p => p.ent.level === l) as p (p.uid + p.from.label)}
-							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], ...freeWords(p), p.dc ? `save DC ${p.dc}` : "", p.from.label].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small></button>
+						{#each keyed(spells.filter(p => p.ent.level === l), p => p.uid + p.from.label) as {one: p, nth} (nth)}
+							<button class="spell" onclick={() => game.read_("spell", p.uid)}><span>{p.ent.name}</span><em>{[how[p.how], ...freeWords(p), p.dc ? `save DC ${p.dc}` : ""].filter(Boolean).join("; ")}</em><small>{spellLine(p.ent)}</small><small class="whence">{whence(p)}</small></button>
 						{/each}
 					{/each}
 				{:else if page === "Companions"}<Companions />
 				{:else if page === "Campaign"}<Campaign />
 				{:else if page === "Gear"}
 					<h2>Pack</h2>
-					{#each s.gear as g (g.id)}<p class="line">{#if g.ent}<button class={["link", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => game.read_("item", g.key)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.key)}{@const a = s.attunement.items.find(x => x.uid === g.key)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
+					{#each keyed(s.gear, g => g.id) as {one: g, nth} (nth)}<p class="line">{#if g.ent}<button class={["link", g.made && "dmade"]} title={g.made ? "Changed by your DM" : undefined} onclick={() => game.read_("item", g.key)}>{g.name}</button>{:else}{g.name}{/if}{g.qty > 1 ? ` × ${g.qty}` : ""}{#if s.attunement.items.some(a => a.uid === g.key)}{@const a = s.attunement.items.find(x => x.uid === g.key)!}<button class="link tune" disabled={!!a.blocked && !a.on} onclick={() => game.attune(g.key)}>{a.on ? "attuned" : a.blocked ?? "attune"}</button>{/if}{#if g.contents}<small>{g.contents.map(c => `${c.qty > 1 ? `${c.qty} ` : ""}${c.name}`).join(", ")}</small>{/if}</p>{/each}
 					<p class="line hint">Tap something to read about it, or to change it if your DM says so. <button class="link" onclick={() => game.edit("shop")}>Add or drop gear</button> or <button class="link" onclick={() => (game.supplying = true)}>open the deck of potions and scrolls</button>.</p>
 					<p class="line"><strong>Purse.</strong> {coins(s.coins)}</p>
 					<p class="line"><strong><Term word="Carrying Capacity">Weight</Term>.</strong> {Math.round(s.weight * 100) / 100} lb. of <Tap num={s.carry} title="Carrying capacity" /> lb.</p>
@@ -135,7 +137,7 @@
 					{#each [["Alignment", hero.details.alignment], ["Faith", faithOf(game.db!, hero)], ["Creature type", s.creatureType], ["Size", s.size], ["Looks", hero.details.looks], ["Story", hero.details.story], ["Trinket", hero.details.trinket && plain(hero.details.trinket)]] as [k, v]}{#if v}<p class="line pre"><strong><Term word={k!}>{k}</Term>.</strong> {v}</p>{/if}{/each}
 					<label class="line"><strong>Notes</strong><textarea rows="8" value={hero.details.notes ?? ""} onchange={e => game.change(c => { c.details.notes = e.currentTarget.value; })}></textarea></label>
 					<p class="line more"><button class="link" onclick={() => (game.history = hero)}>Go back to an earlier version</button></p>
-				{/if}
+				{/if}</Safe>{/key}
 			</div>
 		</div>
 	</div>
@@ -145,9 +147,11 @@
 		<div class="start"><button class="words" onclick={() => void game.startPlay()}>Start playing</button><button class="words" disabled={!game.past.length} onclick={() => game.undo()}>Undo</button></div>
 	</div>
 </div>
-<Print {who} {features} />
+<svelte:boundary onerror={e => game.broke(e)}><Print {who} {features} />{#snippet failed(error)}<div class="unprinted"><h1>{hero.name || "Unnamed hero"}</h1><p>This sheet couldn't be written: {(error as Error)?.message}</p></div>{/snippet}</svelte:boundary>
 
 <style>
+	.unprinted { display: none; }
+	@media print { .unprinted { display: block; } }
 	.open { margin-top: 14px; }
 	.open summary { font: 700 19px/1.3 var(--title); color: var(--deep); cursor: pointer; }
 	.open summary small { font: italic 400 14.5px/1.2 var(--text, inherit); color: var(--ink-soft); margin-left: 8px; }
@@ -178,10 +182,10 @@
 	details .entry { padding: 2px 0 12px 14px; font-size: 16px; }
 	.under { padding-left: 18px; }
 	.nums { font-weight: 700; margin-bottom: 6px; }
-	.spell { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 4px 0 5px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); align-items: baseline; }
+	.spell { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; width: 100%; padding: 4px 0 5px; border-bottom: 1px solid rgb(122 90 34 / .28); color: var(--ink); align-items: baseline; }
 	.spell span { font-weight: 500; font-size: 18px; }
 	.spell:hover span { color: var(--deep); }
-	.spell small { grid-column: 1; }
+	.spell em, .whence { text-align: right; }
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); }
 	.line { display: block; font-size: 16.5px; line-height: 1.38; margin-top: 6px; }
 	.hint { font-style: italic; color: var(--ink-soft); margin-bottom: 10px; }
