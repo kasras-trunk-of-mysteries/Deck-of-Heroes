@@ -22,7 +22,8 @@ const words = () => {
 		const t = seen.currentNode, e = t.parentElement;
 		if (!t.data.trim() || !e || e.closest("[disabled], .print, .mini, script, style")) continue;
 		const r = document.createRange(); r.selectNodeContents(t);
-		const box = [...r.getClientRects()].find(b => b.width > 6 && b.height > 6);
+		// A painted first letter has a colour and a ground of its own, so such a paragraph is judged by the words after it
+		const box = [...r.getClientRects()].find(b => b.width > 6 && b.height > 6 && !(e.matches(".painted") && b.height > 40));
 		if (!box) continue;
 		const x = box.x + box.width / 2, y = box.y + box.height / 2, top = document.elementFromPoint(x, y);
 		if (!top || !(top === e || e.contains(top) || top.contains(e) && !top.matches(".over, .all"))) continue;

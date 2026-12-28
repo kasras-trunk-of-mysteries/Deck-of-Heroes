@@ -49,6 +49,8 @@
 	.n { text-align: center; }
 	th.n { white-space: nowrap; }
 	td.n { font: 700 21px/1 var(--title); }
+	/* The faces are tinted with the class colour, so the number needs the ink of the paper to be read on them everywhere */
+	.throw :global(text) { fill: var(--ink); }
 	.throw { width: 34px; padding: 0 2px 0 0; vertical-align: middle; } .throw button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--deep); transition: transform .12s; } .throw button:hover { transform: rotate(-12deg) scale(1.12); }
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); line-height: 1.2; }
 	.dmg { display: block; }

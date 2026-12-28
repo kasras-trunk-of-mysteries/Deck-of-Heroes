@@ -57,7 +57,7 @@
 	--rim: #9aa8c2; --card: #0c1122; --card-low: 8 12 28; --gilt: #eaf0fb; --gilt-mid: #aab6cc; --gilt-soft: #ccd6e8; --gilt-dim: #8a99b8; --gleam: 214 226 250;
 	--red: #8c1d3a; --warn: #f3a9b0; --wax: #7d1730; --wax-dark: #470a1a; --wax-deep: #3d0815; --wax-light: #f6c3cc;
 	--plate: linear-gradient(178deg, #f4f7fd 0%, #b9c4d8 38%, #8390ad 74%, #a9b6cf 100%); --plate-ink: #141a2c; --plate-lip: #252d44; --plate-low: 32 42 72; --plate-high: 255 255 255;
-	--page: #dde3f2; --page-soft: #3f3950; --page-ink: #1c1a2a; --sheen: 250 251 255; --spine: 40 52 96; --silk: #26356b; --silk-light: #cfd8ea; --ribbon: #7d1730;
+	--page: #dde3f2; --page-soft: #352f46; --page-ink: #1c1a2a; --sheen: 250 251 255; --spine: 40 52 96; --silk: #26356b; --silk-light: #cfd8ea; --ribbon: #7d1730;
 	--light: radial-gradient(ellipse 60% 66% at 42% 26%, rgb(168 192 255 / .2), transparent 72%), radial-gradient(ellipse 30% 34% at 91% 10%, rgb(220 58 78 / .2), transparent 74%), radial-gradient(ellipse 92% 96% at 46% 40%, transparent 32%, rgb(3 5 14 / .84) 100%);
 	--flicker: radial-gradient(ellipse 34% 40% at 42% 20%, rgb(196 212 255 / .12), transparent 74%); --sway: breathe 11s ease-in-out infinite;
 	--title: "Title of Moons", "Almendra", serif;
