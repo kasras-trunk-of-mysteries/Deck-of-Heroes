@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
@@ -216,8 +215,9 @@ sealed class Table : Form {
 				case "versions": value = heroes.Versions(Arg("hero")); break;
 				case "play": value = heroes.Play(Arg("hero")); break;
 				case "savePlay": heroes.SavePlay(Arg("hero"), Arg("json")); break;
-				case "paper": view.DefaultBackgroundColor = Arg("on") == "yes" ? Color.White : night; break;
-				case "pdf": value = heroes.SaveSheet(Arg("name"), await Pdf()); break;
+				case "pages": value = await Pages(); break;
+				case "pdf": value = heroes.SaveSheet(Arg("name"), Convert.FromBase64String(Arg("data"))); break;
+				case "openSheet": heroes.OpenSheet(Arg("file")); break;
 				case "showFile": if (File.Exists(Arg("file"))) Process.Start("explorer.exe", $"/select,\"{Arg("file")}\""); break;
 				case "discard": heroes.Discard(Arg("hero")); break;
 				case "restore": heroes.Restore(Arg("hero")); break;
@@ -238,15 +238,14 @@ sealed class Table : Form {
 	bool Awake { get { try { return view.CoreWebView2 != null; } catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException) { return false; } } }
 
 	/// <summary>
-	/// The page as it would be printed, with a table of contents that a phone can jump through.
+	/// The page as it would be printed, with a table of contents that a phone can jump through. The paper is as large as that of the official sheet it is put behind.
 	/// The window's own colour would fill the margins of the paper, so it is white for that moment. The page covers it, so nothing flickers.
 	/// </summary>
-	async Task<byte[]> Pdf () {
-		var (w, h) = RegionInfo.CurrentRegion.IsMetric ? ("8.27", "11.69") : ("8.5", "11");
+	async Task<string> Pages () {
 		view.DefaultBackgroundColor = Color.White;
 		string made;
-		try { made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":{w},\"paperHeight\":{h}}}"); } finally { view.DefaultBackgroundColor = night; }
-		return Convert.FromBase64String((string)json.Deserialize<Dictionary<string, object>>(made)["data"]);
+		try { made = await view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.printToPDF", $"{{\"printBackground\":true,\"preferCSSPageSize\":true,\"generateTaggedPDF\":true,\"generateDocumentOutline\":true,\"paperWidth\":8.5,\"paperHeight\":11}}"); } finally { view.DefaultBackgroundColor = night; }
+		return (string)json.Deserialize<Dictionary<string, object>>(made)["data"];
 	}
 
 	object Start () {

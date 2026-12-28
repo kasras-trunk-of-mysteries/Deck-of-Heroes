@@ -230,7 +230,7 @@ The pictures are in the public domain, or free to use under the licence named be
 
 # Fonts
 
-Almendra by Ana Sanfelippo, Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), IM Fell English by Igino Marini. Titles in the other places: Caudex by Hjort Nidudsson, Macondo by John Vargas Beltrán, Grenze Gotisch by Omnibus-Type, Cinzel by Natanael Gama, and New Rocker, Metamorphous and IM Fell English SC by the people named here. On the dice: Cinzel Decorative by Natanael Gama, Metamorphous by Sorkin Type, New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, Pirata One by Rodrigo Fuenzalida and Nicolas Massi, Uncial Antiqua by Astigmatic. All under the SIL Open Font License 1.1.
+Almendra by Ana Sanfelippo, Alegreya, Alegreya SC and Alegreya Sans by Juan Pablo del Peral (Huerta Tipográfica), IM Fell English by Igino Marini. Titles in the other places: Caudex by Hjort Nidudsson, Macondo by John Vargas Beltrán, Grenze Gotisch by Omnibus-Type, Cinzel by Natanael Gama, and New Rocker, Metamorphous and IM Fell English SC by the people named here. On the dice: Cinzel Decorative by Natanael Gama, Metamorphous by Sorkin Type, New Rocker by Pablo Impallari, Brenda Gallo and Rodrigo Fuenzalida, Pirata One by Rodrigo Fuenzalida and Nicolas Massi, Uncial Antiqua by Astigmatic. All under the SIL Open Font License 1.1.
 
 # Drawings on the dice
 

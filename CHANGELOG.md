@@ -2,6 +2,14 @@
 
 What happened to the deck, newest first. The format follows [Keep a Changelog](https://keepachangelog.com), and version numbers follow [Semantic Versioning](https://semver.org).
 
+## 1.8.0: *The Official Sheet* (2026-12-28)
+
+### Changed
+- **Save as PDF** fills in the official character sheet of Wizards of the Coast, that of 2014 or that of 2024, whichever rules the hero follows. Its boxes stay open, so Hit Points can be kept on a tablet. Behind it stand all attacks, features, spells and companions in full, as before.
+- The 2014 sheet shows the hero's portrait, and every spellcasting class gets a page for its spells. Where a page has too few lines, another one follows.
+- **Print** opens this PDF, ready to be printed.
+- Names in any script are written, Persian and Japanese too.
+
 ## 1.7.0: *The Armoury Opens* (2026-12-28)
 
 ### Added

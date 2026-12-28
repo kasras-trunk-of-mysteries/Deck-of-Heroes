@@ -3,7 +3,7 @@
 	import {ABILITY_NAME, coins, extraName, freeWords, plain, signed, whence, type Feature} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {bridge} from "../lib/bridge.ts";
-	import {faithOf, spellLine, spellsOnce} from "../lib/facts.ts";
+	import {faithOf, ORDER, sortOf, spellLine, spellsOnce} from "../lib/facts.ts";
 	import {allowedLabel, labelOf} from "../lib/dm.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import {portrait} from "../lib/portrait.ts";
@@ -24,7 +24,6 @@
 	type Page = "Combat" | "My turn" | "Features" | "Spells" | "Companions" | "Gear" | "Campaign" | "Story";
 	const pages = $derived<Page[]>(["Combat", "My turn", "Features", ...(s.spells.length ? ["Spells" as Page] : []), ...(s.companions.length ? ["Companions" as Page] : []), "Gear", ...(s.sidekick ? [] : ["Campaign" as Page]), "Story"]);
 	let page = $state<Page>("Combat");
-	const ORDER = ["Class", "Subclass", "Species", "Background", "Feats", "Other"];
 	const features = $derived(s.features.filter(f => !f.quiet).toSorted((a, b) => ORDER.indexOf(sort(a)) - ORDER.indexOf(sort(b))));
 	/** What a group gives stands on the page of the campaign, and again on paper. */
 	const top = $derived(features.filter(f => !f.parent && f.kind !== "group" && f.kind !== "facility"));
@@ -32,10 +31,7 @@
 	const orphans = $derived(features.filter(f => f.parent && !top.some(t => t.uid === f.parent)));
 	const from = $derived(ORDER.filter(g => [...top, ...orphans].some(f => sort(f) === g)));
 	const value = (n: Feature["numbers"][number]) => `${n.plus ? signed(n.num.value) : n.num.value}${n.unit ?? ""}`;
-	function sort (f: Feature): string {
-		if (f.parent) { const p = s.features.find(x => x.uid === f.parent); if (p) return sort(p); }
-		return f.kind === "classFeature" || f.kind === "optionalfeature" || f.kind === "psionic" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "background" ? "Background" : f.kind === "feat" ? "Feats" : "Other";
-	}
+	function sort (f: Feature): string { return sortOf(s, f); }
 	const changed = $derived(Object.entries(hero.dm?.num ?? {}));
 	const made = $derived(s.gear.filter(g => g.made && g.ent));
 	const allowed = $derived((hero.dm?.allow ?? []).filter(k => !k.startsWith("class>")));
@@ -47,11 +43,15 @@
 	const how = {cantrip: "", always: "always prepared", prepared: "prepared", ritual: "ritual only", innate: "", book: "in your spellbook"};
 	const open = $derived([...s.features.filter(f => f.open?.length).map(f => ({name: f.name, uid: f.uid.split("#")[0], kind: f.kind, lines: f.open!})), ...[...Map.groupBy(s.unfinished, u => u.from.label)].map(([name, l]) => ({name, uid: l[0].from.uid ?? "", kind: l[0].from.kind, lines: l.map(x => x.text)}))]);
 	let making = $state(false);
-	async function pdf (): Promise<void> {
+	async function pdf (read = false): Promise<void> {
 		making = true;
 		try {
-			const file = await bridge.pdf(hero.name || "Unnamed hero");
-			if (file) game.say(`Saved as ${file.split(/[\\/]/).at(-1)}`, () => bridge.showFile(file), "Show it");
+			// The tools for it are large, so they are only fetched when somebody wants a sheet
+			const {makeSheet} = await import("./make.ts");
+			const file = await bridge.pdf(hero.name || "Unnamed hero", await makeSheet(features));
+			// On a PC without a program for PDFs the file is at least shown
+			if (read) await bridge.openSheet(file).catch(() => bridge.showFile(file));
+			game.say(read ? "The sheet is open. Print it from there" : `Saved as ${file.split(/[\\/]/).at(-1)}`, () => bridge.showFile(file), "Show it");
 		} catch (e) { game.say(`The PDF couldn't be saved: ${(e as Error).message}`); }
 		making = false;
 	}
@@ -74,7 +74,7 @@
 	<div class="top">
 		<button class="words" onclick={() => game.toTable()}>Back to the table</button>
 		<nav>{#each pages as p}<button class:on={p === page} aria-current={p === page ? "page" : undefined} onclick={() => (page = p)}>{p}</button>{/each}</nav>
-		<div class="end"><button class="words" disabled={making} onclick={() => void pdf()}>{making ? "Writing…" : "Save as PDF"}</button><button class="words" onclick={() => void bridge.print()}>Print</button></div>
+		<div class="end"><button class="words" disabled={making} onclick={() => void pdf()}>{making ? "Writing…" : "Save as PDF"}</button><button class="words" disabled={making} onclick={() => void pdf(true)}>Print</button></div>
 	</div>
 	<div class="book">
 		<div class="leaf paper">

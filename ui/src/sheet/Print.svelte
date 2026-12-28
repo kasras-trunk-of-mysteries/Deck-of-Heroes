@@ -1,10 +1,9 @@
 <script lang="ts">
-	// The same hero on paper: one page of numbers, then a turn at a glance, every rule in full, and a card for each spell. Two columns, so that a phone can show one at a time.
+	// What stands behind the official character sheet: attacks and conditions, a turn at a glance, every rule in full, and a card for each spell. Two columns, so that a phone can show one at a time.
 	import {coins, freeWords, plain, signed, whence, type Feature} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
-	import {facts, faithOf, spellDuration, spellLine, spellParts, spellRange, spellsOnce, spellTime} from "../lib/facts.ts";
+	import {facts, spellDuration, spellLine, spellParts, spellRange, spellsOnce, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
-	import {portrait} from "../lib/portrait.ts";
 	import Entries from "../text/Entries.svelte";
 	import Rich from "../text/Rich.svelte";
 	import Fight from "./Fight.svelte";
@@ -19,8 +18,8 @@
 
 <div class="print" data-place="tavern">
 	<div class="first">
-		<header><img src={portrait(hero)} alt=""><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}</p><p>{[s.background?.name, hero.details.alignment, faithOf(game.db!, hero) && `follows ${faithOf(game.db!, hero)}`, s.size].filter(Boolean).join(", ")}</p></div></header>
-		<div class="two"><div><Stats /></div><div><Fight />
+		<header><div><h1>{hero.name || "Unnamed hero"}</h1><p>{who}, in full</p></div></header>
+		<div class="two"><div><Fight /></div><div><Stats only />
 			<p class="line"><strong>Armor training.</strong> {names(s.armor) || "None"}</p>
 			<p class="line"><strong>Weapons.</strong> {names(s.weapons)}</p>
 			{#if s.tools.length}<p class="line"><strong>Tools.</strong> {names(s.tools)}</p>{/if}
@@ -63,9 +62,8 @@
 	.print { display: none; }
 	@media print {
 		.print { display: block; color: #1f150c; --ink: #1f150c; --ink-soft: #57432b; --paper: #fff; font-size: 13px; }
-		.first { zoom: .8; break-after: page; }
+		.first { zoom: .8; }
 		header { display: flex; gap: 18px; align-items: center; border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 14px; }
-		header img { width: 92px; height: 104px; object-fit: cover; border-radius: 6px; }
 		h1 { font: 700 44px/1 var(--title); color: var(--deep); }
 		header p { font-size: 18px; line-height: 1.3; }
 		.two { display: grid; grid-template-columns: 1fr 1.12fr; gap: 28px; }

@@ -120,6 +120,12 @@ sealed class HeroStore {
 		}
 	}
 
+	/// <summary>Opens a saved sheet with whatever reads PDFs on this PC. Nothing but such a sheet, whoever asks.</summary>
+	public void OpenSheet (string file) {
+		var f = Path.GetFullPath(file);
+		if (string.Equals(Path.GetDirectoryName(f), Path.GetFullPath(Sheets), StringComparison.OrdinalIgnoreCase) && f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && File.Exists(f)) System.Diagnostics.Process.Start(f);
+	}
+
 	public void Save (string id, string name, string json) {
 		Directory.CreateDirectory(Folder.Heroes);
 		var want = Safe(name);

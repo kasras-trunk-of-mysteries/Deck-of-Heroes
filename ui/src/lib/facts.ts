@@ -1,5 +1,5 @@
 // The short facts printed above an entry's text: casting time, price, prerequisites and so on. All read from the data.
-import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isMagic, isShield, isWeapon, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
+import {ABILITY_NAME, bookOf, cap, coins, creatureLine, DAMAGE, isArmor, isMagic, isShield, isWeapon, plain, signed, SIZE, type Ability, type Character, type Db, type Ent, type Feature, type GrantedSpell, type Sheet} from "../../../engine/index.ts";
 
 export type Fact = [label: string, value: string];
 export const SCHOOL: Record<string, string> = {A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation"};
@@ -232,3 +232,10 @@ export const noun = (kind: string): string => NOUN[kind] ?? "Rule";
 
 /** Spells that lie in the book and are prepared as well are listed once, as prepared. */
 export const spellsOnce = (s: Sheet): GrantedSpell[] => s.spells.filter(p => p.how !== "book" || !s.spells.some(x => x.uid === p.uid && x.how !== "book"));
+
+/** The headings features stand under, on the sheet and on paper. */
+export const ORDER = ["Class", "Subclass", "Species", "Background", "Feats", "Other"];
+export function sortOf (s: Sheet, f: Feature): string {
+	if (f.parent) { const p = s.features.find(x => x.uid === f.parent); if (p) return sortOf(s, p); }
+	return f.kind === "classFeature" || f.kind === "optionalfeature" || f.kind === "psionic" ? "Class" : f.kind === "subclassFeature" ? "Subclass" : f.kind === "species" ? "Species" : f.kind === "background" ? "Background" : f.kind === "feat" ? "Feats" : "Other";
+}

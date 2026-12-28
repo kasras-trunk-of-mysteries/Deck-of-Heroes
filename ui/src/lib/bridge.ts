@@ -54,13 +54,22 @@ export const bridge = {
 	/** What happened to a hero during play. */
 	play: (id: string): Promise<string | null> => (host ? ask("play", {hero: id}) : local.play(id)),
 	savePlay: (id: string, json: string): Promise<void> => (host ? ask("savePlay", {hero: id, json}) : local.savePlay(id, json)),
-	/** Saves the finished sheet as a PDF and returns where it lies. A plain browser can only print. */
-	pdf: async (name: string): Promise<string | null> => { if (host) return ask("pdf", {name}); print(); return null; },
-	/** Opens the print window. The program's own dark background would otherwise fill the margins of the paper. */
-	print: async (): Promise<void> => {
-		if (host) { await ask("paper", {on: "yes"}); addEventListener("afterprint", () => void ask("paper", {on: "no"}), {once: true}); }
-		window.print();
+	/** The pages behind the character sheet, as they would be printed. A plain browser can't make them. */
+	pages: async (): Promise<Uint8Array | null> => (host ? Uint8Array.from(atob(await ask<string>("pages")), c => c.charCodeAt(0)) : null),
+	/** Saves the finished PDF and returns where it lies. A plain browser downloads it. */
+	pdf: async (name: string, bytes: Uint8Array): Promise<string> => {
+		if (host) {
+			let data = "";
+			for (let i = 0; i < bytes.length; i += 32768) data += String.fromCharCode(...bytes.subarray(i, i + 32768));
+			return ask("pdf", {name, data: btoa(data)});
+		}
+		const a = document.createElement("a"), url = URL.createObjectURL(new Blob([bytes as BlobPart], {type: "application/pdf"}));
+		a.href = url; a.download = `${name}.pdf`; a.click();
+		setTimeout(() => URL.revokeObjectURL(url), 60000);
+		return a.download;
 	},
+	/** Opens the saved sheet in the program Windows reads PDFs with, where it can be printed. */
+	openSheet: async (file: string): Promise<void> => { if (host) await ask("openSheet", {file}); },
 	showFile: (file: string): void => { if (host) void ask("showFile", {file}); },
 	save: (id: string, name: string, json: string): Promise<void> => (host ? ask("save", {hero: id, name, json}) : local.save(id, name, json)),
 	discard: (id: string): Promise<void> => (host ? ask("discard", {hero: id}) : local.discard(id)),

@@ -130,6 +130,12 @@ class Game {
 		if (!r.ok) throw new Error(`The rules file "${f}" is missing or damaged.`);
 		return r.json();
 	};
+	/** The empty character sheet of Wizards of the Coast for one edition. It lies beside the rules data. */
+	blank = async (edition: string): Promise<Uint8Array> => {
+		const r = await fetch(`${this.from.replace(/data\/$/, "")}sheets/${edition}.pdf`);
+		if (!r.ok) throw new Error("The empty character sheet is missing.");
+		return new Uint8Array(await r.arrayBuffer());
+	};
 	private async read (rules: string): Promise<void> {
 		this.stage = "loading";
 		this.from = rules;

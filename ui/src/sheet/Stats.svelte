@@ -6,6 +6,8 @@
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
+	/** `only`: just the conditions, for the pages behind the official sheet, which has the numbers itself. */
+	let {only = false}: {only?: boolean} = $props();
 	const s = $derived(game.sheet!);
 	/** These two columns come out equally tall: twelve rows each. */
 	const COLUMNS: Ability[][] = [["str", "dex", "int"], ["con", "wis", "cha"]];
@@ -15,7 +17,7 @@
 	const notes = $derived([...Map.groupBy(s.notes, n => `${n.text}|${n.from.label}`).values()].map(l => ({on: l.map(n => about(n.on)).join(", "), text: l[0].text, from: l[0].from.label})));
 </script>
 
-<div class="stats">
+{#if !only}<div class="stats">
 	{#each COLUMNS as list}<div>
 		{#each list as a}
 			{@const v = s.abilities[a]}
@@ -30,7 +32,7 @@
 		{/each}
 	</div>{/each}
 	{#each keyed(s.extra, x => x.id) as {one: x, nth} (nth)}<section><div class="head"><b>{#if x.set}<Tap num={{value: x.mod, parts: [{label: `${x.name} ${x.score.value}`, value: x.mod}]}} title="{x.name} modifier" plus />{:else}–{/if}</b><div><h3>{x.name}</h3>{#if x.set}<Tap num={x.score} title={x.name} />{:else}<button class="link" onclick={() => game.edit("abilities")}>not set yet</button>{/if}</div></div></section>{/each}
-</div>
+</div>{/if}
 {#if notes.length}<ul>{#each notes as n}<li><strong>{n.on}.</strong> <Rich text={n.text} />{n.text.includes(n.from) ? "" : ` (${n.from})`}.</li>{/each}</ul>{/if}
 
 <style>

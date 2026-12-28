@@ -42,7 +42,8 @@ The finished hero is an open book: abilities on the left, one page at a time on 
 - **The die beside an attack** throws it: to hit first, then its damage. See [The dice](#the-dice).
 - **Magic items count.** What a worn, held or attuned item always does is in the numbers. What lasts only for a while, or helps somebody else, stays in its text.
 - **Change a choice** leads back to any decision you made. **Level up** asks only what is new.
-- **Save as PDF** writes the whole sheet for a phone or a printer. It always looks like ink on paper, whatever place you play in.
+- **Save as PDF** fills in the official D&D character sheet, the one of 2014 or of 2024, whichever rules your hero follows. You can still write in its boxes on a tablet. Behind it stand all features, spells and companions in full.
+- **Print** opens the same PDF, ready to be printed.
 
 ## Out to play
 

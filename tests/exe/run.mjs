@@ -1,5 +1,6 @@
 // Runs the real exe the way a player would: from an empty folder, with nothing on the path but Windows and no internet.
 // node tests/exe/run.mjs [case ...]
+import {PDFDocument} from "pdf-lib";
 import assert from "node:assert/strict";
 import {execFileSync, spawn} from "node:child_process";
 import fs from "node:fs";
@@ -155,15 +156,16 @@ const cases = {
 		await q.locator(".wrap .hero").click();
 		await q.locator("nav button", {hasText: "Story"}).click();
 		assert.equal(await q.locator("textarea").inputValue(), "Owes the ferryman two silver.");
-		// Printing, through the same engine the print dialog uses. The dialog itself would wait for a person
-		await q.evaluate(() => { window.print = () => { window.asked = true; }; });
-		await q.getByRole("button", {name: "Print", exact: true}).click();
-		await q.waitForFunction(() => window.asked);
-		const cdp = await q.context().newCDPSession(q);
-		const pdf = Buffer.from((await cdp.send("Page.printToPDF", {printBackground: true, preferCSSPageSize: true})).data, "base64");
-		await q.evaluate(() => dispatchEvent(new Event("afterprint")));
+		// The official character sheet, with its boxes still open to be written in, and the full texts behind it
+		const sheets = path.join(w.data, "sheets");
+		await q.getByRole("button", {name: "Save as PDF"}).click();
+		await w.see("Saved as Mirelle the Quick.pdf", 60000);
+		const pdf = fs.readFileSync(path.join(sheets, "Mirelle the Quick.pdf"));
 		fs.writeFileSync(path.join(shots, "sheet.pdf"), pdf);
 		printed(path.join(shots, "sheet.pdf"));
+		const doc = await PDFDocument.load(pdf);
+		assert.ok(doc.getPageCount() > 3, "the full texts stand behind it");
+		assert.equal(doc.getForm().getTextField(doc.getForm().getFields().some(f => f.getName() === "Text1") ? "Text1" : "CharacterName").getText(), "Mirelle: \"the Quick\"?");
 		// Copy, remove, bring back
 		await q.getByText("Back to the table").click();
 		await q.locator(".wrap").hover(); await q.locator(".wrap .more").click(); await q.getByText("Make a copy").click(); await wait(300);
