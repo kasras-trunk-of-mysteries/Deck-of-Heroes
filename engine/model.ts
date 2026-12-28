@@ -251,6 +251,8 @@ export interface Attack {
 	name: string;
 	uid?: string;
 	kind: "melee" | "ranged" | "both" | "unarmed";
+	/** The ability it is made with, as far as nothing else has to come true first. */
+	ability?: Ability;
 	reach?: number;
 	range?: string;
 	hit: Num;

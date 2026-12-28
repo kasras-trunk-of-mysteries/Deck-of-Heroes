@@ -154,7 +154,8 @@ export class Build {
 	/** Raises of the Sanity score, where the table uses one. */
 	sanity: Part[] = [];
 	plays (id: string): boolean { return !!this.char.table?.rules?.includes(id); }
-	halfSkill: {on: (skill: string, a: Ability) => boolean; up: boolean; src: Src}[] = [];
+	/** `initiative`: rolling Initiative is a check it counts for as well. */
+	halfSkill: {on: (skill: string, a: Ability) => boolean; up: boolean; initiative?: boolean; src: Src}[] = [];
 	passiveBonus: Part[] = [];
 	speed: Part[] = [];
 	/** Speeds that follow the walking speed, and speeds with a number of their own. */
@@ -638,14 +639,14 @@ export class Build {
 			else this.byHand(o, `Expertise: ${k}`);
 		}
 	}
-	askExpertise (id: string, from: string[], count: number, o: Owner, tools: string[] = []): void {
+	askExpertise (id: string, from: string[], count: number, o: Owner, tools: string[] = [], more: Partial<PickRequest> = {}): void {
 		this.defer(30, () => {
 			const ask = `Choose ${count} ${count === 1 ? "skill" : "skills"} you are proficient in. Your Proficiency Bonus is doubled for ${count === 1 ? "it" : "them"}.`;
 			const extra: Option[] = tools.map(t => {
 				const have = this.tools.get(t);
 				return {id: t, label: have?.name ?? cap(t), note: "Tool", kind: "item" as Kind, uid: this.toolUid(t), blocked: !have ? "You need proficiency with it first" : have.expert ? "You already have Expertise with it" : undefined};
 			});
-			for (const s of this.pick({id, kind: "expertise", title: `${o.src.label}: Expertise`, ask, count, options: [...this.skillOptions(from, "expert"), ...extra], owner: o})) {
+			for (const s of this.pick({id, kind: "expertise", title: `${o.src.label}: Expertise`, ask, count, options: [...this.skillOptions(from, "expert"), ...extra], owner: o, ...more})) {
 				if (tools.includes(s)) { const t = this.tools.get(s); if (t) t.expert = o.src; } else this.expertSkill(s, o.src);
 			}
 		});

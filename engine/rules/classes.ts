@@ -92,7 +92,8 @@ export const CLASSES: Rule[] = [
 	}, "tce"),
 	cls("barbarian|phb", 20, "primal champion", ["Your Strength and Constitution scores increase by 4.", "Your maximum for those scores is now 24."], {gain: twentieth(["str", "con"], 24)}),
 	cls("barbarian|xphb", 20, "primal champion", ["Your Strength and Constitution scores increase by 4, to a maximum of 25."], {gain: twentieth(["str", "con"], 25)}),
-	...(["phb", "xphb"] as const).map(s => cls(`barbarian|${s}`, 18, "indomitable might", ["you can use that score in place of the total."], {gain: (b, o) => { b.note("save:str", "Your Strength score is the lowest your total can be", o.src); b.note("skill:athletics", "Your Strength score is the lowest your total can be", o.src); }})),
+	// Until 2024 it was for checks alone
+	...(["phb", "xphb"] as const).map(s => cls(`barbarian|${s}`, 18, "indomitable might", [s === "phb" ? "if your total for a Strength check is less than your Strength score, you can use that score in place of the total." : "If your total for a Strength check or Strength saving throw is less than your Strength score, you can use that score in place of the total."], {gain: (b, o) => { if (s === "xphb") b.note("save:str", "Your Strength score is the lowest your total can be", o.src); b.note("skill:athletics", "Your Strength score is the lowest your total can be", o.src); }})),
 
 	// ------------------------------------------------------------------ Bard
 	cls("bard|phb", 1, "bardic inspiration", ["You can use this feature a number of times equal to your Charisma modifier (a minimum of once).", "The die becomes a d8 at 5th level, a d10 at 10th level, and a d12 at 15th level."], inspiration),
@@ -100,7 +101,7 @@ export const CLASSES: Rule[] = [
 	cls("bard|phb", 5, "font of inspiration", ["you regain all of your expended uses of Bardic Inspiration when you finish a short or long rest."], {by: "Bardic Inspiration returns on a Short Rest from this level on"}),
 	cls("bard|xphb", 5, "font of inspiration", ["You now regain all your expended uses of Bardic Inspiration when you finish a Short or Long Rest."], {by: "Bardic Inspiration returns on a Short Rest from this level on"}),
 	cls("bard|phb", 2, "jack of all trades", ["you can add half your proficiency bonus, rounded down, to any ability check you make that doesn't already include your proficiency bonus."], {
-		gain: (b, o) => { b.halfSkill.push({on: () => true, up: false, src: o.src}); b.onFinish(() => b.initiative.push({label: "Half your Proficiency Bonus", value: Math.floor(b.pb / 2), src: o.src})); },
+		gain: (b, o) => { b.halfSkill.push({on: () => true, up: false, initiative: true, src: o.src}); },
 	}),
 	cls("bard|xphb", 2, "jack of all trades", ["You can add half your Proficiency Bonus (round down) to any ability check you make that uses a skill proficiency you lack and that doesn't otherwise use your Proficiency Bonus.", "you can add half your Proficiency Bonus to the check."], {
 		gain: (b, o) => { b.halfSkill.push({on: () => true, up: false, src: o.src}); },

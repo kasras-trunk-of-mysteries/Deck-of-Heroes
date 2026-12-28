@@ -30,7 +30,11 @@ export function riders (a: Attack, s: Pick<Sheet, "classNumbers">, way: Damage):
 	// "The attack must use a Finesse or a Ranged weapon", and its extra damage has the type of the weapon
 	const sneak = s.classNumbers.find(c => c.label === "Sneak Attack")?.value;
 	if (sneak && readDice(sneak) && a.uid && (a.kind === "ranged" || a.properties.some(p => /^Finesse/.test(p)))) out.push({label: `${sneak} ${way.type} with Sneak Attack`, extra: {dice: sneak, type: way.type}, on20: false});
-	return out;
+	// 2014: "When you make a melee weapon attack using Strength". 2024: "an attack using Strength—with either a weapon or an Unarmed Strike", thrown ones too
+	const rage = s.classNumbers.find(c => c.label === "Rage Damage");
+	if (rage && readDice(rage.value) && a.ability === "str" && (/\|xphb$/.test(rage.from.uid ?? "") || a.kind !== "ranged" && way.label !== "Thrown")) out.push({label: `${rage.value} ${way.type} while raging`, extra: {dice: rage.value, type: way.type}, on20: false});
+	// They are switched on by their label, so two alike need different ones
+	return out.map((r, i) => { const n = out.slice(0, i).filter(x => x.label === r.label).length; return n ? {...r, label: `${r.label} (${n + 1})`} : r; });
 }
 
 /** All damage of one hit. On a Critical Hit every die is thrown twice, and what is added stays as it is. */

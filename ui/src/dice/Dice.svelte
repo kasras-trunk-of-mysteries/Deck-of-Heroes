@@ -1,5 +1,6 @@
 <script lang="ts">
 	// The dice tray: take any dice in hand, choose what they are made of, and throw them.
+	import {keyed} from "../lib/keyed.ts";
 	import {onMount, tick} from "svelte";
 	import {fade} from "svelte/transition";
 	import {shareOut} from "../../../engine/index.ts";
@@ -217,7 +218,7 @@
 	{#if strike?.step === "damage" && !falling && !told}
 		<div class="along">
 			{#if hand.ways.length > 1}<div role="radiogroup" aria-label="How you hit">{#each hand.ways as w, i}<button class="words" role="radio" aria-checked={strike.way === i} class:on={strike.way === i} onclick={() => turn({way: i, on: []})}>{w.label}{w.when ? `, ${w.when}` : ""}</button>{/each}</div>{/if}
-			{#each hand.riders as r (r.label)}<button class="words" role="checkbox" aria-checked={strike.on.includes(r.label)} class:on={strike.on.includes(r.label)} onclick={() => turn({on: strike.on.includes(r.label) ? strike.on.filter(x => x !== r.label) : [...strike.on, r.label]})}>{r.extra.instead ? "" : "+ "}{r.label}</button>{/each}
+			{#each keyed(hand.riders, r => r.label) as {one: r, nth} (nth)}<button class="words" role="checkbox" aria-checked={strike.on.includes(r.label)} class:on={strike.on.includes(r.label)} onclick={() => turn({on: strike.on.includes(r.label) ? strike.on.filter(x => x !== r.label) : [...strike.on, r.label]})}>{r.extra.instead ? "" : "+ "}{r.label}</button>{/each}
 			<button class="words" role="checkbox" aria-checked={strike.crit} class:on={strike.crit} onclick={() => turn({crit: !strike.crit})}>Critical Hit</button>
 		</div>
 	{/if}

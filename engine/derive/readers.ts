@@ -334,7 +334,7 @@ export const READERS: Reader[] = [
 		re: new RegExp(`^Whenever you make an? ${AB} \\((\\w[\\w ]*)\\) check related to (.+?), you (?:are considered proficient in the [\\w ]+ skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus|can add twice your proficiency bonus, instead of any proficiency bonus you normally apply)\\.$`, "i"), when: "finish", always: true,
 		read: m => (b, o) => b.note(`skill:${m[2].toLowerCase()}`, `${signed(b.mod(abilityOf(cap(m[1]))) + 2 * b.pb)} in all when it is about ${m[3]}`, o.src),
 	},
-	{re: /^You can add your proficiency bonus to your initiative rolls\.$/i, when: "finish", read: () => (b, o) => { b.initiative.push({label: o.src.label, value: b.pb, src: o.src}); }},
+	{re: /^You can add your proficiency bonus to your initiative rolls\.$/i, when: "finish", read: () => (b, o) => { b.initiative.push({label: o.src.label, value: b.pb, src: o.src}); b.flag("proficient initiative", o.src); }},
 	{
 		re: new RegExp(`^Whenever you make an? (${AB}|\\w+ \\((\\w[\\w ]*)\\)) check, you gain a bonus to the check equal to your ${AB} modifier(?: \\(minimum of \\+1\\))?\\.$`, "i"),
 		read: (m, _b, s) => {

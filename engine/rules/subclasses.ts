@@ -8,6 +8,7 @@ import {adv, askOne, askSkillOrTool, column, columnText, die, hooks, isMelee, is
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest", BOTH = "Long Rest, one on a Short Rest";
 const NONMAGIC = "from nonmagical attacks";
+const ANOTHER = "When you finish a Long Rest, you can replace a language learned from this benefit with another language you have heard, seen signed, or read in the past 24 hours.";
 const BPS = ["Bludgeoning", "Piercing", "Slashing"];
 
 /** A weapon that comes from a feature instead of the shop. */
@@ -180,7 +181,7 @@ export const SUBCLASSES: Rule[] = [
 	// ------------------------------------------------------------------ Druid
 	sub("druid|phb", "dreams|xge", 2, "balm of the summer court", ["You have a pool of fey energy represented by a number of d6s equal to your druid level.", "You regain all expended dice when you finish a long rest."], {uses: (b, o) => [{max: sum([levelPart(b, o)]), back: LONG, die: "d6"}]}),
 	sub("druid|phb", "land|phb", 2, "bonus cantrip", ["You learn one additional druid cantrip of your choice."], {gain: (b, o) => b.askSpells(`${o.id}:cantrip`, [{levels: [0], classes: ["druid"]}], 1, true, o, uid => b.addSpell({uid, how: "cantrip", ability: "wis", from: o.src}))}),
-	sub("druid|phb", "land|phb", 10, "nature's ward", ["you can't be charmed or frightened by elementals or fey, and you are immune to poison and disease."], {gain: (b, o) => { b.addDefense("immune", "Poison", o.src); b.addDefense("condition", "Disease", o.src); for (const c of ["Charmed", "Frightened"]) b.addDefense("condition", c, o.src, "by elementals or fey"); }}),
+	sub("druid|phb", "land|phb", 10, "nature's ward", ["you can't be charmed or frightened by elementals or fey, and you are immune to poison and disease."], {gain: (b, o) => { b.addDefense("immune", "Poison", o.src); b.addDefense("condition", "Poisoned", o.src); b.addDefense("condition", "Disease", o.src); for (const c of ["Charmed", "Frightened"]) b.addDefense("condition", c, o.src, "by elementals or fey"); }}),
 	sub("druid|xphb", "land|xphb", 10, "nature's ward", ["You are immune to the Poisoned condition, and you have Resistance to a damage type associated with your current land choice in the Circle Spells feature, as shown in the Nature's Ward table."], {
 		gain: (b, o) => { b.addDefense("condition", "Poisoned", o.src); const land = (b.char.picks[`${o.cls}:land|druid|xphb|xphb:spells`] ?? [])[0] ?? ""; for (const [name, type] of table(o.ent.entries, "Land Type")) if (land.includes(name.toLowerCase())) b.addResist(type, o.src); },
 	}),
@@ -191,7 +192,7 @@ export const SUBCLASSES: Rule[] = [
 	sub("druid|xphb", "moon|xphb", 3, "circle forms", ["The maximum Challenge Rating for the form equals your Druid level divided by 3 (round down).", "your AC equals 13 plus your Wisdom modifier if that total is higher than the Beast's AC.", "You gain a number of Temporary Hit Points equal to three times your Druid level."], {
 		finish: (b, o) => { b.show(o, {label: "Highest Challenge Rating", num: num(Math.floor(level(b, o) / 3), "Druid level ÷ 3")}); b.show(o, {label: "AC in a form", num: sum([{label: "Base", value: 13}, b.modPart("wis")])}); b.show(o, {label: "Temporary Hit Points", num: sum([levelPart(b, o, 3)])}); },
 	}),
-	sub("druid|xphb", "moon|xphb", 6, "improved circle forms", ["You can add your Wisdom modifier to your Constitution saving throws."], {finish: (b, o) => b.note("save:con", `+${b.mod("wis")} in a Wild Shape form`, o.src)}),
+	sub("druid|xphb", "moon|xphb", 6, "improved circle forms", ["You can add your Wisdom modifier to your Constitution saving throws."], {finish: (b, o) => { if (b.mod("wis") > 0) b.note("save:con", `+${b.mod("wis")} in a Wild Shape form`, o.src); }}),
 	sub("druid|phb", "spores|tce", 2, "halo of spores", ["The necrotic damage increases to 1d6 at 6th level, 1d8 at 10th level, and 1d10 at 14th level."], {finish: (b, o) => b.show(o, {label: "Necrotic damage", num: num(1, "Dice"), unit: die(b, o, [[2, "d4"], [6, "d6"], [10, "d8"], [14, "d10"]])})}),
 	sub("druid|phb", "spores|tce", 2, "symbiotic entity", ["you gain 4 temporary hit points for each level you have in this class."], {finish: (b, o) => b.show(o, {label: "Temporary Hit Points", num: sum([levelPart(b, o, 4)])})}),
 	sub("druid|phb", "spores|tce", 14, "fungal body", ["you can't be blinded, deafened, frightened, or poisoned, and any critical hit against you counts as a normal hit instead, unless you're incapacitated."], {gain: (b, o) => { for (const c of ["Blinded", "Deafened", "Frightened", "Poisoned"]) b.addDefense("condition", c, o.src, "unless incapacitated"); b.addDefense("condition", "Critical Hits", o.src, "unless incapacitated"); }}),
@@ -204,7 +205,7 @@ export const SUBCLASSES: Rule[] = [
 		gain: (b, o) => { const had = ["arcana", "nature"].filter(s => b.skills.has(s)).length; for (const s of ["arcana", "nature"]) b.trainSkill(s, o.src); if (had) b.askProf(`${o.id}:instead`, "skill", b.classSkills("fighter", o)!, had, o); },
 	}),
 	sub("fighter|xphb", "arcane archer|au", 3, "arcane shot", ["You can use this feature a number of times equal to your Intelligence modifier (minimum of once).", "Your Arcane Shot Die is a d6.", "The die becomes a d8 at level 10, a d10 at level 15, and a d12 at level 18.", "Your Arcane Shot Die changes when you reach certain Fighter levels."], {uses: (b, o) => [{max: least1(b, "int"), back: SHORT, die: die(b, o, [[3, "d6"], [10, "d8"], [15, "d10"], [18, "d12"]])}]}),
-	sub("fighter|xphb", "banneret|frhof", 3, "knightly envoy", ["You learn one language from the language tables in the Player's Handbook or chapter 2 of this book."], {gain: (b, o) => b.askLanguage(`${o.id}:language`, ["standard", "rare"], 1, o)}),
+	sub("fighter|xphb", "banneret|frhof", 3, "knightly envoy", ["You learn one language from the language tables in the Player's Handbook or chapter 2 of this book.", ANOTHER], {gain: (b, o) => b.askLanguage(`${o.id}:language`, ["standard", "rare"], 1, o, {swap: {count: 1, when: "rest", quote: ANOTHER}})}),
 	sub("fighter|xphb", "banneret|frhof", 3, "group recovery", ["up to a number of allies equal to your Charisma modifier (minimum of one).", "Each of those allies regains Hit Points equal to 1d4 plus your Fighter level."], {
 		uses: (_b, o) => [{max: num(1, "Uses", o.src), back: SHORT}], finish: (b, o) => { b.show(o, {label: "Allies", num: least1(b, "cha")}); b.show(o, plus("Heals 1d4", levelPart(b, o))); },
 	}),
@@ -226,7 +227,7 @@ export const SUBCLASSES: Rule[] = [
 		gain: (b, o) => { b.skillBonus.push({on: s => s === "persuasion", part: () => ({...b.modPart("wis"), src: o.src})}); if (b.saves.has("wis")) b.askSave(`${o.id}:save`, ["int", "cha"], o); else b.saves.set("wis", o.src); },
 	}),
 	sub("fighter|phb", "champion|phb", 7, "remarkable athlete", ["you can add half your proficiency bonus (round up) to any Strength, Dexterity, or Constitution check you make that doesn't already use your proficiency bonus.", "the distance you can cover increases by a number of feet equal to your Strength modifier."], {
-		gain: (b, o) => { b.halfSkill.push({on: (_s, a) => ["str", "dex", "con"].includes(a), up: true, src: o.src}); b.onFinish(() => b.initiative.push({label: "Half your Proficiency Bonus, rounded up", value: Math.ceil(b.pb / 2), src: o.src})); },
+		gain: (b, o) => { b.halfSkill.push({on: (_s, a) => ["str", "dex", "con"].includes(a), up: true, initiative: true, src: o.src}); },
 	}),
 	sub("fighter|phb", "champion|phb", 18, "survivor", ["you regain hit points equal to 5 + your Constitution modifier if you have no more than half of your hit points left."], {finish: (b, o) => b.show(o, {label: "Heals each turn", num: sum([{label: "Base", value: 5}, b.modPart("con")])})}),
 	{kind: "subclass", uid: "eldritch knight|fighter|phb|phb", quotes: [], quiet: true, schools: {of: ["A", "V"], names: "Abjuration or Evocation", any: [[3, 1], [8, 2], [14, 3], [20, 4]]}},
@@ -273,7 +274,7 @@ export const SUBCLASSES: Rule[] = [
 	sub("paladin|phb", "oathbreaker|dmg", 15, "supernatural resistance", ["the paladin gains resistance to bludgeoning, piercing, and slashing damage from nonmagical weapons."], {gain: (b, o) => { for (const t of BPS) b.addResist(t, o.src, "from nonmagical weapons"); }}),
 	sub("paladin|phb", "redemption|xge", 15, "protective spirit", ["You regain hit points equal to 1d6 + half your paladin level"], {finish: (b, o) => b.show(o, plus("Heals 1d6", {label: "Half your Paladin level", value: Math.floor(level(b, o) / 2)}))}),
 	sub("paladin|phb", "redemption|xge", 20, "emissary of redemption", ["You have resistance to all damage dealt by other creatures (their attacks, spells, and other effects)."], {gain: (b, o) => b.addResist("All damage dealt by other creatures", o.src)}),
-	sub("paladin|phb", "watchers|tce", 7, "aura of the sentinel", ["you all gain a bonus to initiative equal to your proficiency bonus.", "At 18th level, the range of this aura increases to 30 feet."], {finish: (b, o) => { b.initiative.push({label: "Proficiency Bonus", value: b.pb, src: o.src}); auraRange(7, 10, 30)(b, o); }}),
+	sub("paladin|phb", "watchers|tce", 7, "aura of the sentinel", ["you all gain a bonus to initiative equal to your proficiency bonus.", "At 18th level, the range of this aura increases to 30 feet."], {finish: (b, o) => { b.initiative.push({label: "Proficiency Bonus", value: b.pb, src: o.src}); b.flag("proficient initiative", o.src); auraRange(7, 10, 30)(b, o); }}),
 
 	// ------------------------------------------------------------------ Ranger
 	sub("ranger|phb", "drakewarden|ftd", 3, "draconic gift", ["You learn to speak, read, and write Draconic or one other language of your choice.", "You learn the thaumaturgy cantrip, which is a ranger spell for you."], {gain: (b, o) => b.defer(22, () => knowsOr(b, o, "Draconic"))}),

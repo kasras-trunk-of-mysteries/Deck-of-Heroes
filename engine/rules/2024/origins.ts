@@ -6,6 +6,21 @@ import {parseSpellFilter} from "../../derive/spellfilter.ts";
 const trait = (uid: string, quotes: string[], r: Omit<Rule, "kind" | "uid" | "quotes">): Rule => ({kind: "species", uid, quotes, ...r});
 const advantage = (b: Build, o: Owner, on: string[], text = "Advantage") => { for (const x of on) b.note(x, text, o.src); };
 
+/** The data offers any cantrip of a list, but the text says you know one of them and may exchange it after a Long Rest. */
+const lineage = (uid: string, known: string, lists: string): Rule => {
+	const quote = `Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the ${lists} spell list.`;
+	return {
+		kind: "species", uid, replaces: ["additionalSpells"], quotes: [`You know the ${known} cantrip.`, quote],
+		gain: (b, o) => {
+			const {known: _known, ...rest} = o.ent.additionalSpells[0];
+			const ability = b.spellField([rest], o);
+			b.askSpells("sp:spell", [parseSpellFilter(`level=0|class=${lists.replace(/,? or |, /g, ";")}`)], 1, true, o, uid => b.addSpell({uid, how: "cantrip", ability, from: o.src}), {
+				ask: `You know ${known}. After any Long Rest you can swap it for another ${lists} cantrip.`, fallback: [`${known.toLowerCase()}|xphb`], optional: true, swap: {count: 1, when: "rest", quote},
+			});
+		},
+	};
+};
+
 export const ORIGINS_2024: Rule[] = [
 	{
 		kind: "variantrule", uid: "languages-2024", book: "xphb",
@@ -41,19 +56,11 @@ export const ORIGINS_2024: Rule[] = [
 	trait("elf|xphb#fey ancestry", ["You have Advantage on saving throws you make to avoid or end the Charmed condition."], {
 		gain: (b, o) => advantage(b, o, ["saves"], "Advantage to avoid or end the Charmed condition"),
 	}),
-	{
-		// The data offers any Wizard cantrip, but the text says you know Prestidigitation and may swap it on a Long Rest
-		kind: "species", uid: "elf; high elf lineage|xphb", replaces: ["additionalSpells"],
-		quotes: ["You know the Prestidigitation cantrip.", "Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list."],
-		gain: (b, o) => {
-			const {known: _known, ...rest} = o.ent.additionalSpells[0];
-			const ability = b.spellField([rest], o);
-			b.askSpells("sp:spell", [parseSpellFilter("level=0|class=Wizard")], 1, true, o, uid => b.addSpell({uid, how: "cantrip", ability, from: o.src}), {
-				ask: "You know Prestidigitation. After any Long Rest you can swap it for another Wizard cantrip.", fallback: ["prestidigitation|xphb"], optional: true,
-				swap: {count: 1, when: "rest", quote: "Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list."},
-			});
-		},
-	},
+	lineage("elf; high elf lineage|xphb", "Prestidigitation", "Wizard"),
+	lineage("elf; blood elf lineage|wow", "Prestidigitation", "Wizard"),
+	lineage("elf; high elf lineage|wow", "Prestidigitation", "Wizard"),
+	lineage("elf; lorwyn lineage|lfl", "Thorn Whip", "Druid"),
+	lineage("khoravar|efa", "Friends", "Cleric, Druid, or Wizard"),
 	trait("gnome|xphb#gnomish cunning", ["You have Advantage on Intelligence, Wisdom, and Charisma saving throws."], {
 		gain: (b, o) => advantage(b, o, ["save:int", "save:wis", "save:cha"]),
 	}),

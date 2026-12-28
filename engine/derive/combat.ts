@@ -215,7 +215,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 		mastery = {name: rule.name, known: b.masteries.includes(baseWeapon(i)) || !!twin && b.masteries.includes(twin._uid), text, num: n};
 	}
 	return {
-		id: keyOf(i), name: called(i), uid: keyOf(i), kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),
+		id: keyOf(i), name: called(i), uid: keyOf(i), kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", ability, reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),
 		range: i.range, hit: sum(hit), damage, extras: extras.filter(x => x.when && !(x === twice && p.includes("V")) && !(flying.includes(x) && p.includes("T"))), properties: (i.property || []).map((x: any) => `${propName(b, String(x.uid ?? x).split("|")[0])}${x.note ? ` (${x.note})` : ""}`), mastery, notes, trained, ...keen,
 	};
 }
@@ -240,9 +240,9 @@ function unarmed (b: Build, hooks: WeaponHooks): Attack {
 	// 2014 has a contest where 2024 has a saving throw
 	if (b.edition === "2014") {
 		const wrestle: Src = {label: "Grapple", kind: "action", uid: "grapple|phb"};
-		return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", reach: 5, hit, damage, extras: extras.filter(x => x.when), properties: [], notes: [{on: "attack", text: "Or grapple or shove instead: your Strength (Athletics) check against the target's Strength (Athletics) or Dexterity (Acrobatics) check, whichever it chooses", from: wrestle}], trained: true};
+		return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", ability, reach: 5, hit, damage, extras: extras.filter(x => x.when), properties: [], notes: [{on: "attack", text: "Or grapple or shove instead: your Strength (Athletics) check against the target's Strength (Athletics) or Dexterity (Acrobatics) check, whichever it chooses", from: wrestle}], trained: true};
 	}
-	return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", reach: 5, hit, damage, extras: extras.filter(x => x.when), properties: [], notes: [{on: "attack", text: `Or grapple or shove instead: the target saves against DC ${b.dc(b.flags.has("grapple with other ability") ? ability : "str").value + more}`, from: src}], trained: true};
+	return {id: "unarmed", name: "Unarmed Strike", kind: "unarmed", ability, reach: 5, hit, damage, extras: extras.filter(x => x.when), properties: [], notes: [{on: "attack", text: `Or grapple or shove instead: the target saves against DC ${b.dc(b.flags.has("grapple with other ability") ? ability : "str").value + more}`, from: src}], trained: true};
 }
 
 export const damageText = (d: Damage): string => `${d.dice}${d.dice ? (d.bonus.value ? ` ${signed(d.bonus.value).replace(/^([+−])/, "$1 ")}` : "") : Math.max(0, d.bonus.value)}`;

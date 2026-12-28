@@ -294,7 +294,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		weapons: [...b.weapons.values()],
 		hp: {...sum(hp), id: "hp"}, hitDice: hitDice(classes, b),
 		ac, acOther: other,
-		initiative: b.tuned("initiative", sum([b.modPart("dex"), ...b.initiative])),
+		initiative: b.tuned("initiative", sum([b.modPart("dex"), ...b.initiative, ...halfInitiative(b)])),
 		speed, speeds: speeds(b, speed.value, worn.armor?.ent ?? null).map(x => ({...x, num: b.tuned(`speed:${x.name}`, x.num)})),
 		senses: [...b.senses].map(([name, x]) => ({name, num: b.tuned(`sense:${name}`, x.num)})),
 		passivePerception: {...sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]), id: "passive"},
@@ -325,6 +325,11 @@ function speeds (b: Build, walk: number, armor: Ent | null): Sheet["speeds"] {
 	return [...out].map(([name, n]) => ({name, num: n}));
 }
 
+/** Half the Proficiency Bonus counts once, however many features grant it, and never beside the whole one. */
+function halfInitiative (b: Build): Part[] {
+	const best = b.flags.has("proficient initiative") ? undefined : b.halfSkill.filter(x => x.initiative).sort((x, y) => Number(y.up) - Number(x.up))[0];
+	return best ? [{label: `Half your Proficiency Bonus${best.up ? ", rounded up" : ""}`, value: best.up ? Math.ceil(b.pb / 2) : Math.floor(b.pb / 2), src: best.src}] : [];
+}
 /** The columns of a class's own table that aren't about spells: Rages, Sneak Attack, Ki Points and so on. */
 function classNumbers (classes: ClassState[]): Sheet["classNumbers"] {
 	return classes.flatMap(c => (c.ent.classTableGroups ?? []).filter((g: any) => !g.rowsSpellProgression).flatMap((g: any) => g.colLabels.map((l: string) => plain(l)))

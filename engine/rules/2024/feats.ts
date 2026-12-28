@@ -35,7 +35,7 @@ export const FEATS_2024: Rule[] = [
 		gain: (b, o) => { for (const s of ["deception", "performance"]) b.note(`skill:${s}`, "Advantage while disguised as someone else, to convince others you are that person", o.src); },
 	}),
 	feat("alert", ["When you roll Initiative, you can add your Proficiency Bonus to the roll."], {
-		finish: (b, o) => { b.initiative.push({label: "Alert", value: b.pb, src: o.src}); },
+		finish: (b, o) => { b.initiative.push({label: "Alert", value: b.pb, src: o.src}); b.flag("proficient initiative", o.src); },
 	}),
 	feat("archery", ["You gain a +2 bonus to attack rolls you make with Ranged weapons."], {
 		gain: (b, o) => { hooksOf.get(b)!.hit.push(i => (type(i) === "R" ? {label: "Archery", value: 2, src: o.src} : null)); },

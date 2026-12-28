@@ -44,6 +44,13 @@ describe("the dice of an attack", () => {
 		const r = at("Rapier"), way = waysToHit(r)[0];
 		expect(hurts(r, way, riders(r, s, way), true)).toEqual([{type: "Piercing", dice: {d8: 2, d6: 6}, plus: 3}]);
 	});
+	it("offers Rage's damage for what each edition's Rage helps", () => {
+		// The Rage Damage column says +2 at level 5
+		const along = (cls: string, name: string, way = "One hand") => { const s = hero(cls, 5, ["handaxe|xphb", "rapier|xphb", "longbow|xphb"]), a = s.attacks.find((x: any) => x.name === name); return riders(a, s, waysToHit(a).find(w => w.label === way) ?? waysToHit(a)[0]).map(r => r.label); };
+		for (const c of ["barbarian|phb", "barbarian|xphb"]) expect([along(c, "Handaxe"), along(c, "Longbow"), along(c, "Unarmed Strike")]).toEqual([["+2 Slashing while raging"], [], ["+2 Bludgeoning while raging"]]);
+		expect(along("barbarian|phb", "Handaxe", "Thrown")).toEqual([]);
+		expect(along("barbarian|xphb", "Handaxe", "Thrown")).toEqual(["+2 Slashing while raging"]);
+	});
 	it("keeps the kinds of damage apart, and switches on what the weapon says", () => {
 		const a = hero("fighter|xphb", 5, ["flame tongue longsword|xdmg"]).attacks[0], base = waysToHit(a)[0];
 		const list = hurts(a, base, riders(a, {classNumbers: []}, base));
@@ -52,7 +59,7 @@ describe("the dice of an attack", () => {
 		expect(axe.extras.map((x: any) => x.when)).toEqual(["against any Humanoid"]);
 	});
 	it("lowers the Critical Hit only for the weapon that says so", () => {
-		const keen = db.need("item", "sword of kas|dmg"), s = hero("fighter|xphb", 1, [keen._uid, "longsword|xphb"]);
+		const keen = db.need("item", "sword of kas|dmg"), s = hero("fighter|xphb", 1, [keen._uid, "longsword|xphb"], {attuned: [keen._uid]});
 		expect(s.attacks.map((a: any) => a.critOn)).toEqual([Number(keen.critThreshold), undefined, undefined]);
 	});
 	it("shares out what was thrown, and never heals", () => {

@@ -117,7 +117,7 @@ export const FEATS_OLDER: Rule[] = [
 	feat("planar wanderer|sato", ["When you finish a long rest, you gain resistance to either acid, cold, or fire damage (your choice) until you finish your next long rest."], {
 		gain: (b, o) => { for (const t of b.pick({id: `${o.id}:adapted`, kind: "damage", title: "Planar Adaptation", ask: "Choose the damage you resist until your next long rest.", count: 1, options: ["acid", "cold", "fire"].map(x => ({id: x, label: cap(x)})), owner: o, swap: {count: 1, when: "rest", quote: "When you finish a long rest, you gain resistance to either acid, cold, or fire damage (your choice) until you finish your next long rest."}})) b.addResist(cap(t), o.src); },
 	}),
-	feat("zhentarim tactics|frhof", ["When you finish a Long Rest, choose a skill in which you have proficiency.", "You have Expertise in that skill until you finish your next Long Rest."], {gain: (b, o) => b.askExpertise(`${o.id}:merc`, Object.keys(SKILLS), 1, o)}),
+	feat("zhentarim tactics|frhof", ["When you finish a Long Rest, choose a skill in which you have proficiency.", "You have Expertise in that skill until you finish your next Long Rest."], {gain: (b, o) => b.askExpertise(`${o.id}:merc`, Object.keys(SKILLS), 1, o, [], {swap: {count: 1, when: "rest", quote: "When you finish a Long Rest, choose a skill in which you have proficiency."}})}),
 	feat("scion of the outer planes|sato", ["Choose a type of plane listed in the Planar Infusion table.", "Your choice gives you resistance to a damage type and the ability to cast a cantrip, as specified in the table."], {
 		// The data asks for any of the five damage types, but the plane decides it
 		replaces: ["resist"],
