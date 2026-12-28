@@ -24,11 +24,14 @@ const short = (s: string): string => s.replace(/ (?:feet|foot)\b/g, " ft.").repl
 const tight = (s: string): string => s.replace(/ ([+−]) /g, "$1");
 const list = (l: {name: string}[]): string => l.map(x => x.name).join(", ");
 
+/** A table's cells one after the other make no sentence. It stands in full on the pages behind. */
+const untabled = (x: any): any => (Array.isArray(x) ? x.filter(y => y?.type !== "table").map(untabled) : x?.entries ? {...x, entries: untabled(x.entries)} : x);
+
 function featureParts (l: Feature[], s: Sheet): Part[] {
 	return l.map(f => {
 		const pools = s.resources.filter(r => r.from.uid === f.uid);
 		const facts = [...f.numbers.filter(n => !pools.length || !/^uses$/i.test(n.label)).map(n => `${n.label} ${n.plus ? signed(n.num.value) : n.num.value}${n.unit ?? ""}`), ...pools.map(r => `${r.name === f.name ? "Uses" : r.name} ${r.max.value >= 99 ? "unlimited" : `${r.max.value}${r.die ? ` × ${r.die}` : ""}, ${r.back}`}`)];
-		return {head: `${f.name}${facts.length ? ` (${facts.join("; ")})` : ""}`, more: textBits(f.entries).filter(b => b.text.length > 1 && !/^\d+\w\w[- ]level .{0,40}optional feature$/i.test(b.text)).flatMap(b => sentences(b.text))};
+		return {head: `${f.name}${facts.length ? ` (${facts.join("; ")})` : ""}`, more: textBits(untabled(f.entries)).filter(b => b.text.length > 1 && !/^\d+\w\w[- ]level .{0,40}optional feature$/i.test(b.text)).flatMap(b => sentences(b.text))};
 	});
 }
 

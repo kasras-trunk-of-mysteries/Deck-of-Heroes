@@ -67,6 +67,8 @@ Take any mix of d4, d6, d8, d10, d12, d20 and d100, add a number, and roll. The 
 
 **An attack throws its own dice.** Tap the die beside it on the sheet or in play. The d20 falls first, with its bonus. Then you choose what comes along, such as Sneak Attack or Rage, and exactly the dice of the damage fall, twice as many on a Critical Hit. The sum is shown for each kind of damage.
 
+**Any dice in a text** can be tapped too, such as the 8d6 of Fireball. They lie in your hand, ready to be thrown.
+
 **They are fair.** How each die is held is drawn evenly from all its equal ways, apart from how it falls, so every number is exactly as likely as any other. The chance comes from Windows' own secure source. No throw is ever repeated or chosen for its looks.
 
 There are nine sets, each with its own material, drawings, tray and sound. Light, reflections and shadows are ray traced on the graphics card. A computer without one gets a simpler picture and the same luck.
@@ -74,6 +76,8 @@ There are nine sets, each with its own material, drawings, tray and sound. Light
 ## The Omniscient Grimoire
 
 The tab beside "Heroes" is one search through everything: spells, creatures, items, rules, gods, traps, tables, cards, recipes, and the full text of 69 books and 104 adventures.
+
+**It also deals.** A table with dice has a button that rolls on it and marks the line that came up. A deck, from the Tarokka to the Deck of Many Things, can be drawn from card by card. A card that changes a hero for good, such as Star, is handed out by the DM like any other gift.
 
 ![The Grimoire](images/grimoire.jpg)
 

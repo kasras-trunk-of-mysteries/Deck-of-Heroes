@@ -8,6 +8,7 @@
 	import Reading from "../text/Reading.svelte";
 	import {game} from "../lib/game.svelte.ts";
 	import Device from "./Device.svelte";
+	import Draw from "./Draw.svelte";
 	import Tabs from "./Tabs.svelte";
 
 	let field = $state<HTMLInputElement>(), leaf = $state<HTMLElement>(), left = $state<HTMLElement>();
@@ -161,7 +162,7 @@
 				{#if !now}
 					<div class="blank"><Device kind="eye" /><h2>Omniscient Grimoire</h2><Device kind="vine" /><p>Every spell, creature, item and rule, {g.shelf.length ? `${n(total)} entries, with the full text of ${books.length} books and ${stories.length} adventures` : "every book and every adventure"}.</p><p>Type a name, half a word, or anything you remember from a text.</p></div>
 				{:else}
-					{#key now}{#if now.kind === "page"}<Chapter id={now.id} onsearch={t => { typed = ""; look(); g.within = t; field?.focus(); }} />{:else}<Reading kind={now.kind} uid={now.id} />{/if}<div class="tail"><Device kind="vine" /></div>{/key}
+					{#key now}{#if now.kind === "page"}<Chapter id={now.id} onsearch={t => { typed = ""; look(); g.within = t; field?.focus(); }} />{:else}<Reading kind={now.kind} uid={now.id}>{#snippet lead()}{#if now && (now.kind === "deck" || now.kind === "item" && game.db!.get("deck", now.id))}<Draw uid={now.id} />{/if}{/snippet}</Reading>{/if}<div class="tail"><Device kind="vine" /></div>{/key}
 				{/if}
 			</div>
 		</div>

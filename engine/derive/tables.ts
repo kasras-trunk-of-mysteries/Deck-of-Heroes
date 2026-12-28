@@ -26,3 +26,16 @@ export function askTable (b: Build, o: Owner, t: any, r: {id?: string; title: st
 	const got = b.pick({id: r.id ?? `${o.id}:table`, kind: "list", title: r.title, ask: r.ask, count: r.count ?? 1, options, owner: o, optional: true, roll: die ?? undefined, step: r.step});
 	return got.map(id => options.find(x => x.id === id)!);
 }
+
+/** A table that is rolled on: its dice, and for each row the results that lead there. Null for any other table. */
+export function tableRoll (t: any): {dice: string; rows: ([number, number] | null)[]} | null {
+	const label = t?.colLabels?.[0], cells = rowsOf(t ?? {}).map(r => r[0]);
+	if (typeof label !== "string" || !cells.length) return null;
+	const said = /\{@dice ([^|}]+)/.exec(label)?.[1] ?? /^\s*(\d*d\d+(?:\s*[+-]\s*\d*d?\d+)*)\b/.exec(plain(label))?.[1], dice = said?.replace(/\s+/g, "");
+	if (!dice || !/^\d*d\d+(?:[+-](?:\d*d)?\d+)*$/.test(dice)) return null;
+	const rows = cells.map((c): [number, number] | null => { const w = plain(String(c)).replace(/\s+/g, ""), m = /^(\d+)(?:[-–](\d+))?(\+?)$/.exec(w); if (!m) return null; const n = (x: string) => (/^0+$/.test(x) ? 100 : Number(x)); return [n(m[1]), m[3] ? Infinity : m[2] ? n(m[2]) : n(m[1])]; });
+	if (rows.some(Boolean)) return {dice, rows};
+	// "1d22, or a playing card": the rows are in the order of the die
+	const faces = Number(/^1?d(\d+)$/.exec(dice)?.[1]);
+	return faces === cells.length ? {dice, rows: cells.map((_, i) => [i + 1, i + 1])} : null;
+}

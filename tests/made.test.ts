@@ -163,6 +163,8 @@ describe("stacks, starting gear and dropping", () => {
 });
 
 describe("every item of the book can be changed", () => {
+	// Three trinkets are weapons only by their own words: "this +1 shortsword"
+	const called = ["prying blade|xmts", "pirate's cutlass|xmts", "dowsing dagger|xmts"];
 	const all = db.all("item").filter(x => !x._isGroup && !x._isVariant);
 	it.each(["2014", "2024"] as const)("%s: without an error, and back again without a trace", edition => {
 		// Twenty-five to a hero, so that it stays quick
@@ -174,7 +176,7 @@ describe("every item of the book can be changed", () => {
 			const s = derive(m, db);
 			for (const [n, i] of some.entries()) {
 				expect(s.gear.find(g => g.id === `own:${n}`)!.name, i._uid).toBe(`Changed ${n}`);
-				expect(s.attacks.some(a => a.name === `Changed ${n}`), i._uid).toBe(isWeapon(i));
+				expect(s.attacks.some(a => a.name === `Changed ${n}`), i._uid).toBe(isWeapon(i) || called.includes(i._uid));
 				setMade(m, s.gear, s.gear.find(g => g.id === `own:${n}`)!, {}, i);
 			}
 			expect(m, some[0]._uid).toEqual(c);

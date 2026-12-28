@@ -10,3 +10,5 @@ export function rollDie (faces: number): number {
 	do crypto.getRandomValues(x); while (x[0] >= top);
 	return 1 + x[0] % faces;
 }
+/** Rolls "1d8+1d12" or "2d6+3". */
+export const rollSum = (text: string): number => [...text.replace(/\s+/g, "").matchAll(/([+-]?)(\d*d\d+|\d+)/g)].reduce((n, [, sign, x]) => n + (sign === "-" ? -1 : 1) * (x.includes("d") ? rollDice(x) : Number(x)), 0);

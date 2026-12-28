@@ -132,3 +132,4 @@ export const derive = (char: Character, db: Db): Sheet => {
 
 /** What the Dungeon Master could give this hero of one kind. */
 export const extraOptions = (db: Db, char: Character, kind: string): import("./model.ts").Option[] => extraList(db, kind, e => !!closed(db, e, char), char.edition === "2024");
+export {tableRoll} from "./derive/tables.ts";

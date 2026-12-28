@@ -1,5 +1,5 @@
 // What is in the player's hand, and what was rolled with it. It stays as it was when the dice are put away and taken out again.
-import {hurts, riders, waysToHit, type Attack, type Hurt, type Rider, type Sheet} from "../../../engine/index.ts";
+import {hurts, readDice, riders, waysToHit, type Attack, type Hurt, type Rider, type Sheet} from "../../../engine/index.ts";
 import {falls, KINDS, MOST, type Count, type Fall, type Kind, type Told, type Way} from "./count.ts";
 
 /** An attack that is being rolled: first the d20, then its damage. */
@@ -21,6 +21,13 @@ class Hand {
 	/** Whether one more of these can be taken. */
 	fits (k: Kind): boolean { return this.falls.length + (k === "d100" || (k === "d20" && this.way !== "plain") ? 2 : 1) <= MOST; }
 
+	/** Takes exactly the dice a text names. */
+	take (text: string): void {
+		const got = readDice(text);
+		if (!got) return;
+		if (this.strike) this.rest();
+		this.count = {...NONE, ...got.dice}; this.plus = got.plus; this.way = "plain"; this.told = undefined;
+	}
 	aim (attack: Attack, sheet: Sheet): void {
 		this.before ??= {count: {...this.count}, plus: this.plus, way: this.way};
 		this.strike = {attack, sheet, step: "hit", way: 0, on: [], crit: false, critOn: Math.min(sheet.critOn.value, attack.critOn ?? 20)};

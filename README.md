@@ -2,7 +2,7 @@
 
 <p align="center">
 <a href="https://github.com/kasras-trunk-of-mysteries/Deck-of-Heroes/actions/workflows/check.yml"><img src="https://github.com/kasras-trunk-of-mysteries/Deck-of-Heroes/actions/workflows/check.yml/badge.svg" alt="Check"></a>
-<img src="https://img.shields.io/badge/version-1.8.0-c8a154?style=flat-square&labelColor=2b1d11" alt="Version 1.8.0">
+<img src="https://img.shields.io/badge/version-1.9.0-c8a154?style=flat-square&labelColor=2b1d11" alt="Version 1.9.0">
 <img src="https://img.shields.io/badge/rules-2014_and_2024-8d221c?style=flat-square&labelColor=2b1d11" alt="Rules of 2014 and 2024">
 <img src="https://img.shields.io/badge/Windows_11-one_file,_no_install-7a5a22?style=flat-square&labelColor=2b1d11" alt="Windows 11, one file, no install">
 <img src="https://img.shields.io/badge/internet-not_needed-6a5136?style=flat-square&labelColor=2b1d11" alt="No internet needed">
@@ -78,7 +78,7 @@ A builder that gets a rule wrong is worse than none. So this one is sworn to thr
 
 1. **No rule from memory.** Names, texts, tables and numbers come from the data. A rule that exists only as prose is written by hand and quotes the exact sentence it carries out. If the quote isn't in the book, the build stops.
 2. **Nothing skipped in silence.** Every entry in scope has a status, and sentences that sound permanent are tracked until a rule or a reason accounts for them.
-3. **Checked again and again.** 1,149 hand-written rules with 1,764 quotes, 4,489 entries on the ledger and more than 540 automatic tests, among them heroes worked out by hand. On top of that come click-throughs of the screens, and players who tap around at random until something breaks.
+3. **Checked again and again.** 1,245 hand-written rules with 1,907 quotes, 4,567 entries and 5,479 magic items on the ledger, and more than 560 automatic tests, among them heroes worked out by hand. On top of that come click-throughs of the screens, and players who tap around at random until something breaks.
 
 The oath doesn't make it perfect. Known gaps stand openly in [TODO.md](TODO.md), and [reporting a wrong rule](CONTRIBUTING.md#you-found-a-wrong-rule) is the most useful thing anybody can do.
 

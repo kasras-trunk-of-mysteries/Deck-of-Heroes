@@ -1,10 +1,13 @@
 // Splits the book's tagged text into pieces the screen can show: words, emphasis, and links to other rules.
 import {classUid, subclassUid} from "./refs.ts";
-import {FORM, IN_TEXT, isRule, lookUp, plain, tagText, type Db, type Edition, type Ent, type Kind} from "../../../engine/index.ts";
+import {MOST} from "../dice/count.ts";
+import {FORM, IN_TEXT, isRule, lookUp, plain, readDice, tagText, type Db, type Edition, type Ent, type Kind} from "../../../engine/index.ts";
 
 /** "{@area}" and "{@book}" lead to another page of a book. Only the Grimoire has those pages. */
 export interface Place { text: string; place: {tag: "area" | "book" | "adventure"; parts: string[]} }
-export type Piece = {text: string} | Place | {em: "i" | "b" | "note"; kids: Piece[]} | {text: string; kind: Kind; uid: string; /** The place in a book a link leads to, where the book itself can be opened. */ place?: undefined; /** A word of the game the book didn't mark itself. */ soft?: boolean};
+/** Dice named by a text, such as "8d6". They can be taken into the hand. */
+export interface Throw { text: string; dice: string }
+export type Piece = {text: string} | Throw | Place | {em: "i" | "b" | "note"; kids: Piece[]} | {text: string; kind: Kind; uid: string; /** The place in a book a link leads to, where the book itself can be opened. */ place?: undefined; /** A word of the game the book didn't mark itself. */ soft?: boolean};
 
 const KIND: Record<string, Kind> = {
 	spell: "spell", item: "item", condition: "condition", status: "status", disease: "disease", feat: "feat", skill: "skill", sense: "sense", action: "action", variantrule: "variantrule",
@@ -45,6 +48,8 @@ export function pieces (s: string, db: Db, edition?: Edition, seen = new Set<str
 		if (EM[tag]) { out.push({em: EM[tag], kids: pieces(body, db, edition, seen)}); continue; }
 		const said = tagText(tag, body), text = plain(said) + (/\s$/.test(said) ? " " : "");
 		if (tag === "area" || tag === "book" || tag === "adventure") { out.push({text, place: {tag, parts: body.split("|")}}); continue; }
+		const dice = thrown(tag, body);
+		if (dice) { out.push({text, dice}); continue; }
 		const kind = KIND[tag];
 		// A rule of the game is read in the hero's own edition, whichever book mentions it
 		const own = kind && edition && isRule(kind) ? inEdition(db, edition, kind, body.split("|")[0]) : undefined;
@@ -54,6 +59,14 @@ export function pieces (s: string, db: Db, edition?: Edition, seen = new Set<str
 	}
 	words(s.slice(from));
 	return out;
+}
+
+/** The dice a tag stands for, if the hand can hold them. */
+function thrown (tag: string, body: string): string | undefined {
+	const p = body.split("|").map(x => x.trim());
+	const said = tag === "dice" || tag === "damage" ? p[0].split(";")[0] : tag === "scaledice" || tag === "scaledamage" ? p[2] : tag === "d20" || tag === "hit" ? `1d20${/^[+-]/.test(p[0]) ? p[0] : `+${p[0]}`}` : undefined;
+	const got = said && readDice(said), n = got ? Object.values(got.dice).reduce((a, b) => a + b, 0) + (got.dice.d100 ?? 0) : 0;
+	return got && n > 0 && n <= MOST ? said : undefined;
 }
 
 const CORE: Record<Edition, string> = {2014: "phb", 2024: "xphb"};

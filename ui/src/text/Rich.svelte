@@ -4,6 +4,7 @@
 	import {game} from "../lib/game.svelte.ts";
 	import {pieces, type Piece, type Place} from "../lib/rich.ts";
 	import {getContext} from "svelte";
+	import {hand} from "../dice/hand.svelte.ts";
 	import {grimoire} from "../lib/grimoire.svelte.ts";
 	import Self from "./Rich.svelte";
 
@@ -43,4 +44,4 @@
 	}
 </script>
 
-{#each list as p, i}{#if "em" in p}{#if p.em === "b"}<b><Self kids={p.kids} {mine} /></b>{:else}<i><Self kids={p.kids} {mine} /></i>{/if}{:else if "place" in p && p.place}{#if go}<button class="link" onclick={e => { e.stopPropagation(); go(p.place!); }}>{p.text}</button>{:else}{p.text}{/if}{:else if "kind" in p}<button class="link" class:soft={p.soft} disabled={p.uid === self?.()} onclick={e => { e.stopPropagation(); game.read_(p.kind, p.uid); }}>{p.text}</button>{@const o = own(i ? (list[i - 1] as {text?: string}).text ?? "" : "", p.text)}{#if o}<span class="mine">{o}</span>{/if}{:else}{#each bits(i) as b}{b.t}{#if b.own}<span class="mine">{b.own}</span>{/if}{/each}{/if}{/each}
+{#each list as p, i}{#if "em" in p}{#if p.em === "b"}<b><Self kids={p.kids} {mine} /></b>{:else}<i><Self kids={p.kids} {mine} /></i>{/if}{:else if "place" in p && p.place}{#if go}<button class="link" onclick={e => { e.stopPropagation(); go(p.place!); }}>{p.text}</button>{:else}{p.text}{/if}{:else if "dice" in p}<button class="link soft dice" title="Take these dice" onclick={e => { e.stopPropagation(); hand.take(p.dice); game.rolling = true; }}>{p.text}</button>{:else if "kind" in p}<button class="link" class:soft={p.soft} disabled={p.uid === self?.()} onclick={e => { e.stopPropagation(); game.read_(p.kind, p.uid); }}>{p.text}</button>{@const o = own(i ? (list[i - 1] as {text?: string}).text ?? "" : "", p.text)}{#if o}<span class="mine">{o}</span>{/if}{:else}{#each bits(i) as b}{b.t}{#if b.own}<span class="mine">{b.own}</span>{/if}{/each}{/if}{/each}

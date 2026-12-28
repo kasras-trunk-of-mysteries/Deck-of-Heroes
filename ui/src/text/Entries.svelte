@@ -5,14 +5,12 @@
 	import {ABILITY_NAME, spellBlock, textBits, type Ability} from "../../../engine/index.ts";
 	import {branches, meant} from "../lib/rich.ts";
 	import Rich from "./Rich.svelte";
+	import Table from "./Table.svelte";
 	import Self from "./Entries.svelte";
 
 	/** `refs`: what to do with features a text only points at. "open" prints them in place, "skip" leaves them to their own cards. */
 	let {entries, depth = 0, mine = false, refs = "open"}: {entries: any; depth?: number; mine?: boolean; refs?: "open" | "skip"} = $props();
 	const list = $derived([entries].flat().filter(e => e != null));
-	const cell = (c: any): any => (c && typeof c === "object" && (c.type === "cell" || c.type === "cellHeader") ? c.entry ?? roll(c.roll) : c);
-	const two = (n: number, pad?: boolean) => (pad ? String(n).padStart(2, "0") : String(n));
-	const roll = (r: any): string => (!r ? "" : r.exact != null ? two(r.exact, r.pad) : `${two(r.min, r.pad)}–${two(r.max === 100 ? 0 : r.max, r.pad || r.max === 100)}`);
 	const ref = (e: any) => {
 		const db = game.db!;
 		switch (e.type) {
@@ -46,19 +44,7 @@
 			{/each}
 		</ul>
 	{:else if e.type === "table"}
-		<div class="table">
-			<table>
-				{#if e.caption}<caption><Rich text={e.caption} /></caption>{:else if e.name}<caption><Rich text={e.name} /></caption>{/if}
-				{#if e.colLabels}<thead><tr>{#each e.colLabels as c}<th><Rich text={String(c)} /></th>{/each}</tr></thead>
-				{:else if e.colLabelRows}<thead>{#each e.colLabelRows as r}<tr>{#each r as c}<th colspan={c?.width}><Rich text={String(c?.entry ?? c)} /></th>{/each}</tr>{/each}</thead>{/if}
-				<tbody>
-					{#each e.rows as r}
-						<tr>{#each Array.isArray(r) ? r : r.row as c}{@const v = cell(c)}<td colspan={c?.width} class:range={!!c?.roll || typeof v === "string" && /^\d+\s?[–-]\s?\d+$/.test(v)}>{#if isFlat(v)}<Rich text={String(v)} {mine} />{:else}<Self entries={v} depth={3} {mine} {refs} />{/if}</td>{/each}</tr>
-					{/each}
-				</tbody>
-			</table>
-			{#if e.footnotes}<Self entries={e.footnotes} depth={3} {mine} {refs} />{/if}
-		</div>
+		<Table {e} {mine} {refs} />
 	{:else if e.type === "inset" || e.type === "insetReadaloud"}
 		<div class="inset" class:aloud={e.type === "insetReadaloud"}>{#if e.name}<h4><Rich text={e.name} /></h4>{/if}<Self entries={e.entries} depth={depth + 1} {mine} {refs} /></div>
 	{:else if e.type === "options"}

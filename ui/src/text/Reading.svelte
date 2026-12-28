@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Everything the book says about one thing: its facts, its introduction, and its full rules text.
-	import {setContext} from "svelte";
+	import {setContext, type Snippet} from "svelte";
 	import {printed, type Ent, type Kind} from "../../../engine/index.ts";
 	import {classUid, subclassUid} from "../lib/refs.ts";
 	import {facts, masteryUid, noun, spellLine} from "../lib/facts.ts";
@@ -12,7 +12,7 @@
 	import Statblock from "./Statblock.svelte";
 	import SubclassTable from "./SubclassTable.svelte";
 
-	let {kind, uid, part, mine = false, small = false, bare = false}: {kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean; /** Without its name and facts, which already stand beside it. */ bare?: boolean} = $props();
+	let {kind, uid, part, mine = false, small = false, bare = false, lead}: {/** Stands between the facts and the text. */ lead?: Snippet; kind: Kind; uid: string; /** Only this named block of the entry. */ part?: string; mine?: boolean; small?: boolean; /** Without its name and facts, which already stand beside it. */ bare?: boolean} = $props();
 	const db = game.db!;
 	setContext("reading", () => uid);
 	/** Something homemade changes while it is written, though its key stays. Taken away again, its last words stay until the page is closed. */
@@ -52,6 +52,7 @@
 		{#if e._made}<p class="kind">{e._called ? `${e.name}, changed by your DM` : "Changed by your DM"}</p>{/if}
 	</header>
 	{/if}{#if !bare && list.some(f => f[0])}<dl>{#each list.filter(f => f[0]) as [k, v]}<div><dt><Term word={LABEL[k] ?? k}>{k}</Term></dt><dd><Rich text={v} /></dd></div>{/each}</dl>{/if}
+	{@render lead?.()}
 
 	{#if part}
 		<Entries entries={block?.entries ?? block?.entry ?? []} depth={1} {mine} />

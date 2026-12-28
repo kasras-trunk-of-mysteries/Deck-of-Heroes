@@ -6,17 +6,14 @@ All rules for the hero itself in both editions, search, "Decide later", DM overr
 - [ ] Life story, Heroic Chronicle, name lists, trinket tables (step 6)
 - [ ] Crafting calculator, downtime, Warcraft professions, headquarters and staff, Strixhaven exams (steps 5 and 7)
 - [ ] Demonic boons, marks of prestige, Mystic disciplines for others, vehicles and their upgrades (step 8)
-- [ ] Grimoire: draw from a deck and roll on a table (rest of step 9)
-- [ ] A status with a reason for every chapter of the data (step 1). Every file and list has one since the Grimoire, checked by `tests/grimoire.test.ts`. The adventures' passages for players can be searched and read, but nobody has gone through them for rules yet
+- [ ] A status with a reason for every chapter of the data (step 1). Every file and list has one since the Grimoire, checked by `tests/grimoire.test.ts`. The adventures were searched for lasting rewards in 1.9.0 (`chapters/tales.ts` says what was left out and why). The search went by wording, so something said in an unusual way may still be hidden
 - [ ] The smaller things listed in PLAN.md under "Found while reading the books"
-- [ ] A place in the ledger for magic items (`RULE_KINDS`). So far only their reader and the tests look after them
 
 ## Not tested yet
 - [ ] A person who doesn't know D&D builds a hero without help
 - [ ] The "Choose another folder" dialog by hand, the real print dialog, the PDF on a phone, a second PC
 
 ## Ideas
-- [ ] Tap a die in a text to take exactly these dice in the hand (attacks do it since 1.7.0)
 - [ ] Svelte prints deprecation warnings for `class:` and `{@const}`. Harmless, but worth a tidy-up
 
 ## When a new 5etools release should be used
