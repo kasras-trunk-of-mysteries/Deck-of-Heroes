@@ -380,4 +380,35 @@ const PASSING: Rule[] = [
 	passing("shield of the uven rune|wdmm", ["bonusWeapon"], "It has the properties of a +1 weapon."),
 ];
 
-export const ITEMS: Rule[] = [...BOOKS, ...SCORES, ...WEAPONS, ...WORN, ...PASSING];
+/** Found when every sentence of a magic item that mentions something the sheet counts was read (2026-12-28). */
+const ALSO: Rule[] = [
+	item("shield of the silver dragon|cos", ["granting a +2 bonus to initiative if the bearer isn't incapacitated."], {gain: (b, o) => { b.initiative.push({label: o.src.label, value: 2, src: o.src}); }}),
+	// Weapons the text only calls "this +1 shortsword"
+	item("prying blade|xmts", ["this +1 shortsword grants its wielder advantage on Strength (Athletics) checks to climb or to escape while restrained."], {gain: (b, o) => { asWeapon(b, o.ent, "shortsword", 1); b.note("skill:athletics", "Advantage to climb, or to escape while restrained", o.src); }}),
+	item("pirate's cutlass|xmts", ["This +1 shortsword is a terrifying weapon with a serrated edge."], {gain: (b, o) => { asWeapon(b, o.ent, "shortsword", 1); }}),
+	item("dowsing dagger|xmts", ["this +1 dagger can detect the presence of fresh water within 200 feet of the wielder."], {gain: (b, o) => { asWeapon(b, o.ent, "dagger", 1); }}),
+	// Damage of another kind
+	item("thunderbuss|bgg", ["It requires no ammunition, its damage is thunder instead of piercing, and it doesn't have the loading property."], {gain: (b, o) => deals(b, o, "Thunder")}),
+	item("lucent destroyer|bgg", ["It requires no ammunition, its damage is radiant instead of piercing, and it doesn't have the loading property."], {gain: (b, o) => deals(b, o, "Radiant")}),
+	item("energy bow|xdmg", ["An arrow produced by this weapon deals Force damage instead of Piercing damage on a hit"], {gain: (b, o) => deals(b, o, "Force")}),
+	// More damage that isn't always there
+	item("mind blade|vgm", ["In the hands of its intended wielder, the mind blade is a magic weapon that deals an extra 2d6 psychic damage to any target it hits."], {gain: (b, o) => extra(b, o, {dice: "2d6", type: "Psychic", when: "if the blade was made for you"})}),
+	item("rakdos riteknife|ggr", ["For each soul imprisoned in the dagger, your attacks with it deal an extra 1d4 necrotic damage on a hit."], {gain: (b, o) => {
+		const [n] = b.pick({id: `${o.id}:souls`, kind: "list", title: `${o.src.label}: souls`, ask: "How many souls are imprisoned in the dagger?", count: 1, optional: true, owner: o, options: [1, 2, 3, 4, 5].map(x => ({id: String(x), label: `${x} ${x === 1 ? "soul" : "souls"}`, note: `${x}d4 Necrotic on every hit`}))});
+		if (n) extra(b, o, {dice: `${n}d4`, type: "Necrotic"});
+	}}),
+	item("dragontooth dagger|rot", ["Against enemies of the Cult of the Dragon, the dagger's bonus to attack and damage rolls increases to 2, and the extra acid damage increases to 2d6."], {gain: (b, o) => { extra(b, o, {dice: "2d6", type: "Acid", when: "against enemies of the Cult of the Dragon", instead: true}); onIt(b, o, o.ent, "Another +1 to hit and to damage against enemies of the Cult of the Dragon"); }}),
+	item("winter's dark bite|hftt", ["But when used against a thessalhydra, it works as a +3 greatsword.", "While in the Upside Down, it works as a +4 greatsword."], {gain: (b, o) => onIt(b, o, o.ent, "+3 instead of +1 against a thessalhydra, and +4 in the Upside Down")}),
+	item("hew|lmop", ["This +1 battleaxe deals maximum damage when the wielder hits a plant creature or an object made of wood."], {gain: (b, o) => { onIt(b, o, o.ent, "Maximum damage to plant creatures and things made of wood"); }}),
+	item("hew|pabtso", ["Hew is a +1 battleaxe that deals maximum damage when the wielder attacks a Plant creature or an object made of wood."], {gain: (b, o) => { onIt(b, o, o.ent, "Maximum damage to Plant creatures and things made of wood"); }}),
+	item("mace of smiting|dmg", ["The bonus increases to +3 when you use the mace to attack a construct."], {gain: (b, o) => onIt(b, o, o.ent, "+3 instead of +1 against a construct")}),
+	item("mace of smiting|xdmg", ["The bonus increases to +3 when you use the weapon to attack a Construct."], {gain: (b, o) => onIt(b, o, o.ent, "+3 instead of +1 against a Construct")}),
+	// Rolls that are better or worse at times
+	item("whelm|dmg", ["This causes you to have disadvantage on attack rolls, saving throws, and ability checks while you can see the daytime sky."], {gain: (b, o) => { for (const x of ["attack", "saves", "checks"]) b.note(x, "Disadvantage while you can see the daytime sky", o.src); }}),
+	item("shard of the ise rune|skt", ["you have advantage on Dexterity (Stealth) checks made while in snowy terrain."], {gain: (b, o) => b.note("skill:stealth", "Advantage in snowy terrain", o.src)}),
+	item("bob|toa", ["grants its bearer advantage on Strength (Athletics) checks made to swim."], {gain: (b, o) => b.note("skill:athletics", "Advantage to swim", o.src)}),
+	item("finder's goggles|erlw", ["When you make a Wisdom (Insight) check, you can roll a d4 and add the number rolled to the check."], {gain: (b, o) => b.note("skill:insight", "Add 1d4", o.src)}),
+	item("uncommon glamerweave|erlw", ["When you make a Charisma (Performance) or Charisma (Persuasion) check while wearing the glamerweave, you can roll a d4 and add the number rolled to the check."], {gain: (b, o) => { for (const s of ["performance", "persuasion"]) b.note(`skill:${s}`, "Add 1d4", o.src); }}),
+];
+
+export const ITEMS: Rule[] = [...BOOKS, ...SCORES, ...WEAPONS, ...WORN, ...PASSING, ...ALSO];

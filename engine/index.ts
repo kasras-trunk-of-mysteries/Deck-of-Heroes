@@ -17,6 +17,8 @@ import {ODD} from "./rules/odd.ts";
 import {MULTICLASS} from "./rules/multiclass.ts";
 import {CREATURES} from "./rules/creatures.ts";
 import {GIFTS} from "./rules/gifts.ts";
+import {TALE_RULES} from "./rules/tales.ts";
+import {CARD_RULES} from "./rules/cards.ts";
 import {FREECASTS} from "./rules/freecasts.ts";
 import {ITEMS} from "./rules/items.ts";
 import {PETS} from "./rules/pets.ts";
@@ -69,7 +71,7 @@ export * from "./days.ts";
 export {spellRoll, turnOf, WHENS, type Move, type SpellMove, type Turn, type When} from "./derive/turn.ts";
 export {addTerms, glossary, isRule, lookUp, FORM, IN_TEXT, TERM_BOOKS} from "./loader/terms.ts";
 
-export const RULES: Rule[] = [...ITEMS, ...FREECASTS, ...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
+export const RULES: Rule[] = [...TALE_RULES, ...CARD_RULES, ...ITEMS, ...FREECASTS, ...TRINKET_RULES, ...OPTIONAL_RULES, ...CURSE_RULES, ...BASTION_RULES, ...DAY_RULES, ...FACILITIES, ...FEATS_2024, ...ORIGINS_2024, ...OLDER_BOOKS, ...CLASSES, ...SUBCLASSES, ...FEATS_OLDER, ...OPTIONS, ...SPECIES, ...ODD, ...MULTICLASS, ...CREATURES, ...GIFTS, ...PETS, ...FIGHTER_2024, ...WORLD_RULES, ...GROUP_RULES, ...GROUPS];
 const ruleMap = new Map<string, Rule>();
 for (const r of RULES) {
 	const key = `${r.kind}:${r.uid}`;

@@ -200,6 +200,8 @@ export async function loadRules (read: ReadJson, opts: LoadOptions = {}): Promis
 		["deity", "deities.json", "deity"],
 		["charoption", "charcreationoptions.json", "charoption"],
 		["reward", "rewards.json", "reward"],
+		// Rewards that stand only in the running text of an adventure
+		["reward", "chapters.json", "tale"],
 		["skill", "skills.json", "skill"],
 		["sense", "senses.json", "sense"],
 		["condition", "conditionsdiseases.json", "condition"],

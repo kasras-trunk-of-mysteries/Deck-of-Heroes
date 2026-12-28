@@ -11117,7 +11117,7 @@
 			"10q502v08l6l72"
 		],
 		"species:elf; lorwyn lineage|lfl": [
-			"choice",
+			"hand-written",
 			"051mm1z0q0dtpm"
 		],
 		"species:elf; shadowmoor lineage|lfl": [
@@ -11165,11 +11165,11 @@
 			"0zf5btc1l6tr4i"
 		],
 		"species:elf; blood elf lineage|wow": [
-			"choice",
+			"hand-written",
 			"1wv7bxf0m2m3wx"
 		],
 		"species:elf; high elf lineage|wow": [
-			"choice",
+			"hand-written",
 			"1jvdctd16glyjn"
 		],
 		"species:elf; night elf lineage|wow": [
@@ -16723,6 +16723,318 @@
 		"reward:yuan-ti pureblood transformation|toa": [
 			"hand-written",
 			"06l6dmt1uytheh"
+		],
+		"reward:heart of a yuan-ti|tftyp": [
+			"hand-written",
+			"0naxasm053jqpb"
+		],
+		"reward:acererak's curse|tftyp": [
+			"hand-written",
+			"0iigjfq1ew3la7"
+		],
+		"reward:armillary sphere conjunction|toa": [
+			"hand-written",
+			"03d8zbw0234jmo"
+		],
+		"reward:the sphinx's toll|llk": [
+			"hand-written",
+			"0wccnva19p3je2"
+		],
+		"reward:a lizard language and common tongue grammar|gos": [
+			"hand-written",
+			"16i39ea1311rtc"
+		],
+		"reward:curse of beshaba|oow": [
+			"hand-written",
+			"1vyopbw04ps6yq"
+		],
+		"reward:rigorath's rare knowledge|bgdia": [
+			"hand-written",
+			"0svi7jl0f51uom"
+		],
+		"reward:champion of moloch|imr": [
+			"hand-written",
+			"0dhxagq1g2w94z"
+		],
+		"reward:mystryl's flask|idrotf": [
+			"hand-written",
+			"1hdw2zk0fqd66w"
+		],
+		"reward:the scrivener's mark|cm": [
+			"hand-written",
+			"1470e1x1uazia3"
+		],
+		"reward:charm of the shadow glass|cm": [
+			"hand-written",
+			"1ev33pn1xyiz6c"
+		],
+		"reward:mazikoth's psyche|wbtw": [
+			"hand-written",
+			"1ntdnke0nf0zmy"
+		],
+		"reward:guidance of the remembered|jttrc": [
+			"hand-written",
+			"1e4z5wo1o4eybo"
+		],
+		"reward:ninuno's mark|jttrc": [
+			"hand-written",
+			"0uypbz70s631q0"
+		],
+		"reward:seasoul touched|jttrc": [
+			"hand-written",
+			"14mev6u0j9ekh6"
+		],
+		"reward:starlight spellcasting|lox": [
+			"hand-written",
+			"08fo3co0fufale"
+		],
+		"reward:mysterious equation|kftgv": [
+			"hand-written",
+			"0z29k8s0t3fkhn"
+		],
+		"reward:hellrider's blessing|coa": [
+			"reference",
+			"101h1sx03fel02"
+		],
+		"reward:deathstalker's blessing|coa": [
+			"hand-written",
+			"1srppsp16oleod"
+		],
+		"reward:unholy blessing of bhaal|coa": [
+			"hand-written",
+			"0yugpuk1j5z41n"
+		],
+		"reward:blessing of power|coa": [
+			"hand-written",
+			"1fz0q3y0xkd88a"
+		],
+		"reward:power of deception|coa": [
+			"hand-written",
+			"0hhjoz31rryz6l"
+		],
+		"reward:gift of nightmares|coa": [
+			"hand-written",
+			"13hlb6j1cc1xr0"
+		],
+		"reward:blessing of comeliness|coa": [
+			"hand-written",
+			"1sz2ijb1v2tv0i"
+		],
+		"reward:tattoo of recovery|coa": [
+			"reference",
+			"0lh82zz1ntejnq"
+		],
+		"reward:clover tattoo|coa": [
+			"hand-written",
+			"171jyov1b57kx8"
+		],
+		"reward:tattoo of knowledge|coa": [
+			"hand-written",
+			"0fefcro1uv6t0v"
+		],
+		"reward:infernal fury|coa": [
+			"hand-written",
+			"1ybh4cf09uc3ay"
+		],
+		"reward:pride points|coa": [
+			"hand-written",
+			"0pj7zyd199r5kx"
+		],
+		"reward:jeweled eyes|coa": [
+			"hand-written",
+			"0sfw9dg1fo4ol6"
+		],
+		"reward:star, deck of many things|dmg": [
+			"hand-written",
+			"0vapnt00motq2q"
+		],
+		"reward:throne, deck of many things|dmg": [
+			"hand-written",
+			"0og8jq20nkvayl"
+		],
+		"reward:idiot, deck of many things|dmg": [
+			"hand-written",
+			"192i8bm0w58u7p"
+		],
+		"reward:euryale, deck of many things|dmg": [
+			"hand-written",
+			"0ik89vf1jwy4db"
+		],
+		"reward:moon, deck of many things|dmg": [
+			"hand-written",
+			"1y2uaym0af6hn4"
+		],
+		"reward:star, deck of many things|xdmg": [
+			"hand-written",
+			"1kkov8q0fvd9f0"
+		],
+		"reward:throne, deck of many things|xdmg": [
+			"hand-written",
+			"16qopge0cy3q1x"
+		],
+		"reward:puzzle, deck of many things|xdmg": [
+			"hand-written",
+			"1h9ddun0wvxxl3"
+		],
+		"reward:euryale, deck of many things|xdmg": [
+			"hand-written",
+			"0f6rh210cjv3so"
+		],
+		"reward:moon, deck of many things|xdmg": [
+			"hand-written",
+			"0lvwrwb0pikl4w"
+		],
+		"reward:balance, deck of many things|xdmg": [
+			"hand-written",
+			"06fxuhn1m06eu5"
+		],
+		"reward:comet, deck of many things|xdmg": [
+			"hand-written",
+			"0f8fmfz1wbk8ww"
+		],
+		"reward:sun, deck of many things|xdmg": [
+			"hand-written",
+			"0bjh0dw1gmo290"
+		],
+		"reward:aberration, deck of many more things|bmt": [
+			"hand-written",
+			"03fwsq11309qq2"
+		],
+		"reward:book, deck of many more things|bmt": [
+			"hand-written",
+			"0bzw649162cneb"
+		],
+		"reward:bridge, deck of many more things|bmt": [
+			"hand-written",
+			"0rqd7ec0aaks2y"
+		],
+		"reward:cavern, deck of many more things|bmt": [
+			"hand-written",
+			"0hlbsxp0m633fl"
+		],
+		"reward:celestial, deck of many more things|bmt": [
+			"hand-written",
+			"0mdvn8y02osnx1"
+		],
+		"reward:door, deck of many more things|bmt": [
+			"hand-written",
+			"14dafwy1jl9h7z"
+		],
+		"reward:elemental, deck of many more things|bmt": [
+			"hand-written",
+			"0bziutt1gonz2a"
+		],
+		"reward:expert, deck of many more things|bmt": [
+			"hand-written",
+			"13s1xwl00hc3e0"
+		],
+		"reward:giant, deck of many more things|bmt": [
+			"hand-written",
+			"0u90fsf1xhsgb9"
+		],
+		"reward:lance, deck of many more things|bmt": [
+			"hand-written",
+			"1l3u63q1o4534d"
+		],
+		"reward:mage, deck of many more things|bmt": [
+			"hand-written",
+			"1xhfiik034ieel"
+		],
+		"reward:path, deck of many more things|bmt": [
+			"hand-written",
+			"179czjk1wj9z7h"
+		],
+		"reward:plant, deck of many more things|bmt": [
+			"hand-written",
+			"0nxqb7z0jxo05e"
+		],
+		"reward:priest, deck of many more things|bmt": [
+			"hand-written",
+			"0z22wo71531x0e"
+		],
+		"reward:shield, deck of many more things|bmt": [
+			"hand-written",
+			"008nl9x03dtnec"
+		],
+		"reward:ship, deck of many more things|bmt": [
+			"hand-written",
+			"0s4ck0q1uqwcor"
+		],
+		"reward:tavern, deck of many more things|bmt": [
+			"hand-written",
+			"016ftdp1ahcyqx"
+		],
+		"reward:tomb, deck of many more things|bmt": [
+			"hand-written",
+			"1x2u6zf0ew1u4n"
+		],
+		"reward:tree, deck of many more things|bmt": [
+			"hand-written",
+			"0pbgfuz0zwjnsy"
+		],
+		"reward:warrior, deck of many more things|bmt": [
+			"hand-written",
+			"07mars817hry4t"
+		],
+		"reward:well, deck of many more things|bmt": [
+			"hand-written",
+			"1r6b11t1muff1f"
+		],
+		"reward:star, deck of several things|llk": [
+			"hand-written",
+			"18uywx50lqepbi"
+		],
+		"reward:throne, deck of several things|llk": [
+			"hand-written",
+			"1o4qoh61e88oyr"
+		],
+		"reward:idiot, deck of several things|llk": [
+			"hand-written",
+			"1hdtdy903e8lla"
+		],
+		"reward:euryale, deck of several things|llk": [
+			"hand-written",
+			"1okyaca1uhbdbd"
+		],
+		"reward:sun, deck of several things|llk": [
+			"hand-written",
+			"0nhyvkv0s6wv6i"
+		],
+		"reward:jester, deck of several things|llk": [
+			"hand-written",
+			"01473w20gesc01"
+		],
+		"reward:moon, deck of several things|llk": [
+			"hand-written",
+			"000pgs705k5li3"
+		],
+		"reward:comet, deck of several things|llk": [
+			"hand-written",
+			"0netxib00gsjnl"
+		],
+		"reward:crown, deck of wonder|bmt": [
+			"hand-written",
+			"0z1yjwh0yhkuzc"
+		],
+		"reward:lock, deck of wonder|bmt": [
+			"hand-written",
+			"0zbxe8a1fssmfx"
+		],
+		"reward:student, deck of wonder|bmt": [
+			"hand-written",
+			"01je68l08go7h7"
+		],
+		"reward:destiny, deck of wonder|bmt": [
+			"hand-written",
+			"0y367nt0ieq423"
+		],
+		"reward:chaos, deck of wonder|bmt": [
+			"hand-written",
+			"08kkwnx001z524"
+		],
+		"reward:order, deck of wonder|bmt": [
+			"hand-written",
+			"1pvyazy1uwl7eo"
 		],
 		"group:cult of the dragon|frhof": [
 			"hand-written",

@@ -126,7 +126,11 @@ export function attacks (b: Build, gear: GearItem[], hooks: WeaponHooks): Attack
 		const i = g.ent;
 		if (!i || !isWeapon(i) || seen.has(keyOf(i))) continue;
 		seen.add(keyOf(i));
-		out.push(weapon(b, i, hooks, lights));
+		const a = weapon(b, i, hooks, lights);
+		// Magic ammunition helps the weapon that shoots it, one shot at a time, so it is said and never added
+		const fits = String(i.ammoType ?? "").split("|")[0];
+		if (fits) for (const x of gear) if (x.ent && ["A", "AF"].includes(typeOf(x.ent)) && x.ent.bonusWeapon && (String(x.ent.baseItem ?? "").split("|")[0] === fits || x.ent.name.toLowerCase().includes(fits))) a.notes.push({on: "attack", text: `${x.ent.bonusWeapon} to hit and to damage with ${called(x.ent)}`, from: srcOf(x.ent)});
+		out.push(a);
 	}
 	out.push(unarmed(b, hooks));
 	for (const a of out) {

@@ -435,4 +435,15 @@ export const IN_PLAY: [quote: string, why: string][] = [
 	["The facility's hirelings craft anything that can be made with the tools you chose when you added the Workshop to your Bastion (see above), using the rules in the Player's Handbook.", ORDER],
 	["Finishing a Long Rest in your Bastion better prepares you for travel; your group's maximum travel pace increases by one step (from Slow to Normal or from Normal to Fast).", ROOM],
 	["For the duration of the journey, you have Advantage on Wisdom (Survival) checks to forage or navigate.", ORDER],
+	// What a character keeps from an adventure
+	["The first time you would take damage and drop to 0 hit points, you can choose instead to drop to 1 hit point and be transported to an extradimensional space.", "The text doesn't say when it works again, so nothing is counted. The card shows it"],
+	["At the start of each of your turns you may attempt to make the saving throw again, ending the jealousy on a success.", TEMPORARY],
+	// Cards of the magic decks
+	["you gain rightful ownership of a small keep somewhere in the world.", "A place in the story. What it is worth is up to the Dungeon Master"],
+	["You can draw one additional card beyond your declared draws.", "Decided while drawing"],
+	["Alternatively, you can choose not to adjust your ability scores, in which case this card has no effect.", "The card asks, and No is an answer"],
+	["If someone else reduces your chosen foe to 0 Hit Points or you don't choose a foe, this card has no effect.", "Known only after the fight. The note says so"],
+	["A rare or rarer suit of magic armor that you are proficient with appears in your hands.", "The Dungeon Master chooses the armor and hands it out like any other gear"],
+	["Your skin immediately becomes rough, like tree bark.", "Only how it looks. The next sentence has the numbers"],
+	["If you already know this cantrip, the card has no effect.", "A cantrip known twice is shown once"],
 ];

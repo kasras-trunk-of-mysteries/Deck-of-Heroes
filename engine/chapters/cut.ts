@@ -17,7 +17,8 @@ export function below (x: any, name: string): any {
 	for (const [k, v] of Object.entries(x)) if (v && typeof v === "object" && k !== "data") { const got = below(v, name); if (got) return got; }
 	return undefined;
 }
-function every (x: any, name: string, out: any[] = []): any[] {
+/** Every section with this name. */
+export function every (x: any, name: string, out: any[] = []): any[] {
 	if (Array.isArray(x)) { for (const y of x) every(y, name, out); return out; }
 	if (!x || typeof x !== "object") return out;
 	if (named(x) && x.type !== "table" && !String(x.type).startsWith("statblock") && same(x.name, name)) out.push(x);
