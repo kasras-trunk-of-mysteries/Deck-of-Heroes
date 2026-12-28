@@ -32,6 +32,7 @@ async function walk (w, h) {
 	await p.waitForSelector(".new", {timeout: 20000});
 	await p.evaluate(c => localStorage.setItem(`deck-of-heroes:hero:${c.id}`, JSON.stringify(c)), hero);
 	await p.goto(url);
+	await p.waitForSelector(".new", {timeout: 30000});
 	await p.locator(".wrap .hero", {hasText: "Smith"}).click();
 	await p.waitForTimeout(400);
 	// From the finished sheet: tap the longsword among the attacks, then the quiet words below its text

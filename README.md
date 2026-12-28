@@ -2,7 +2,7 @@
 
 <p align="center">
 <a href="https://github.com/kasras-trunk-of-mysteries/Deck-of-Heroes/actions/workflows/check.yml"><img src="https://github.com/kasras-trunk-of-mysteries/Deck-of-Heroes/actions/workflows/check.yml/badge.svg" alt="Check"></a>
-<img src="https://img.shields.io/badge/version-1.6.0-c8a154?style=flat-square&labelColor=2b1d11" alt="Version 1.6.0">
+<img src="https://img.shields.io/badge/version-1.7.0-c8a154?style=flat-square&labelColor=2b1d11" alt="Version 1.7.0">
 <img src="https://img.shields.io/badge/rules-2014_and_2024-8d221c?style=flat-square&labelColor=2b1d11" alt="Rules of 2014 and 2024">
 <img src="https://img.shields.io/badge/Windows_11-one_file,_no_install-7a5a22?style=flat-square&labelColor=2b1d11" alt="Windows 11, one file, no install">
 <img src="https://img.shields.io/badge/internet-not_needed-6a5136?style=flat-square&labelColor=2b1d11" alt="No internet needed">
@@ -31,7 +31,7 @@ It is made for people who have never opened a rulebook. It is also made for the 
 | 🃏 **A deck for every decision** | Class, species, background, feats, spells, gear. One question per screen, and "Decide later" on every one of them. |
 | 📜 **A sheet that explains itself** | Tap any number to see how it adds up, and any word of the game to read its rule. |
 | ⚔️ **Play mode** | Hit Points, spell slots, limited uses, conditions, Concentration, death saves and rests. "My turn" sorts what you can do right now. |
-| 🎲 **Ray-traced dice** | A d20 waits in the corner of every screen. Nine sets, real physics, and every number exactly as likely as any other. |
+| 🎲 **Ray-traced dice** | A d20 waits in the corner of every screen. Nine sets, real physics, and every number exactly as likely as any other. Tap an attack and its own dice fall. |
 | 👁️ **The Omniscient Grimoire** | One search through 22,819 entries, 69 books and 104 adventures. It forgives spelling: *firbal* finds Fireball. |
 | 👑 **The DM has the last word** | Any number can be overruled, any forbidden choice allowed, and gear, training, feats and blessings handed out. |
 | 🔨 **Make your own** | Classes, species, feats, spells, items, gods and more, with effects that count on the sheet. |
@@ -78,7 +78,7 @@ A builder that gets a rule wrong is worse than none. So this one is sworn to thr
 
 1. **No rule from memory.** Names, texts, tables and numbers come from the data. A rule that exists only as prose is written by hand and quotes the exact sentence it carries out. If the quote isn't in the book, the build stops.
 2. **Nothing skipped in silence.** Every entry in scope has a status, and sentences that sound permanent are tracked until a rule or a reason accounts for them.
-3. **Checked again and again.** 1,123 hand-written rules with 1,718 quotes, 4,489 entries on the ledger and 520 automatic tests, among them heroes worked out by hand. On top of that come click-throughs of the screens, and players who tap around at random until something breaks.
+3. **Checked again and again.** 1,149 hand-written rules with 1,764 quotes, 4,489 entries on the ledger and more than 540 automatic tests, among them heroes worked out by hand. On top of that come click-throughs of the screens, and players who tap around at random until something breaks.
 
 The oath doesn't make it perfect. Known gaps stand openly in [TODO.md](TODO.md), and [reporting a wrong rule](CONTRIBUTING.md#you-found-a-wrong-rule) is the most useful thing anybody can do.
 

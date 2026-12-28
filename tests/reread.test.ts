@@ -45,6 +45,11 @@ describe("the second reading", () => {
 		// What comes later still comes: "3rd level: Detect Magic"
 		expect(hero(n("fighter|xphb", 3), {species: "elf; blood elf lineage|wow"}).spells.map((x: any) => x.uid)).toContain("detect magic|xphb");
 	});
+	it("counts how often a Simic hybrid can spit acid, and only once it can", () => {
+		// Constitution 14 is +2, so twice until a Long Rest
+		const at = (l: number) => { const base = {species: "simic hybrid|ggr"}, picks = Object.fromEntries(hero(n("fighter|phb", 5), base).choices.filter((c: any) => /:(first|second)$/.test(c.id)).map((c: any) => [c.id, [c.id.endsWith("first") ? "manta glide" : "acid spit"]])); return hero(n("fighter|phb", l), {...base, picks}).resources.filter((x: any) => x.name === "Acid Spit").map((x: any) => [x.max.value, x.back]); };
+		expect([at(4), at(5)]).toEqual([[], [[2, "Long Rest"]]]);
+	});
 	it("a circle of the Moon gets nothing taken away by low Wisdom", () => {
 		const s = hero(n("druid|xphb", 6), {picks: {"druid|xphb:subclass": ["moon|druid|xphb|xphb"]}, abilities: {method: "array", scores: {str: 10, dex: 10, con: 10, int: 10, wis: 8, cha: 10}}});
 		expect(s.notes.filter((x: any) => /Wild Shape form/.test(x.text))).toEqual([]);

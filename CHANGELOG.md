@@ -2,12 +2,27 @@
 
 What happened to the deck, newest first. The format follows [Keep a Changelog](https://keepachangelog.com), and version numbers follow [Semantic Versioning](https://semver.org).
 
-## Unreleased: *The Armoury Opens*
+## 1.7.0: *The Armoury Opens* (2026-12-28)
 
 ### Added
 - Magic items count on the sheet. What a worn, held or attuned item always does is read from its sentences, and 175 hand-written rules cover the ones that ask something or are only true at times.
 - The DM can hand out gear and magic items, and proficiency with single weapons, improvised weapons and vehicles, also from the Gear page.
+- The die beside an attack throws it: first the d20 to hit, then exactly its damage. What may come along, such as Sneak Attack, Rage or a magic weapon's extra dice, is switched on with one tap, and a Critical Hit doubles the dice by itself.
+- Choices that were never asked: the weapons and tools that astral elves, eladrin, sea elves and shadar-kai learn in their trance, the eladrin's season, the skill of kalashtar and khoravar, the damage Planar Wanderer resists, the Path of the Beast's gift at level 6, and the Mystic's Nomad.
+- Shifters with a chosen lineage count how often they can shift.
+- Blindsight for Ascendant Dragon monks at level 17, and Spell Resistance for the 2024 Abjurer at level 14.
 - A README worth opening, a guide to the whole program, and this chronicle.
+
+### Fixed
+- Every hand-written rule was read a second time beside its sentence in the book:
+  - The 2024 Wild Heart had all three gifts of its level 6 feature at once instead of one.
+  - The 2014 Nature's Ward protects from being poisoned, not only from poison damage.
+  - Bards who are also Champions added half their Proficiency Bonus to Initiative twice, and Alert added it on top of the whole one.
+  - The 2014 Indomitable Might is for Strength checks only, not for saving throws.
+  - Knightly Envoy's language and Zhentarim Tactics' skill can be chosen anew after a Long Rest.
+  - A Simic hybrid's Acid Spit is counted.
+  - Khoravar, Lorwyn elves and Warcraft's high and blood elves know their own cantrip from the start and may exchange it after a Long Rest.
+- The rule check knows a sentence only in the entry where it was read. The same words elsewhere no longer count as read.
 
 ## 1.6.0: *Eight Places to Play* (2026-12-26)
 

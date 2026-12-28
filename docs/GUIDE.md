@@ -39,6 +39,7 @@ The finished hero is an open book: abilities on the left, one page at a time on 
 - **Tap any number** to see what it is made of and which rule brings each part.
 - **My turn** sorts everything your hero can do into action, bonus action, reaction and free. What a book doesn't say clearly stands under "Check the text".
 - **Features, Spells, Companions, Gear, Campaign, Story** hold the rest. Every spell says which feature it comes from.
+- **The die beside an attack** throws it: to hit first, then its damage. See [The dice](#the-dice).
 - **Magic items count.** What a worn, held or attuned item always does is in the numbers. What lasts only for a while, or helps somebody else, stays in its text.
 - **Change a choice** leads back to any decision you made. **Level up** asks only what is new.
 - **Save as PDF** writes the whole sheet for a phone or a printer. It always looks like ink on paper, whatever place you play in.
@@ -62,6 +63,8 @@ The little d20 in the bottom left corner is on every screen.
 ![The dice tray](images/dice.jpg)
 
 Take any mix of d4, d6, d8, d10, d12, d20 and d100, add a number, and roll. The dice fall by real physics into a big tray, and the face on top is the one that counts. With Advantage or Disadvantage every d20 falls twice, and the one that doesn't count goes dark.
+
+**An attack throws its own dice.** Tap the die beside it on the sheet or in play. The d20 falls first, with its bonus. Then you choose what comes along, such as Sneak Attack or Rage, and exactly the dice of the damage fall, twice as many on a Critical Hit. The sum is shown for each kind of damage.
 
 **They are fair.** How each die is held is drawn evenly from all its equal ways, apart from how it falls, so every number is exactly as likely as any other. The chance comes from Windows' own secure source. No throw is ever repeated or chosen for its looks.
 
