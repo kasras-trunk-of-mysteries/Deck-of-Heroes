@@ -3,6 +3,8 @@
 	import {damageText, signed, type Attack} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import Die from "../dice/Die.svelte";
+	import {hand} from "../dice/hand.svelte.ts";
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
 	import Term from "../text/Term.svelte";
@@ -20,11 +22,12 @@
 </script>
 
 <table>
-	<thead><tr><th>Attack</th><th class="n">To hit</th><th>Damage</th></tr></thead>
+	<thead><tr><th>Attack</th><th class="noprint"></th><th class="n">To hit</th><th>Damage</th></tr></thead>
 	<tbody>
 		{#each keyed(s.attacks, a => a.id) as {one: a, nth} (nth)}
 			<tr>
 				<td>{#if a.uid}<button class={["link", a.uid.includes("#") && "dmade"]} title={a.uid.includes("#") ? "Changed by your DM" : undefined} onclick={() => game.read_("item", a.uid!)}>{a.name}</button>{:else}{a.name}{/if}{#if extra(a)}<small>{extra(a)}</small>{/if}{#if !a.trained}<small>Not proficient</small>{/if}</td>
+				<td class="throw noprint"><button aria-label="Roll {a.name}" title="Roll it" onclick={() => { hand.aim(a, s); game.rolling = true; }}><Die die="d20" size={26} text="20" /></button></td>
 				<td class="n"><Tap num={a.hit} title="{a.name}: to hit" plus /></td>
 				<td>{#each lines(a) as d}<span class="dmg">{#if d.bonus.parts.length}<Tap num={d.bonus} title="{a.name}: added damage" text={damageText(d)} />{:else}{damageText(d)}{/if} {d.type}{d.more ? ` + ${d.more}` : ""}{#if d.label || d.when}<em>{[d.label, d.when].filter(Boolean).join(", ")}</em>{/if}</span>{/each}{#each a.extras as x}<span class="dmg more">{x.instead ? "or" : "+"} {x.dice} {x.type}<em>{x.when}</em></span>{/each}</td>
 			</tr>
@@ -46,6 +49,7 @@
 	.n { text-align: center; }
 	th.n { white-space: nowrap; }
 	td.n { font: 700 21px/1 var(--title); }
+	.throw { width: 34px; padding: 0 2px 0 0; vertical-align: middle; } .throw button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--deep); transition: transform .12s; } .throw button:hover { transform: rotate(-12deg) scale(1.12); }
 	small { display: block; font-size: 14px; font-style: italic; color: var(--ink-soft); line-height: 1.2; }
 	.dmg { display: block; }
 	.more { font-size: 15px; color: var(--ink-soft); }

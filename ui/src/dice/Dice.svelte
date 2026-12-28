@@ -2,6 +2,7 @@
 	// The dice tray: take any dice in hand, choose what they are made of, and throw them.
 	import {onMount, tick} from "svelte";
 	import {fade} from "svelte/transition";
+	import {shareOut} from "../../../engine/index.ts";
 	import {game} from "../lib/game.svelte.ts";
 	import Die from "./Die.svelte";
 	import {KINDS, MOST, read, type Fall, type Kind, type Way} from "./count.ts";
@@ -14,7 +15,7 @@
 	import {RATE, ready, throwDice, trayFor, type Thrown, type Tray} from "./throw.ts";
 	import {canTrace, NEAR, near, Tracer, WHOLE, type Scene, type Spot} from "./tracer.ts";
 
-	const close = () => { game.rolling = false; };
+	const close = () => { game.rolling = false; hand.rest(); };
 	const theme = $derived(themeOf(game.dice.theme));
 	const WAYS: [Way, string][] = [["plain", "Straight"], ["higher", "Advantage"], ["lower", "Disadvantage"]];
 
@@ -94,6 +95,7 @@
 		falling = false; last = 0;
 		const r = read(thrown!.falls, thrown!.t.up, hand.way, hand.plus);
 		dim = r.dim; hand.told = r.told;
+		if (struck) hand.strike = {...hand.strike!, crit: struck === "crit"};
 		again();
 	}
 	function roll (): void {
@@ -111,6 +113,34 @@
 	const less = (k: Kind) => pick(() => { if (hand.count[k]) hand.count[k]--; });
 	const add = (n: number) => pick(() => { hand.plus = Math.max(-99, Math.min(99, hand.plus + n)); });
 	const way = (w: Way) => pick(() => { hand.way = w; if (w !== "plain" && !hand.count.d20) hand.count.d20 = 1; while (hand.falls.length > MOST) hand.count.d20--; });
+
+	// ---- an attack from the sheet
+	const strike = $derived(hand.strike);
+	/** What the d20 itself says about the attack, whatever is added to it. */
+	const struck = $derived.by(() => { const n = strike?.step === "hit" ? hand.told?.parts.find(p => p.kind === "d20")?.got[0] : undefined; return n === undefined ? undefined : n >= strike!.critOn ? "crit" : n === 1 ? "miss" : "plain"; });
+	const tooMany = $derived(hand.falls.length > MOST);
+	/** Dice added by hand, for a blessing or a spell, count for the first kind of damage. */
+	const shares = $derived.by(() => {
+		if (!hand.told || !hand.hurts.length) return [];
+		const [first, ...rest] = hand.hurts, dice = {...first.dice}, own = (k: Kind) => hand.hurts.reduce((n, h) => n + (h.dice[k] ?? 0), 0);
+		for (const k of KINDS) if (hand.count[k] !== own(k)) dice[k] = Math.max(0, (dice[k] ?? 0) + hand.count[k] - own(k));
+		return shareOut([{...first, dice, plus: first.plus + hand.plus - hand.hurts.reduce((n, h) => n + h.plus, 0)}, ...rest], Object.fromEntries(hand.told.parts.map(p => [p.kind, p.got])));
+	});
+	/** From the attack roll to the damage. With nothing to choose, the dice fall at once. */
+	function wound (): void {
+		const crit = !!hand.strike!.crit;
+		pick(() => { hand.wound({crit}); const on = hand.riders.filter(r => r.on20 && crit).map(r => r.label); if (on.length) hand.wound({on}); });
+		if (hand.ways.length < 2 && !hand.riders.length && hand.falls.length) roll();
+		// Nothing to throw: "1 + Strength" is what it is
+		else if (!hand.falls.length) hand.told = {sum: hand.plus, parts: [], plus: hand.plus, way: "plain"};
+	}
+	const turn = (change: Parameters<typeof hand.wound>[0]) => { pick(() => hand.wound(change)); if (!hand.falls.length) hand.told = {sum: hand.plus, parts: [], plus: hand.plus, way: "plain"}; };
+	const attack = () => pick(() => hand.aim(strike!.attack, strike!.sheet));
+	const main_ = $derived.by((): {say: string; run: () => void; off?: boolean} => {
+		if (!strike) return {say: "Roll", run: roll};
+		if (strike.step === "hit") return hand.told && struck !== "miss" && hand.ways.length ? {say: "Roll the damage", run: wound} : hand.told ? {say: "Attack again", run: attack} : {say: "Roll to hit", run: roll};
+		return hand.told ? {say: "Attack again", run: attack} : {say: "Roll the damage", run: roll, off: tooMany};
+	});
 
 	/** The graphics card gave up, or never could: the dice are painted instead. */
 	async function change (): Promise<void> { eye = undefined; painted = true; await tick(); await begin(); }
@@ -151,7 +181,8 @@
 		const bits = told.parts.map(p => `${p.kind}: ${p.got.map((g, i) => (p.not.length ? `${g} (not ${p.not[i]})` : g)).join(", ")}`), many = told.parts.reduce((a, p) => a + p.got.length, 0) > 1;
 		return [...(many || told.plus || told.way !== "plain" ? bits : []), ...(told.plus ? [sign(told.plus)] : [])].join("  ·  ");
 	});
-	const pure = $derived.by(() => { const p = told?.parts.find(x => x.kind === "d20"); return p?.got.length !== 1 ? "" : p.got[0] === 20 ? "A natural 20!" : p.got[0] === 1 ? "A natural 1." : ""; });
+	const sum = $derived(shares.length ? shares.reduce((n, x) => n + x.n, 0) : told?.sum);
+	const pure = $derived.by(() => { if (struck) return struck === "crit" ? "A Critical Hit! Its damage dice are thrown twice." : struck === "miss" ? "A natural 1 always misses." : ""; const p = told?.parts.find(x => x.kind === "d20"); return p?.got.length !== 1 ? "" : p.got[0] === 20 ? "A natural 20!" : p.got[0] === 1 ? "A natural 1." : ""; });
 	const held = $derived(KINDS.filter(k => hand.count[k]).map(k => `${hand.count[k]}${k}`).join(" + ") + (hand.plus ? ` ${sign(hand.plus)}` : ""));
 
 	function key (e: KeyboardEvent): void {
@@ -176,12 +207,20 @@
 		</div>
 		<button class="words" onclick={() => { game.dice = {...game.dice, quiet: !game.dice.quiet}; game.settle(); if (game.dice.quiet) hush(); }}>{game.dice.quiet ? "Sound is off" : "Sound is on"}</button>
 	</header>
-	<p class="name"><b>{theme.name}</b> {theme.say}</p>
+	<p class="name">{#if strike}<b>{strike.attack.name}</b> {strike.step === "hit" ? "to hit" : strike.crit ? "damage of a Critical Hit" : "damage"}{:else}<b>{theme.name}</b> {theme.say}{/if}</p>
 	<div class="tray" bind:this={box} class:here data-kind={painted ? "painted" : "traced"}>{#key painted}<canvas bind:this={canvas}></canvas>{/key}</div>
 	<div class="told" aria-live="polite">
-		{#if told}<strong class:pop={!game.still}>{told.sum}</strong>{#if why || pure}<span>{#if pure}<b>{pure}</b>{/if}{pure && why ? " " : ""}{why}</span>{/if}
+		{#if told}<strong class:pop={!game.still}>{sum}</strong>{#if shares.length}<span><b>{shares.map(x => `${shares.length > 1 ? `${x.n} ` : ""}${x.type}`).join(" + ")} damage</b>{told.parts.length ? why : "Nothing to roll"}</span>{:else if why || pure}<span>{#if pure}<b>{pure}</b>{/if}{pure && why ? " " : ""}{why}</span>{/if}
+		{:else if tooMany}<span>That is more than {MOST} dice. Switch something off and throw it apart.</span>
 		{:else}<span>{falling ? " " : !here ? "Taking out the dice…" : hand.falls.length ? `In your hand: ${held}` : "Tap the dice you need."}</span>{/if}
 	</div>
+	{#if strike?.step === "damage" && !falling && !told}
+		<div class="along">
+			{#if hand.ways.length > 1}<div role="radiogroup" aria-label="How you hit">{#each hand.ways as w, i}<button class="words" role="radio" aria-checked={strike.way === i} class:on={strike.way === i} onclick={() => turn({way: i, on: []})}>{w.label}{w.when ? `, ${w.when}` : ""}</button>{/each}</div>{/if}
+			{#each hand.riders as r (r.label)}<button class="words" role="checkbox" aria-checked={strike.on.includes(r.label)} class:on={strike.on.includes(r.label)} onclick={() => turn({on: strike.on.includes(r.label) ? strike.on.filter(x => x !== r.label) : [...strike.on, r.label]})}>{r.extra.instead ? "" : "+ "}{r.label}</button>{/each}
+			<button class="words" role="checkbox" aria-checked={strike.crit} class:on={strike.crit} onclick={() => turn({crit: !strike.crit})}>Critical Hit</button>
+		</div>
+	{/if}
 	<div class="hand">
 		{#each KINDS as k (k)}
 			<div class="kind" class:held={hand.count[k]}>
@@ -192,9 +231,9 @@
 		<div class="plus"><div><button onclick={() => add(-1)} disabled={falling} aria-label="One less">−</button><b>{sign(hand.plus)}</b><button onclick={() => add(1)} disabled={falling} aria-label="One more">+</button></div><span>added to the sum</span></div>
 	</div>
 	<footer>
-		<div class="ways" role="radiogroup" aria-label="How the d20 is rolled">{#each WAYS as [w, name]}<button class="words" role="radio" aria-checked={hand.way === w} class:on={hand.way === w} disabled={falling} onclick={() => way(w)}>{name}</button>{/each}</div>
-		<button class="plate" bind:this={main} onclick={roll} disabled={!here || !hand.falls.length}>Roll</button>
-		<div class="end"><button class="words" disabled={falling || (!hand.falls.length && !hand.plus)} onclick={() => pick(() => { for (const k of KINDS) hand.count[k] = 0; hand.plus = 0; hand.way = "plain"; })}>Empty my hand</button></div>
+		<div class="ways" role="radiogroup" aria-label="How the d20 is rolled" class:gone={strike?.step === "damage"}>{#each WAYS as [w, name]}<button class="words" role="radio" aria-checked={hand.way === w} class:on={hand.way === w} disabled={falling} onclick={() => way(w)}>{name}</button>{/each}</div>
+		<button class="plate" bind:this={main} onclick={main_.run} disabled={!here || main_.off || (!hand.falls.length && !told)}>{main_.say}</button>
+		<div class="end">{#if strike}{#if strike.step === "hit" ? !told : told?.parts.length}<button class="words" disabled={falling || !here} onclick={strike.step === "hit" ? wound : roll}>{strike.step === "hit" ? "Only the damage" : "Roll it again"}</button>{:else if strike.step === "hit" && struck !== "miss"}<button class="words" onclick={attack}>Attack again</button>{/if}{:else}<button class="words" disabled={falling || (!hand.falls.length && !hand.plus)} onclick={() => pick(() => { for (const k of KINDS) hand.count[k] = 0; hand.plus = 0; hand.way = "plain"; })}>Empty my hand</button>{/if}</div>
 	</footer>
 </div>
 
@@ -228,5 +267,7 @@
 	.plus { text-align: center; margin-left: 10px; font: italic 400 15px/24px var(--text); color: var(--chalk-soft); } .plus div { display: flex; align-items: center; gap: 6px; height: 50px; justify-content: center; } .plus b { font: 700 27px/1 "Clear Numbers", var(--title); color: var(--brass-light); min-width: 44px; font-variant-numeric: lining-nums; }
 	footer { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 26px; }
 	.ways { justify-self: end; display: flex; gap: 12px; } .ways .on { color: var(--brass-light); text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 5px; }
-	.end { justify-self: start; }
+	.end { justify-self: start; } .gone { visibility: hidden; }
+	.along { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; margin: 0 0 8px; } .along > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+	.along .on { color: var(--brass-light); text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 5px; }
 </style>

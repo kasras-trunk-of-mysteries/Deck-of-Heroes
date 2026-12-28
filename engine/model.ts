@@ -256,6 +256,8 @@ export interface Attack {
 	hit: Num;
 	damage: Damage[];
 	extras: Extra[];
+	/** The lowest d20 that is a Critical Hit with this weapon, where the weapon itself lowers it. */
+	critOn?: number;
 	properties: string[];
 	mastery?: {name: string; known: boolean; text: string; num?: FeatureNumber};
 	notes: Note[];

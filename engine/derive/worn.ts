@@ -205,8 +205,8 @@ export function extraDamage (t: string, when: string, i: Ent): Omit<Extra, "from
 	else if (/^if the attack hits$/i.test(when)) first = "";
 	else first = when.replace(/^when you use this \w+ to make an attack (?=against )/i, "");
 	// "An Aberration hit with this greataxe takes an extra 1d12", "your sworn enemy takes an extra 3d6"
-	const struck = /^(.+?) (?:hit (?:by|with) (?:it|the|this)\b.*? )?takes? an? (?:extra|additional)/i.exec(t)?.[1];
-	if (struck && !hit && !/^(?:the|that|it|each|on|you|whether)\b/i.test(struck)) hit = against(struck.replace(/^(an?) (creature you hit with this \w+)$/i, "a creature")).replace(/^against (An?|Your) /, x => x.toLowerCase());
+	const struck = /^(.+?) (?:(?:you )?hit (?:by|with) (?:it|the|this)\b.*? )?takes? an? (?:extra|additional)/i.exec(t)?.[1];
+	if (struck && !hit && !/^(?:the|that|it|each|on|you|whether)\b/i.test(struck)) hit = against(struck.replace(/^(an?) (creature you hit with this \w+)$/i, "a creature")).replace(/^against (An?|Any|Your) /, x => x.toLowerCase());
 	for (const [n, m] of found.entries()) {
 		const dice = m[3] ?? m[5] ?? m[7], kind = (m[4] ?? m[6] ?? m[8] ?? "").toLowerCase(), end = m.index! + m[0].length, rest = t.slice(end, found[n + 1]?.index ?? t.length);
 		const of = /^ of (?:the weapon's type|its type)/i.test(rest) || !kind && !/^ of /i.test(rest) ? DAMAGE[i.dmgType] : undefined, other = /^ of (?:the type dealt by the dragon's breath weapon|the same type as the breath infused in the bow)/i.test(rest) ? "Its dragon's breath" : undefined;

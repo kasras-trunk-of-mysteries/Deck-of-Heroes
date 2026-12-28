@@ -196,7 +196,8 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	}
 	if (!trained) notes.push({on: "attack", text: "You aren't proficient with this weapon", from: srcOf(i)});
 	if (!tuned) notes.push({on: "attack", text: i._made ? "Attune to it to use its powers" : "Attune to it to use its magic", from: srcOf(i)});
-	if (i.critThreshold && tuned && !b.notNow.get(keyOf(i))?.has("critThreshold")) notes.push({on: "attack", text: `Critical Hit on a roll of ${i.critThreshold} to 20`, from: srcOf(i)});
+	const keen = i.critThreshold && tuned && !b.notNow.get(keyOf(i))?.has("critThreshold") ? {critOn: Number(i.critThreshold)} : {};
+	if (keen.critOn) notes.push({on: "attack", text: `Critical Hit on a roll of ${i.critThreshold} to 20`, from: srcOf(i)});
 	for (const h of hooks.notes) { const x = h(i); if (x) notes.push(x); }
 	for (const x of others) if (x.when && b.mod(x.use) > b.mod(ability)) notes.push({on: "attack", text: `${ABILITY_NAME[x.use]} instead ${x.when}: ${signed(sum(hit).value - b.mod(ability) + b.mod(x.use))} to hit, and ${signed(b.mod(x.use) - b.mod(ability))} damage`, from: x.src});
 
@@ -215,7 +216,7 @@ function weapon (b: Build, i: Ent, hooks: WeaponHooks, lights: number): Attack {
 	}
 	return {
 		id: keyOf(i), name: called(i), uid: keyOf(i), kind: ranged ? "ranged" : p.includes("T") ? "both" : "melee", reach: ranged ? undefined : 5 + (p.includes("R") ? 5 : 0),
-		range: i.range, hit: sum(hit), damage, extras: extras.filter(x => x.when && !(x === twice && p.includes("V")) && !(flying.includes(x) && p.includes("T"))), properties: (i.property || []).map((x: any) => `${propName(b, String(x.uid ?? x).split("|")[0])}${x.note ? ` (${x.note})` : ""}`), mastery, notes, trained,
+		range: i.range, hit: sum(hit), damage, extras: extras.filter(x => x.when && !(x === twice && p.includes("V")) && !(flying.includes(x) && p.includes("T"))), properties: (i.property || []).map((x: any) => `${propName(b, String(x.uid ?? x).split("|")[0])}${x.note ? ` (${x.note})` : ""}`), mastery, notes, trained, ...keen,
 	};
 }
 

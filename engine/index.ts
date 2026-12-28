@@ -37,6 +37,7 @@ export {missing, SIZE, lineageName, speciesName, traitLevel} from "./derive/deri
 export {coins, price} from "./derive/gear.ts";
 export {bookOf, changed, diceOf, dropGear, setMade} from "./derive/made.ts";
 export {printed} from "./derive/feats.ts";
+export {hurts, readDice, riders, shareOut, waysToHit, type Hurt, type Rider} from "./derive/toss.ts";
 export {damageText, isArmor, isShield, isWeapon, armorKind, DAMAGE} from "./derive/combat.ts";
 export {SKILLS} from "./derive/build.ts";
 export {multiclassNeeds} from "./rules/multiclass.ts";
