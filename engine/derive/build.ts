@@ -553,6 +553,22 @@ export class Build {
 		});
 	}
 
+	/** "Proficiency with a weapon or a tool of your choice". Tools are known by their name here, as everywhere else, or by their uid where saved heroes have it so. */
+	askArms (id: string, count: number, o: Owner, extra: Partial<PickRequest> = {}, only: {simple?: boolean; toolUid?: boolean} = {}): void {
+		this.defer(23, () => {
+			const weapons = [...this.weaponsBy("type=simple weapon"), ...(only.simple ? [] : this.weaponsBy("type=martial weapon"))];
+			const options: Option[] = [
+				...weapons.map(i => ({id: i._uid, label: i.name, note: `${cap(i.weaponCategory)} weapon`, kind: "item" as const, uid: i._uid, blocked: this.knowsWeapon(i) ? "You are already proficient with it" : undefined})),
+				...this.toolOptions(this.toolList()).map(x => ({...x, id: only.toolUid ? x.uid! : x.id, note: "Tool"})),
+			];
+			const what = count === 1 ? "one weapon or tool" : `${count} weapons or tools`;
+			for (const x of this.pick({id, kind: "tool", title: `${o.src.label}: ${count === 1 ? "a weapon or tool" : "weapons or tools"}`, ask: `Choose ${what} to be proficient with.`, count, options, owner: o, ...extra})) {
+				const i = this.db.get("item", x);
+				i?.weapon ? this.trainWeapon(x, i.name, o.src) : this.trainTool(i ? x : this.toolUid(x), o.src);
+			}
+		});
+	}
+
 	languageField (list: any[], o: Owner): void {
 		const words = (p: any): string => Object.entries<any>(p).map(([k, v]) => (v === true ? cap(k) : `${v.count ?? v} of your choice`)).join(", ");
 		const p = this.oneOf(list, o, "languageKind", "languages", words);

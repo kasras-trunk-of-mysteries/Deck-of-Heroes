@@ -65,17 +65,8 @@ export function ownOrigin (b: Build, e: Ent, o: Owner, skip: string[]): Ent {
 	for (const id of got) give.get(id)!();
 	if (languages) b.askLanguage("sp:own:language", ["standard", "exotic"], languages, own, {title: `${o.src.label}: other languages`}, LANGUAGES);
 	if (skills) b.askProf("sp:own:skill", "skill", Object.keys(SKILLS), skills, own);
-	for (const [id, n, all] of [["sp:own:training", any, true], ["sp:own:training2", simple, false]] as const) if (n) b.defer(23, () => {
-		const weapons = [...b.weaponsBy("type=simple weapon"), ...(all ? b.weaponsBy("type=martial weapon") : [])];
-		const list: Option[] = [
-			...weapons.map(i => ({id: i._uid, label: i.name, note: `${cap(i.weaponCategory)} weapon`, kind: "item" as const, uid: i._uid, blocked: b.knowsWeapon(i) ? "You are already proficient with it" : undefined})),
-			...b.toolOptions(b.toolList()).map(x => ({...x, id: x.uid!, note: "Tool"})),
-		];
-		const what = `${n === 1 ? "one" : n} ${all ? "" : "simple "}${n === 1 ? "weapon or tool" : "weapons or tools"}`;
-		for (const u of b.pick({id, kind: "tool", title: `${o.src.label}: ${all ? "weapons or tools" : "simple weapons or tools"}`, ask: `Choose ${what} to be proficient with instead.`, count: n, options: list, owner: own})) {
-			const i = b.db.need("item", u);
-			i.weapon ? b.trainWeapon(u, i.name, o.src) : b.trainTool(u, o.src);
-		}
-	});
+	for (const [id, n, all] of [["sp:own:training", any, true], ["sp:own:training2", simple, false]] as const) if (n) b.askArms(id, n, own, {
+		title: `${o.src.label}: ${all ? "weapons or tools" : "simple weapons or tools"}`, ask: `Choose ${n === 1 ? "one" : n} ${all ? "" : "simple "}${n === 1 ? "weapon or tool" : "weapons or tools"} to be proficient with instead.`,
+	}, {simple: !all, toolUid: true});
 	return out;
 }

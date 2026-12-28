@@ -3,7 +3,7 @@ import {ABILITY_NAME, num, sum, type Ability, type Option} from "../model.ts";
 import type {Build, Owner, Rule} from "../derive/build.ts";
 import {plain} from "../text.ts";
 import {strengthen} from "./pets.ts";
-import {cls, column, least1, level, levelPart, plus, sub} from "./kit.ts";
+import {askSkillOrTool, cls, column, least1, level, levelPart, plus, sub} from "./kit.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest";
 const M = "mystic|uathemysticclass";
@@ -22,6 +22,10 @@ function learnPsionics (b: Build, o: Owner, id: string, type: "T" | "D", n: numb
 		}
 	});
 }
+
+/** "Two proficiencies of your choice: two tools, two skills, or one of each", and languages in their place. */
+const BREADTH = "When you finish a long rest, you gain two proficiencies of your choice: two tools, two skills, or one of each.";
+const breadth = (b: Build, o: Owner): void => askSkillOrTool(b, o, "breadth", "Breadth of Knowledge", "Choose two skills, tools or languages. You can choose anew after every long rest.", 2, {swap: BREADTH, languages: true});
 
 const PLAN_TABLE = /Artificer Level (\d+)\+/;
 /** Magic Item Plans (2024 Artificer): the tables name single items and whole groups such as "Uncommon Wondrous Item that isn't cursed". */
@@ -64,6 +68,7 @@ export const ODD: Rule[] = [
 	{kind: "classFeature", uid: "pet specialization|ranger|xphb|6|wow#tenacity", quotes: ["Your Hit Point maximum increases by 6.", "Whenever you gain a Ranger level, your Hit Point maximum increases by an additional 1 Hit Point.", "Your primal beast's Hit Point maximum also increases by your Ranger level."], gain: (b, o) => strengthen(b, o, {who: c => c.id === "primal", hp: level(b, o)}), finish: (b, o) => { b.hp.push({label: "Tenacity: 1 × Ranger level", value: level(b, o), src: o.src}); }},
 	{kind: "classFeature", uid: "pet specialization|ranger|xphb|6|wow#cunning", quotes: ["Your Speed and all of your primal beast's speeds increase by 10 feet."], gain: (b, o) => { b.moreSpeed(10, o.src); strengthen(b, o, {who: c => c.id === "primal", speed: 10}); }},
 
+	sub(M, "nomad|uathemysticclass", 1, "breadth of knowledge", [BREADTH, "You can replace one or both of these selections with languages."], {gain: breadth}),
 	cls(M, 1, "psionics", ["At 1st level, you know one psionic talent of your choice.", "At 1st level, you know one psionic discipline of your choice.", "In addition, whenever you gain a level in this class, you can replace one discipline you know with a different one of your choice.", "The Talents Known column of the Mystic table shows the total number of talents you know at each level; when that number goes up for you, choose a new talent.", "The Disciplines Known column of the Mystic table shows the total number of disciplines you know at each level; when that number goes up for you, choose a new discipline.", "The number shown for your level is your psi point maximum.", "Your psi point total returns to its maximum when you finish a long rest.", "Intelligence is your psionic ability for your psionic disciplines."], {
 		gain: (b, o) => {
 			learnPsionics(b, o, `${o.cls}:talents`, "T", count(b, o, "Talents Known"), "Psionic Talents");

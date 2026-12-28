@@ -3,11 +3,10 @@ import {ABILITIES, ABILITY_NAME, cap, num, sum, type Ability} from "../model.ts"
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
 import {askFeat} from "../derive/classes.ts";
 import type {Ent} from "../loader/copy.ts";
-import {adv, die, feat, hooks, isMelee, isRanged, least1, level, option, plus, prop, weaponName} from "./kit.ts";
+import {adv, die, feat, hooks, isMelee, isRanged, least1, level, option, pbPart, plus, prop, weaponName} from "./kit.ts";
 import {table} from "./subclasses.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest";
-const pbPart = (b: Build) => ({label: "Proficiency Bonus", value: b.pb});
 const dcOr = (b: Build): Ability => (b.mod("dex") > b.mod("str") ? "dex" : "str");
 /** One extra superiority die of a d6, added to any the hero has already. */
 const extraDie: Partial<Rule> = {
@@ -115,6 +114,10 @@ export const FEATS_OLDER: Rule[] = [
 	feat("greater mark of hospitality|efa", ["the creature gains Temporary Hit Points equal to your Proficiency Bonus plus your Intelligence, Wisdom, or Charisma modifier (choose when you select this feat)."], {gain: (b, o) => { const a = b.pick({id: `${o.id}:hospitality`, kind: "ability", title: `${o.src.label}: ability`, ask: "Choose the ability that counts for Improved Hospitality.", count: 1, options: (["int", "wis", "cha"] as Ability[]).map(x => ({id: x, label: ABILITY_NAME[x]})), owner: o})[0] as Ability | undefined; if (a) b.onFinish(() => b.show(o, {label: "Temporary Hit Points of Improved Hospitality", num: sum([pbPart(b), b.modPart(a)])})); }}),
 	feat("conjuration adept|au", ["While maintaining Concentration on a spell from the Conjuration school, you gain a bonus to Constitution saving throws to maintain this Concentration.", "This bonus is equal to the ability modifier of the score increased by this feat."], {finish: (b, o) => { if (o.ability) b.show(o, plus("Added to Constitution saves for Concentration on Conjuration spells", b.modPart(o.ability))); }}),
 	feat("bloodlust|abh", ["regain a number of Hit Points equal to the number rolled plus your Constitution modifier."], {finish: (b, o) => b.show(o, plus("Added to the die of Sanguine Feast", b.modPart("con")))}),
+	feat("planar wanderer|sato", ["When you finish a long rest, you gain resistance to either acid, cold, or fire damage (your choice) until you finish your next long rest."], {
+		gain: (b, o) => { for (const t of b.pick({id: `${o.id}:adapted`, kind: "damage", title: "Planar Adaptation", ask: "Choose the damage you resist until your next long rest.", count: 1, options: ["acid", "cold", "fire"].map(x => ({id: x, label: cap(x)})), owner: o, swap: {count: 1, when: "rest", quote: "When you finish a long rest, you gain resistance to either acid, cold, or fire damage (your choice) until you finish your next long rest."}})) b.addResist(cap(t), o.src); },
+	}),
+	feat("zhentarim tactics|frhof", ["When you finish a Long Rest, choose a skill in which you have proficiency.", "You have Expertise in that skill until you finish your next Long Rest."], {gain: (b, o) => b.askExpertise(`${o.id}:merc`, Object.keys(SKILLS), 1, o)}),
 	feat("scion of the outer planes|sato", ["Choose a type of plane listed in the Planar Infusion table.", "Your choice gives you resistance to a damage type and the ability to cast a cantrip, as specified in the table."], {
 		// The data asks for any of the five damage types, but the plane decides it
 		replaces: ["resist"],
@@ -147,7 +150,7 @@ export const FEATS_OLDER: Rule[] = [
 	}),
 	feat("child of the sea|wow", ["You can hold your breath for a number of minutes equal to 2 plus your Constitution modifier (minimum of 1 minute)."], {finish: (b, o) => b.show(o, {label: "Minutes without breath", num: num(Math.max(1, 2 + b.mod("con")), "2 plus Constitution modifier")})}),
 	feat("fingers of frost|wow", ["roll a number of d4s equal to your Proficiency Bonus and add them together."], {finish: (b, o) => b.show(o, {label: "Extra damage", num: b.pbNum(), unit: "d4"})}),
-	feat("vampire hunter|abh", ["Roll a number of d6s equal to your Proficiency Bonus, and add them together."], {finish: (b, o) => b.show(o, {label: "Roll", num: b.pbNum(), unit: "d6"})}),
+	feat("vampire hunter|abh", ["Roll a number of d6s equal to your Proficiency Bonus, and add them together.", "You have Advantage on checks to escape from nonmagical restraints or the Grappled condition."], {gain: (b, o) => b.note("checks", "Advantage to escape nonmagical restraints or the Grappled condition", o.src), finish: (b, o) => b.show(o, {label: "Roll", num: b.pbNum(), unit: "d6"})}),
 	feat("stagger and sway|wow", ["reduce the damage you take by your Dexterity modifier (minimum of 1)."], {finish: (b, o) => b.show(o, {label: "Damage reduced by", num: least1(b, "dex")})}),
 	feat("touch of death|rhw", ["You have Disadvantage on Death Saving Throws."], {gain: (b, o) => b.note("death", "Disadvantage on Death Saving Throws", o.src)}),
 	feat("aberrant anatomy|rhw", ["You have proficiency in the Perception skill, if you lack it.", "You also gain Expertise in that skill."], {replaces: ["skillProficiencies", "expertise"], gain: (b, o) => { b.trainSkill("perception", o.src); b.expertSkill("perception", o.src); }}),

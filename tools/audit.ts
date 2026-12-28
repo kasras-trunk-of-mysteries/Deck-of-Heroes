@@ -65,9 +65,8 @@ export async function audit (): Promise<{problems: string[]; open: string[]; rea
 		entries[key] = [status, fingerprint(e)];
 		for (const f of Object.keys(e)) if (!f.startsWith("_") && !APPLIED.has(f) && !NO_RULE.has(f)) problems.push(`${key}: the field "${f}" isn't handled`);
 		if ((e._kind === "background" || e._kind === "class") && e.startingEquipment && e.edition === "one") problems.push(...packageProblems(db, e, byKey.get(key)?.find(r => r.gear)));
-		if (e._versionBase) continue;
 		const edition = e.edition === "classic" || e.classSource === "PHB" || e.source === "PHB" ? "phb" : "xphb";
-		for (const s of openSentences(e, e.entries, {db, coreSource: edition})) { open.push(`${key}: ${s}`); read.add(readKey(s)); }
+		for (const s of openSentences(e, e.entries, {db, coreSource: edition})) { open.push(`${key}: ${s}`); read.add(readKey(e, s)); }
 	}
 
 	// 3. Nothing changed since it was last read, and no new sentence is open

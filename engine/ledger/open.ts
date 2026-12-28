@@ -65,12 +65,22 @@ const COUNTED = [
 	/\bof your choice|\bchoose\b/i, /\badvantage\b/i, /darkvision|blindsight|truesight|tremorsense|telepath/i, /\binstead of\b|\bcan use your\b|\buse your\b/i,
 ];
 
-/** How read.ts names a sentence. */
-export const readKey = (sentence: string): string => fingerprint(sentence as unknown as Ent).slice(0, 10);
+/** How read.ts names a sentence: always together with the entry it stands in. The same words can be a moment in one place and a lasting rule in another,
+ * such as "You gain blindsight out to 10 feet." Once they were known by their words alone, and rules went missing that way. */
+export const readKey = (e: Ent, sentence: string): string => {
+	const uid = e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : e._uid.split("#")[0];
+	return fingerprint(`${e._kind}:${uid} ${sentence}` as unknown as Ent).slice(0, 10);
+};
+const counted = (t: string): number => COUNTED.filter(r => r.test(t)).length;
+/** "You learn a cantrip, and you gain Resistance": a sentence with a second promise, which what settles the first says nothing about. */
+const second = (t: string): boolean => /\band\b|;/.test(t) && counted(t) > 1;
+/** What is left of a sentence once the quoted parts are taken out. */
+const beyond = (t: string, quotes: string[]): string => quotes.some(q => q.includes(t)) ? "" : [...quotes].sort((a, b) => b.length - a.length).reduce((rest, q) => rest.replace(q, " "), t);
 
 /** The reasons that rest on a wording pattern alone. */
+const PLAYED = "in play", QUOTED = "hand-written", FIELD = "field", NUMBER = "number", SWAP = "swap";
 const BARE = "says nothing lasting", MOMENTARY = "only while playing", EXPLAINED = "explains", NUMBERLESS = "no number";
-const BY_WORDING = new Set([BARE, MOMENTARY, EXPLAINED, NUMBERLESS]);
+const BY_WORDING = new Set([BARE, MOMENTARY, EXPLAINED, NUMBERLESS, PLAYED, SWAP]);
 
 export class Ledger {
 	private quotes = new Map<string, string[]>();
@@ -96,24 +106,26 @@ export class Ledger {
 		const uid = e._uid.split("#")[0];
 		const base = e._versionBase ? `${e._versionBase.name}|${e._versionBase.source}`.toLowerCase() : "";
 		return [...(this.quotes.get(`${e._kind}:${uid}`) ?? []), ...(base ? this.quotes.get(`${e._kind}:${base}`) ?? [] : []),
-			...(e._kind === "classFeature" ? this.twins.get(uid.split("|").slice(0, 3).join("|")) ?? [] : []), ...this.swaps];
+			...(e._kind === "classFeature" ? this.twins.get(uid.split("|").slice(0, 3).join("|")) ?? [] : [])];
 	}
 	/** Why a sentence needs no attention, or nothing if it does. */
 	settled (e: Ent, s: Said, quotes: string[], read: Set<string>, db?: Db): string | null {
 		const why = this.reason(e, s, quotes, read, db);
-		if (why && (!BY_WORDING.has(why) || !COUNTED.some(r => r.test(s.full)))) return why;
-		const key = readKey(s.full);
+		const doubtful = !why || (BY_WORDING.has(why) ? counted(s.full) > 0 : why === QUOTED ? counted(beyond(s.full, quotes)) > 0 : (why === FIELD || why === NUMBER) && second(s.full));
+		if (!doubtful) return why;
+		const key = readKey(e, s.full);
 		if (READ.has(key)) { this.known.add(key); return "read"; }
 		return null;
 	}
 	private reason (e: Ent, s: Said, quotes: string[], read: Set<string>, db?: Db): string | null {
 		const t = s.full;
-		if (quotes.some(q => t.includes(q) || q.includes(t))) return "hand-written";
+		if (quotes.some(q => t.includes(q) || q.includes(t))) return QUOTED;
 		if (read.has(t)) return "read";
-		if (fieldSentence(e, s.text, db) || fieldSentence(e, t, db)) return "field";
-		if (readsNumber(t)) return "number";
+		if (fieldSentence(e, s.text, db) || fieldSentence(e, t, db)) return FIELD;
+		if (readsNumber(t)) return NUMBER;
+		if (this.swaps.some(q => t.includes(q) || q.includes(t))) return SWAP;
 		const note = IN_PLAY.find(([q]) => t.includes(q));
-		if (note) { this.used.add(note[0]); return "in play"; }
+		if (note) { this.used.add(note[0]); return PLAYED; }
 		if (!soundsPermanent(t)) return BARE;
 		if (EXPLAINS.some(r => r.test(s.text))) return EXPLAINED;
 		if (NO_NUMBER.some(r => r.test(t)) && !/\b(?:you|You) (?:also )?(?:gain|have) (?:proficiency|resistance|immunity|expertise|an? (?:\w+ )?speed)\b/i.test(t)) return NUMBERLESS;

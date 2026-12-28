@@ -1,6 +1,6 @@
 // Small tools the hand-written rules share.
-import {num, sum, type Ability, type Num, type Part} from "../model.ts";
-import type {Build, Owner, Rule} from "../derive/build.ts";
+import {num, sum, type Ability, type Num, type Option, type Part} from "../model.ts";
+import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
 import {tableValue} from "../derive/classes.ts";
 import {cell, hooksOf} from "../derive/derive.ts";
 import type {Ent} from "../loader/copy.ts";
@@ -16,6 +16,26 @@ export const feat = (uid: string, quotes: string[], r: Extra = {}): Rule => ({ki
 export const option = (uid: string, quotes: string[], r: Extra = {}): Rule => ({kind: "optionalfeature", uid, quotes, ...r});
 export const trait = (uid: string, quotes: string[], r: Extra = {}): Rule => ({kind: "species", uid, quotes, ...r});
 
+/** "Choose one of the following benefits", where each benefit does something of its own on the sheet: `[id, name, what it says, what it does]`. */
+export function askOne (b: Build, o: Owner, id: string, title: string, ask: string, list: [string, string, string, () => void][], swap?: string, optional?: boolean): string | undefined {
+	const [got] = b.pick({id: `${o.id}:${id}`, kind: "option", title, ask, count: 1, options: list.map(([id, label, note]) => ({id, label, note})), owner: o, optional, swap: swap ? {count: 1, when: "rest", quote: swap} : undefined});
+	list.find(([id]) => id === got)?.[3]();
+	return got;
+}
+/** "One skill or tool of your choice", in one list. With `languages`, those stand in it too. */
+export function askSkillOrTool (b: Build, o: Owner, id: string, title: string, ask: string, count: number, more: {swap?: string; optional?: boolean; languages?: boolean} = {}): void {
+	b.defer(25, () => {
+		const options: Option[] = [
+			...b.skillOptions(Object.keys(SKILLS)).map(x => ({...x, id: `skill:${x.id}`})), ...b.toolOptions(b.toolList()).map(x => ({...x, id: `tool:${x.id}`, note: "Tool"})),
+			...(more.languages ? b.db.all("language").filter(l => l.source === b.coreSource.toUpperCase()).map(l => ({id: `language:${l.name}`, label: l.name, note: "Language", kind: "language" as const, uid: l._uid, blocked: b.languages.has(l.name.toLowerCase()) ? "You already know this" : undefined})) : []),
+		];
+		for (const got of b.pick({id: `${o.id}:${id}`, kind: "skillOrTool", title, ask, count, options, owner: o, optional: more.optional, swap: more.swap ? {count, when: "rest", quote: more.swap} : undefined})) {
+			const name = got.slice(got.indexOf(":") + 1);
+			got.startsWith("skill:") ? b.trainSkill(name, o.src) : got.startsWith("tool:") ? b.trainTool(b.toolUid(name), o.src) : b.addLanguage(name, o.src);
+		}
+	});
+}
+export const pbPart = (b: Build): Part => ({label: "Proficiency Bonus", value: b.pb});
 export const level = (b: Build, o: Owner): number => b.clsLevel(o);
 /** A number that steps up at certain levels: `steps(b, o, [[1, 2], [6, 3]])`. */
 export function steps (b: Build, o: Owner, by: [number, number][]): Num {

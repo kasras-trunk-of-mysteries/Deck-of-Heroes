@@ -1,7 +1,7 @@
 // Species traits from every book but the 2024 Player's Handbook, where the data's fields leave something out.
 import {cap, num, sum} from "../model.ts";
 import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
-import {adv, hooks, plus, trait} from "./kit.ts";
+import {adv, askOne, askSkillOrTool, hooks, least1, plus, trait} from "./kit.ts";
 
 const legacy = (uid: string): Rule => trait(uid, ["If you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."], {
 	gain: (b, o) => b.askProf(`${o.id}:legacy`, "skill", Object.keys(SKILLS), 2, o),
@@ -21,9 +21,38 @@ const enhance = (b: Build, o: Owner) => {
 	void all;
 };
 
+/** Proficiencies that last until the next long rest. They are chosen like any other, and may be chosen anew after each rest. */
+const daily = (quote: string) => ({swap: {count: 9, when: "rest" as const, quote}});
+const TRANCE = "Whenever you finish this trance, you can gain two proficiencies that you don't have, each one with a weapon or a tool of your choice selected from the Player's Handbook.";
+const LADEN = "Whenever you finish this trance, you can change your season, and you can gain two proficiencies that you don't have, each one with a weapon or a tool of your choice selected from the Player's Handbook.";
+const ASTRAL = "Whenever you finish this trance, you gain proficiency in one skill of your choice and with one weapon or tool of your choice, selected from the Player's Handbook.";
+const GITH = "Whenever you finish a long rest, you gain proficiency in one skill of your choice and with one weapon or tool of your choice, selected from the Player's Handbook, as you momentarily project your consciousness into the Astral Plane.";
+const SKILL_TODAY = "In addition, when you finish a Long Rest, you gain proficiency in one skill of your choice.";
+const VERSATILE = "Whenever you finish a Long Rest, you can replace it with another skill or tool proficiency.";
+const SEASON = ["Choose your eladrin's season: autumn, winter, spring, or summer.", "When finishing a long rest, you can change your season."];
+const season = (b: Build, o: Owner): void => { askOne(b, o, "season", "Your season", "Choose the season your eladrin is in. From level 3 it adds something to your Fey Step.", [
+	["autumn", "Autumn", "Up to two creatures near you may be charmed", () => {}],
+	["winter", "Winter", "One creature beside you may be frightened", () => {}],
+	["spring", "Spring", "A willing creature you touch teleports instead of you", () => {}],
+	["summer", "Summer", "Creatures beside you take fire damage", () => {}],
+], SEASON[1]); };
+const summer = (b: Build): boolean => b.level >= 3 && b.char.picks["sp:season"]?.[0] === "summer";
+
 const CLAWS = "You gain a natural attack that deals 1d6 necrotic damage and restores the same number of hit points to you.";
 const LONG = "Long Rest";
 export const SPECIES: Rule[] = [
+	...["sea elf|mpmm", "shadar-kai|mpmm"].map(u => trait(`${u}#trance`, [TRANCE], {gain: (b, o) => b.askArms(`${o.id}:trance`, 2, o, daily(TRANCE))})),
+	trait("eladrin|mpmm", [LADEN, ...SEASON], {gain: (b, o) => { b.askArms(`${o.id}:trance`, 2, o, daily(LADEN)); season(b, o); }}),
+	trait("eladrin|mpmm#fey step", ["takes fire damage equal to your proficiency bonus."], {finish: (b, o) => { if (summer(b)) b.show(o, {label: "Fire damage in summer", num: b.pbNum()}); }}),
+	trait("elf (eladrin)|mtf", SEASON, {gain: season}),
+	trait("elf (eladrin)|mtf#fey step", ["takes fire damage equal to your Charisma modifier (minimum of 1 damage)."], {finish: (b, o) => { if (summer(b)) b.show(o, {label: "Fire damage in summer", num: least1(b, "cha")}); }}),
+	// Once a lineage is chosen, the data leaves out how often: "You can shift a number of times equal to your proficiency bonus" stands only in the text shared by all four
+	...["beasthide", "longtooth", "swiftstride", "wildhunt"].map(l => trait(`shifter; ${l}|mpmm#shifting (${l})`, ["you regain all expended uses when you finish a long rest."], {uses: b => [{max: b.pbNum(), back: LONG}], finish: (b, o) => b.show(o, plus(`Temporary Hit Points when you shift${l === "beasthide" ? ", and 1d6 more" : ""}`, {label: "Twice your Proficiency Bonus", value: 2 * b.pb}))})),
+	trait("astral elf|aag#astral trance", [ASTRAL], {gain: (b, o) => { b.askProf(`${o.id}:trance:skill`, "skill", Object.keys(SKILLS), 1, o, daily(ASTRAL)); b.askArms(`${o.id}:trance`, 1, o, daily(ASTRAL)); }}),
+	// The data's fields offer only tools, and don't say that it can change
+	trait("githyanki|mpmm", [GITH], {replaces: ["skillProficiencies", "toolProficiencies"], gain: (b, o) => { b.askProf("sp:skill", "skill", Object.keys(SKILLS), 1, o, daily(GITH)); b.askArms("sp:tool", 1, o, daily(GITH)); }}),
+	trait("khoravar|efa#skill versatility", ["You gain proficiency in one skill or with one tool of your choice.", VERSATILE], {gain: (b, o) => askSkillOrTool(b, o, "versatility", "Skill Versatility", "Choose one skill or tool to be proficient with. You can choose anew after every long rest.", 1, {swap: VERSATILE})}),
+	trait("kalashtar|efa#severed from dreams", [SKILL_TODAY], {gain: (b, o) => b.askProf(`${o.id}:dreams`, "skill", Object.keys(SKILLS), 1, o, daily(SKILL_TODAY))}),
 	// The data's fields stop at the 1st-level spells of these two marks
 	trait("dwarf (mark of warding)|erlw#wards and seals", ["Starting at 3rd level, you can also cast the arcane lock spell with it.", "Once you cast any of these spells with this trait, you can't cast that spell with it again until you finish a long rest."], {
 		finish: (b, o) => { for (const uid of ["alarm|phb", "mage armor|phb"]) for (const s of b.spells) if (s.uid === uid && s.from.uid === o.src.uid) s.free = {max: num(1, "Uses", o.src), back: LONG}; },

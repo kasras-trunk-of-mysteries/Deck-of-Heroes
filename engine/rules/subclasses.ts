@@ -1,10 +1,10 @@
 // Subclass features of both editions that exist only as prose. Grouped by class. What isn't here is either read straight from the text,
 // comes from a data field, or only matters while playing.
 import {ABILITY_NAME, cap, num, sum, type Ability} from "../model.ts";
-import {SKILLS, type Build, type Owner, type Rule} from "../derive/build.ts";
+import {type Build, type Owner, type Rule} from "../derive/build.ts";
 import type {Ent} from "../loader/copy.ts";
 import {plain} from "../text.ts";
-import {adv, column, columnText, die, hooks, isMelee, isRanged, least1, level, levelPart, plus, prop, steps, sub, swapGranted, weaponName} from "./kit.ts";
+import {adv, askOne, askSkillOrTool, column, columnText, die, hooks, isMelee, isRanged, least1, level, levelPart, pbPart, plus, prop, steps, sub, swapGranted, weaponName} from "./kit.ts";
 
 const LONG = "Long Rest", SHORT = "Short or Long Rest", BOTH = "Long Rest, one on a Short Rest";
 const NONMAGIC = "from nonmagical attacks";
@@ -83,6 +83,7 @@ export const SUBCLASSES: Rule[] = [
 	sub("rogue|phb", "scout|xge", 9, "superior mobility", ["If you have a climbing or swimming speed, this increase applies to that speed as well."], {
 		gain: (b, o) => b.onFinish(() => { for (const k of ["Climb", "Swim"]) { const n = b.speedFixed.get(k); if (n) b.speedFixed.set(k, sum([...n.parts, {label: o.src.label, value: 10, src: o.src}])); } }),
 	}),
+	sub("monk|phb", "ascendant dragon|ftd", 17, "ascendant aspect", ["You gain blindsight out to 10 feet."], {gain: (b, o) => b.addSense("Blindsight", 10, o.src)}),
 	sub("monk|phb", "ascendant dragon|ftd", 3, "draconic disciple", ["You learn to speak, read, and write Draconic or one other language of your choice."], {gain: (b, o) => b.askLanguage(`${o.id}:language`, ["standard", "rare", "exotic"], 1, o, {title: "Tongue of Dragons: language", ask: "Choose Draconic or another language."})}),
 	sub("wizard|phb", "scribes|tce", 14, "one with the word", ["While the book is on your person, you have advantage on all Intelligence (Arcana) checks, as the spellbook helps you remember magical lore."], {gain: (b, o) => b.note("skill:arcana", "Advantage while your spellbook is with you", o.src)}),
 	...([["transmutation", 10, "shapechanger", "polymorph", "you add the polymorph spell to your spellbook, if it is not there already."]] as const).map(([s, l, n, spell, quote]) => sub("wizard|phb", `${s}|phb`, l, n, [quote], {gain: (b, o) => inBook(b, o, spell)})),
@@ -114,6 +115,20 @@ export const SUBCLASSES: Rule[] = [
 	sub("barbarian|phb", "ancestral guardian|xge", 6, "spirit shield", ["you can reduce the damage by more: by 3d6 at 10th level and by 4d6 at 14th level."], {finish: (b, o) => b.show(o, {label: "Damage reduced by", num: steps(b, o, [[6, 2], [10, 3], [14, 4]]), unit: "d6"})}),
 	sub("barbarian|phb", "beast|tce", 3, "form of the beast", ["It counts as a simple melee weapon for you, and you add your Strength modifier to the attack and damage rolls when you attack with it, as normal.", "It deals 1d8 piercing damage on a hit.", "It deals 1d6 slashing damage on a hit.", "You grow a lashing, spiny tail, which deals 1d8 piercing damage on a hit and has the reach property.", "You choose the weapon's form each time you rage:", "Your mouth transforms into a bestial muzzle or great mandibles (your choice)."], {
 		gain: (b, o) => { for (const [name, dmg1, dmgType, property] of [["Bite", "1d8", "P", []], ["Claws", "1d6", "S", []], ["Tail", "1d8", "P", ["R|phb"]]] as const) conjure(b, o, {name, dmg1, dmgType, property: [...property]}, {ability: "str", note: "While raging. You choose one form each time you rage"}); },
+	}),
+	sub("barbarian|xphb", "wild heart|xphb", 6, "aspect of the wilds", ["You gain one of the following options of your choice.", "Whenever you finish a Long Rest, you can change your choice.", "You have Darkvision with a range of 60 feet.", "If you already have Darkvision, its range increases by 60 feet.", "You have a Climb Speed equal to your Speed.", "You have a Swim Speed equal to your Speed."], {
+		gain: (b, o) => askOne(b, o, "aspect", "Aspect of the Wilds", "Choose the animal whose gift you carry.", [
+			["owl", "Owl", "Darkvision 60 feet, or 60 feet more if you have it already", () => b.onFinish(() => (b.senses.has("Darkvision") ? b.widenSense("Darkvision", 60, o.src) : b.addSense("Darkvision", 60, o.src)))],
+			["panther", "Panther", "A Climb Speed equal to your Speed", () => b.moveAs("Climb", 1, o.src)],
+			["salmon", "Salmon", "A Swim Speed equal to your Speed", () => b.moveAs("Swim", 1, o.src)],
+		], "Whenever you finish a Long Rest, you can change your choice."),
+	}),
+	sub("barbarian|phb", "beast|tce", 6, "bestial soul", ["When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest:", "You gain a swimming speed equal to your walking speed, and you can breathe underwater.", "You gain a climbing speed equal to your walking speed, and you can climb difficult surfaces, including upside down on ceilings, without needing to make an ability check.", "When you jump, you can make a Strength (Athletics) check and extend your jump by a number of feet equal to the check's total."], {
+		gain: (b, o) => askOne(b, o, "adapt", "Bestial Soul", "Choose how your body adapts. You can choose anew after every rest.", [
+			["swim", "Swim", "Swim as fast as you walk, and breathe underwater", () => b.moveAs("Swim", 1, o.src)],
+			["climb", "Climb", "Climb as fast as you walk, even on ceilings, without a check", () => b.moveAs("Climb", 1, o.src)],
+			["jump", "Jump", "Add a Strength (Athletics) check to the length of a jump", () => b.note("skill:athletics", "Once per turn, add the total of a check to a jump, in feet", o.src)],
+		], "When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest:"),
 	}),
 	sub("barbarian|phb", "berserker|phb", 6, "mindless rage", ["you can't be charmed or frightened while raging."], {gain: (b, o) => { for (const c of ["Charmed", "Frightened"]) b.addDefense("condition", c, o.src, "while raging"); }}),
 	sub("barbarian|xphb", "berserker|xphb", 6, "mindless rage", ["You have Immunity to the Charmed and Frightened conditions while your Rage is active."], {gain: (b, o) => { for (const c of ["Charmed", "Frightened"]) b.addDefense("condition", c, o.src, "while raging"); }}),
@@ -276,13 +291,7 @@ export const SUBCLASSES: Rule[] = [
 	{kind: "subclass", uid: "arcane trickster|rogue|phb|phb", quotes: [], quiet: true, schools: {of: ["E", "I"], names: "Enchantment or Illusion", any: [[3, 1], [8, 2], [14, 3], [20, 4]]}},
 	sub("rogue|phb", "arcane trickster|phb", 3, "spellcasting", ["two of which you must choose from the enchantment and illusion spells on the wizard spell list.", "Each of these spells must be an enchantment or illusion spell of your choice", "The spells you learn at 8th, 14th, and 20th level can come from any school of magic."], {by: "The spell list marks which spells may still come from another school"}),
 	...(["tce", "rhw"] as const).map(s => sub(s === "tce" ? "rogue|phb" : "rogue|xphb", `phantom|${s}`, 3, "whispers of the dead", [s === "tce" ? "Whenever you finish a short or long rest, you can choose one skill or tool proficiency that you lack and gain it" : "Whenever you finish a Short or Long Rest, you can choose one skill or tool proficiency that you lack and gain it", s === "tce" ? "You lose this proficiency when you use this feature to choose a different proficiency that you lack." : "You lose this proficiency when you use this benefit again to choose a different proficiency."], {
-		gain: (b, o) => b.defer(25, () => {
-			const options = [...b.skillOptions(Object.keys(SKILLS)).map(x => ({...x, id: `skill:${x.id}`})), ...b.toolOptions(b.toolList()).map(x => ({...x, id: `tool:${x.id}`, note: "Tool"}))];
-			for (const id of b.pick({id: `${o.id}:now`, kind: "skillOrTool", title: "Whispers of the Dead", ask: "Choose the proficiency the dead lend you today.", count: 1, options, owner: o, optional: true, swap: {count: 1, when: "rest", quote: s === "tce" ? "Whenever you finish a short or long rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you." : "Whenever you finish a Short or Long Rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you."}})) {
-				const name = id.slice(id.indexOf(":") + 1);
-				id.startsWith("skill:") ? b.trainSkill(name, o.src) : b.trainTool(b.toolUid(name), o.src);
-			}
-		}),
+		gain: (b, o) => askSkillOrTool(b, o, "now", "Whispers of the Dead", "Choose the proficiency the dead lend you today.", 1, {optional: true, swap: s === "tce" ? "Whenever you finish a short or long rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you." : "Whenever you finish a Short or Long Rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you."}),
 	})),
 	...(["tce", "rhw"] as const).map(s => sub(s === "tce" ? "rogue|phb" : "rogue|xphb", `phantom|${s}`, 3, "wails from the grave", [s === "tce" ? "Roll half the number of Sneak Attack dice for your level (round up)" : "Roll half the number of Sneak Attack damage dice for your level (round up)"], {finish: (b, o) => b.show(o, {label: "Necrotic damage", num: num(Math.ceil(column(b, o, "Sneak Attack").value / 2), "Half your Sneak Attack dice, rounded up"), unit: "d6"})})),
 	sub("rogue|xphb", "phantom|rhw", 9, "tokens of the departed", ["You gain two soul trinkets.", "The maximum number of soul trinkets you can have increases when you reach Rogue levels 13 (three trinkets) and 17 (four trinkets)."], {finish: (b, o) => b.show(o, {label: "Most soul trinkets", num: steps(b, o, [[9, 2], [13, 3], [17, 4]])})}),
@@ -335,6 +344,8 @@ export const SUBCLASSES: Rule[] = [
 
 	// ------------------------------------------------------------------ Wizard
 	...([["abjuration", "phb", 2, "The ward has a hit point maximum equal to twice your wizard level + your Intelligence modifier."], ["abjurer", "xphb", 3, "The ward has a Hit Point maximum equal to twice your Wizard level plus your Intelligence modifier."]] as const).map(([n, s, l, q]) => sub(`wizard|${s}`, `${n}|${s}`, l, "arcane ward", [q], {uses: (_b, o) => [{name: "Create the ward", max: num(1, "Uses", o.src), back: LONG}], finish: (b, o) => b.show(o, {label: "Ward Hit Points", num: sum([levelPart(b, o, 2), b.modPart("int")])})})),
+	sub("wizard|xphb", "abjurer|xphb", 10, "spell breaker", ["you can add your Proficiency Bonus to its ability check."], {finish: (b, o) => b.show(o, plus("Added to the ability check of Dispel Magic", pbPart(b)))}),
+	sub("wizard|xphb", "abjurer|xphb", 14, "spell resistance", ["You have Advantage on saving throws against spells, and you have Resistance to the damage of spells."], {gain: (b, o) => { b.note("saves", "Advantage against spells", o.src); b.addResist("All damage from spells", o.src); }}),
 	sub("wizard|phb", "abjuration|phb", 14, "spell resistance", ["you have advantage on saving throws against spells.", "you have resistance against the damage of spells."], {gain: (b, o) => { b.note("saves", "Advantage against spells", o.src); b.addResist("All damage from spells", o.src); }}),
 	sub("wizard|phb", "bladesinging|tce", 2, "bladesong", ["You gain a bonus to your AC equal to your Intelligence modifier (minimum of +1)."], {gain: bladesong, uses: b => [{max: b.pbNum(), back: LONG}]}),
 	sub("wizard|xphb", "bladesinger|frhof", 3, "bladesong", ["You gain a bonus to your AC equal to your Intelligence modifier (minimum of +1), and your Speed increases by 10 feet.", "you can use your Intelligence modifier for the attack and damage rolls instead of using Strength or Dexterity."], {
