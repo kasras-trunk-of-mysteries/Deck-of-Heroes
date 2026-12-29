@@ -133,3 +133,29 @@ export function settleCosts (b: Build): void {
 		delete s.cost;
 	}
 }
+
+const NTH = "(?:level (\\d)|(\\d)(?:st|nd|rd|th)[- ]level)";
+/** The level a text casts this spell at. Only words that stand right beside its name count: "(3rd-level version)", "as a 2nd-level spell". */
+export function levelNamed (text: string, name: string, heroLevel: number): number | undefined {
+	const n = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	for (const s of sentences(text)) {
+		// "When you reach level 11, the spell you cast with this feat is cast as though using a level 2 spell slot"
+		if (!has(s, name)) continue;
+		const m = new RegExp(`\\b${n}\\b(?: (?:spell|cantrip))? \\(${NTH} version`, "i").exec(s) ?? new RegExp(`\\b${NTH} version of (?:the )?${n}\\b`, "i").exec(s) ?? new RegExp(`\\bcast (?:the )?${n}\\b[^.;]*? (?:as an? ${NTH} spell|at level (\\d))\\b`, "i").exec(s);
+		const got = m?.slice(1).find(Boolean);
+		if (got) return Number(got);
+	}
+	const grown = [...text.matchAll(/When you reach level (\d+), the spell(?: you cast with this feat)? is cast as though using a level (\d) spell slot/g)].filter(m => Number(m[1]) <= heroLevel).at(-1);
+	return grown && Number(grown[2]);
+}
+/** Spells that a feature or an item casts at a level or with an attack bonus of its own. */
+export function settleLevels (b: Build): void {
+	for (const s of b.spells) {
+		if (s.how === "book" || !s.from.kind || !s.from.uid) continue;
+		const e = b.db.get(s.from.kind, s.from.uid);
+		if (!e?.entries || s.from.kind === "class" || s.from.kind === "subclass") continue;
+		const text = textBits(e.entries).map(x => x.text).join(" "), at = s.ent.level ? levelNamed(text, s.ent.name, b.level) : undefined, hit = s.dc != null ? /\battack bonus (?:of )?\+(\d+)/i.exec(text) ?? /\+(\d+) (?:to hit|attack bonus)/i.exec(text) : null;
+		if (at && at >= s.ent.level) s.at = at;
+		if (hit) s.hit = Number(hit[1]);
+	}
+}

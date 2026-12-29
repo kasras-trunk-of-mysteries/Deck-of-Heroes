@@ -116,7 +116,7 @@
 	const way = (w: Way) => pick(() => { hand.way = w; if (w !== "plain" && !hand.count.d20) hand.count.d20 = 1; while (hand.falls.length > MOST) hand.count.d20--; });
 
 	// ---- an attack from the sheet
-	const strike = $derived(hand.strike);
+	const strike = $derived(hand.strike), spell = $derived(strike?.spell);
 	/** What the d20 itself says about the attack, whatever is added to it. */
 	const struck = $derived.by(() => { const n = strike?.step === "hit" ? hand.told?.parts.find(p => p.kind === "d20")?.got[0] : undefined; return n === undefined ? undefined : n >= strike!.critOn ? "crit" : n === 1 ? "miss" : "plain"; });
 	const tooMany = $derived(hand.falls.length > MOST);
@@ -130,17 +130,25 @@
 	/** From the attack roll to the damage. With nothing to choose, the dice fall at once. */
 	function wound (): void {
 		const crit = !!hand.strike!.crit;
-		pick(() => { hand.wound({crit}); const on = hand.riders.filter(r => r.on20 && crit).map(r => r.label); if (on.length) hand.wound({on}); });
+		pick(() => { hand.wound({crit, ...(spell && {on: hand.usual(hand.strike!.way)})}); const on = hand.riders.filter(r => r.on20 && crit).map(r => r.label); if (on.length) hand.wound({on}); });
 		if (hand.ways.length < 2 && !hand.riders.length && hand.falls.length) roll();
 		// Nothing to throw: "1 + Strength" is what it is
 		else if (!hand.falls.length) hand.told = {sum: hand.plus, parts: [], plus: hand.plus, way: "plain"};
 	}
-	const turn = (change: Parameters<typeof hand.wound>[0]) => { pick(() => hand.wound(change)); if (!hand.falls.length) hand.told = {sum: hand.plus, parts: [], plus: hand.plus, way: "plain"}; };
-	const attack = () => pick(() => hand.aim(strike!.attack, strike!.sheet));
+	const turn = (change: Parameters<typeof hand.wound>[0]) => { pick(() => hand.wound(change)); flat(); };
+	/** The same again: another attack, or the spell from its first ray. */
+	const attack = () => { pick(() => (spell ? hand.conjure(spell, strike!.sheet, spell.dice.times > 1 ? strike!.nth : 1) : hand.aim(strike!.attack, strike!.sheet))); flat(); };
+	const next = () => pick(() => hand.conjure(spell!, strike!.sheet, strike!.nth + 1));
+	/** Nothing to throw: the number is what it is. */
+	const flat = () => { if (strike?.step === "damage" && !hand.falls.length) hand.told = {sum: hand.plus, parts: [], plus: hand.plus, way: "plain"}; };
+	const more_ = $derived(!!spell && strike!.nth < spell.dice.times);
+	const noun = $derived(hand.part?.heal ? "Hit Points" : "damage"), what = $derived(hand.part?.heal ? hand.part.heal === "back" && !/of creatures|maximum/.test(hand.part.hurts[0].type) ? "healing" : hand.part.hurts[0].type : "damage");
 	const main_ = $derived.by((): {say: string; run: () => void; off?: boolean} => {
 		if (!strike) return {say: "Roll", run: roll};
+		// A spell ends with its last ray. Everything else may be done again
+		if (spell && hand.told && (strike.step === "damage" || struck === "miss")) return more_ ? {say: `Next ${spell.dice.each}`, run: next} : {say: "Done", run: close};
 		if (strike.step === "hit") return hand.told && struck !== "miss" && hand.ways.length ? {say: "Roll the damage", run: wound} : hand.told ? {say: "Attack again", run: attack} : {say: "Roll to hit", run: roll};
-		return hand.told ? {say: "Attack again", run: attack} : {say: "Roll the damage", run: roll, off: tooMany};
+		return hand.told ? {say: "Attack again", run: attack} : {say: spell && noun !== "damage" ? what === "healing" ? "Roll the healing" : "Roll the dice" : "Roll the damage", run: roll, off: tooMany};
 	});
 
 	/** The graphics card gave up, or never could: the dice are painted instead. */
@@ -153,7 +161,7 @@
 			await eye.wear(theme);
 		} catch (e) { if (painted) throw e; console.warn("Dice are painted:", (e as Error).message); await change(); return; }
 		if (!alive) return;
-		here = true; again();
+		here = true; again(); flat();
 		// Not before now: a button that can't be pressed yet can't be chosen either
 		await tick(); main?.focus();
 	}
@@ -183,6 +191,8 @@
 		return [...(many || told.plus || told.way !== "plain" ? bits : []), ...(told.plus ? [sign(told.plus)] : [])].join("  ·  ");
 	});
 	const sum = $derived(shares.length ? shares.reduce((n, x) => n + x.n, 0) : told?.sum);
+	/** "Half as much damage on a successful one", rounded down kind by kind. */
+	const halved = $derived(spell?.dc && spell.dice.half && hand.part && !hand.part.onHit && !hand.part.heal && shares.length ? shares.map(x => `${Math.floor(x.n / 2)}${shares.length > 1 ? ` ${x.type}` : ""}`).join(" + ") : "");
 	const pure = $derived.by(() => { if (struck) return struck === "crit" ? "A Critical Hit! Its damage dice are thrown twice." : struck === "miss" ? "A natural 1 always misses." : ""; const p = told?.parts.find(x => x.kind === "d20"); return p?.got.length !== 1 ? "" : p.got[0] === 20 ? "A natural 20!" : p.got[0] === 1 ? "A natural 1." : ""; });
 	const held = $derived(KINDS.filter(k => hand.count[k]).map(k => `${hand.count[k]}${k}`).join(" + ") + (hand.plus ? ` ${sign(hand.plus)}` : ""));
 
@@ -208,19 +218,21 @@
 		</div>
 		<button class="words" onclick={() => { game.dice = {...game.dice, quiet: !game.dice.quiet}; game.settle(); if (game.dice.quiet) hush(); }}>{game.dice.quiet ? "Sound is off" : "Sound is on"}</button>
 	</header>
-	<p class="name">{#if strike}<b>{strike.attack.name}</b> {strike.step === "hit" ? "to hit" : strike.crit ? "damage of a Critical Hit" : "damage"}{:else}<b>{theme.name}</b> {theme.say}{/if}</p>
+	<p class="name">{#if strike}<b>{strike.attack.name}</b> {#if spell && spell.dice.times > 1}{`${spell.dice.each} ${strike.nth} of ${spell.dice.times}, `}{/if}{strike.step === "hit" ? "to hit" : strike.crit ? "damage of a Critical Hit" : spell ? what : "damage"}{#if spell}{spell.slot > spell.spell.ent.level ? `, cast at level ${spell.slot}` : ""}{#if strike.step === "damage" && spell.dc && !hand.part?.onHit && !hand.part?.heal}. {spell.dice.save![0].toUpperCase()}{spell.dice.save!.slice(1)} save, DC {spell.dc}{/if}{/if}{:else}<b>{theme.name}</b> {theme.say}{/if}</p>
 	<div class="tray" bind:this={box} class:here data-kind={painted ? "painted" : "traced"}>{#key painted}<canvas bind:this={canvas}></canvas>{/key}</div>
 	<div class="told" aria-live="polite">
-		{#if told}<strong class:pop={!game.still}>{sum}</strong>{#if shares.length}<span><b>{shares.map(x => `${shares.length > 1 ? `${x.n} ` : ""}${x.type}`).join(" + ")} damage</b>{told.parts.length ? why : "Nothing to roll"}</span>{:else if why || pure}<span>{#if pure}<b>{pure}</b>{/if}{pure && why ? " " : ""}{why}</span>{/if}
+		{#if told}<strong class:pop={!game.still}>{sum}</strong>{#if shares.length}<span><b>{shares.map(x => `${shares.length > 1 ? `${x.n} ` : ""}${x.type}`).join(" + ")}{hand.part?.heal ? "" : " damage"}</b>{told.parts.length ? why : "Nothing to roll"}{#if halved}<br>On a successful save: {halved}{/if}</span>{:else if why || pure}<span>{#if pure}<b>{pure}</b>{/if}{pure && why ? " " : ""}{why}</span>{/if}
 		{:else if tooMany}<span>That is more than {MOST} dice. Switch something off and throw it apart.</span>
 		{:else}<span>{falling ? " " : !here ? "Taking out the dice…" : hand.falls.length ? `In your hand: ${held}` : "Tap the dice you need."}</span>{/if}
 	</div>
+	{#if hand.note && !told && !falling}<p class="says">{hand.note}</p>{/if}
 	{#if strike?.step === "damage" && !falling && !told}
 		<div class="along">
-			{#if hand.ways.length > 1}<div role="radiogroup" aria-label="How you hit">{#each hand.ways as w, i}<button class="words" role="radio" aria-checked={strike.way === i} class:on={strike.way === i} onclick={() => turn({way: i, on: []})}>{w.label}{w.when ? `, ${w.when}` : ""}</button>{/each}</div>{/if}
+			{#if hand.ways.length > 1}<div role="radiogroup" aria-label={spell ? "Which of its dice" : "How you hit"}>{#each hand.ways as w, i}<button class="words" role="radio" aria-checked={strike.way === i} class:on={strike.way === i} onclick={() => turn({way: i, on: hand.usual(i), crit: strike.crit && (!spell || !!spell.dice.throws[i].onHit)})}>{w.label}{w.when ? `, ${w.when}` : ""}</button>{/each}</div>{/if}
 			{#each keyed(hand.riders, r => r.label) as {one: r, nth} (nth)}<button class="words" role="checkbox" aria-checked={strike.on.includes(r.label)} class:on={strike.on.includes(r.label)} onclick={() => turn({on: strike.on.includes(r.label) ? strike.on.filter(x => x !== r.label) : [...strike.on, r.label]})}>{r.extra.instead ? "" : "+ "}{r.label}</button>{/each}
-			<button class="words" role="checkbox" aria-checked={strike.crit} class:on={strike.crit} onclick={() => turn({crit: !strike.crit})}>Critical Hit</button>
+			{#if !spell || hand.part?.onHit}<button class="words" role="checkbox" aria-checked={strike.crit} class:on={strike.crit} onclick={() => turn({crit: !strike.crit})}>Critical Hit</button>{/if}
 		</div>
+		{#if spell && (hand.ways.length > 1 || spell.dice.check)}<p class="says">{hand.part?.says}{spell.dice.check ? " A higher spell slot changes more than these dice, so read the spell too." : ""}</p>{/if}
 	{/if}
 	<div class="hand">
 		{#each KINDS as k (k)}
@@ -234,7 +246,7 @@
 	<footer>
 		<div class="ways" role="radiogroup" aria-label="How the d20 is rolled" class:gone={strike?.step === "damage"}>{#each WAYS as [w, name]}<button class="words" role="radio" aria-checked={hand.way === w} class:on={hand.way === w} disabled={falling} onclick={() => way(w)}>{name}</button>{/each}</div>
 		<button class="plate" bind:this={main} onclick={main_.run} disabled={!here || main_.off || (!hand.falls.length && !told)}>{main_.say}</button>
-		<div class="end">{#if strike}{#if strike.step === "hit" ? !told : told?.parts.length}<button class="words" disabled={falling || !here} onclick={strike.step === "hit" ? wound : roll}>{strike.step === "hit" ? "Only the damage" : "Roll it again"}</button>{:else if strike.step === "hit" && struck !== "miss"}<button class="words" onclick={attack}>Attack again</button>{/if}{:else}<button class="words" disabled={falling || (!hand.falls.length && !hand.plus)} onclick={() => pick(() => { for (const k of KINDS) hand.count[k] = 0; hand.plus = 0; hand.way = "plain"; })}>Empty my hand</button>{/if}</div>
+		<div class="end">{#if strike}{#if strike.step === "hit" ? !told : told?.parts.length}<button class="words" disabled={falling || !here} onclick={strike.step === "hit" ? wound : roll}>{strike.step === "hit" ? "Only the damage" : "Roll it again"}</button>{:else if strike.step === "hit" && struck !== "miss"}<button class="words" onclick={attack}>Attack again</button>{:else if spell && struck === "miss"}<button class="words" onclick={attack}>Attack again</button>{/if}{:else}<button class="words" disabled={falling || (!hand.falls.length && !hand.plus)} onclick={() => pick(() => { for (const k of KINDS) hand.count[k] = 0; hand.plus = 0; hand.way = "plain"; })}>Empty my hand</button>{/if}</div>
 	</footer>
 </div>
 
@@ -270,5 +282,6 @@
 	.ways { justify-self: end; display: flex; gap: 12px; } .ways .on { color: var(--brass-light); text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 5px; }
 	.end { justify-self: start; } .gone { visibility: hidden; }
 	.along { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; margin: 0 0 8px; } .along > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+	.says { max-width: 900px; margin: -2px 0 8px; font-size: 15.5px; font-style: italic; line-height: 1.3; text-align: center; color: var(--chalk-soft); max-height: 42px; overflow-y: auto; scrollbar-width: thin; }
 	.along .on { color: var(--brass-light); text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 5px; }
 </style>

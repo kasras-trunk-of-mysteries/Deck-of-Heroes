@@ -5,6 +5,7 @@ import type {Db, Kind} from "../loader/load.ts";
 import type {Attack, Edition, Feature, FeatureNumber, GrantedSpell, Num, Resource, Sheet} from "../model.ts";
 import {plain} from "../text.ts";
 import {isWeapon} from "./combat.ts";
+import {spellstrike} from "./spelldice.ts";
 import {readWhen, type When} from "./when.ts";
 
 export type {When} from "./when.ts";
@@ -131,7 +132,7 @@ export function turnOf (s: Sheet, db: Db, edition: Edition): Turn {
 			weapon: !!p.ent.spellAttack && !/spell attack/i.test(plain(JSON.stringify(p.ent.entries))),
 			dc: p.ent.savingThrow ? p.dc ?? by?.dc.value : undefined,
 			save: p.ent.savingThrow?.map((x: string) => cap(x)).join(" or "),
-			roll: spellRoll(p.ent, s.level, mod),
+			roll: p.at && p.at > p.ent.level ? spellstrike(s, p, p.at)?.attack.damage[0].label : spellRoll(p.ent, s.level, mod),
 		});
 	}
 	spells.sort((a, b) => a.spell.ent.level - b.spell.ent.level || a.spell.ent.name.localeCompare(b.spell.ent.name));

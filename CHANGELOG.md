@@ -2,9 +2,12 @@
 
 What happened to the deck, newest first. The format follows [Keep a Changelog](https://keepachangelog.com), and version numbers follow [Semantic Versioning](https://semver.org).
 
-## 1.9.0: *What the Adventure Leaves Behind* (2026-12-28)
+## 1.9.0: *What the Adventure Leaves Behind* (2026-12-29)
 
 ### Added
+- **Spells throw their own dice.** Cast Fireball in play mode and the tray opens with 8d6 in your hand, or 9d6 from a level 4 slot. Spells with an attack begin with the d20, rays and beams are thrown one after the other, and healing says how many Hit Points. The save DC stands above the tray, and what a successful save leaves stands beside the sum. Scrolls do the same.
+- **What features add comes along**, such as Agonizing Blast, Empowered Evocation or Disciple of Life, and can be switched off or on.
+- **A die beside every spell that has dice** throws it without casting it: for cantrips, and for spells that are already at work.
 - **Rewards and curses from adventures.** All 104 adventures were searched for what a character keeps for good. 30 such things stood only in their running text, among them the Scrivener's Mark, the Mysterious Equation, Mazikoth's psyche and the blessings and tattoos of the Nine Hells. The DM can hand them out, and they count on the sheet.
 - **Cards that stay with a hero.** 48 cards of five magic decks, from Star to Tree, can be handed out the same way: scores, Armor Class, saves, wings, and castings of Wish.
 - **The Grimoire deals.** Every table with dice can be rolled on, and shows the line that came up. Every deck can be drawn from, card by card, as long as it lasts.
@@ -18,6 +21,8 @@ What happened to the deck, newest first. The format follows [Keep a Changelog](h
   - the kind of damage of the Energy Bow, the Thunderbuss and the Lucent Destroyer
   - more damage at times for the Mind Blade, the Rakdos Riteknife and the Dragontooth Dagger
   - and better or worse rolls at times for Whelm, Hew, Bob, the Mace of Smiting and four others
+- A spell that a feature casts at a higher level, such as a tiefling's Hellish Rebuke, shows the damage of that level under "My turn".
+- Weapons that a feature makes, such as the Soulknife's Psychic Blade, the Armorer's Thunder Gauntlets or a dhampir's bite, can be tapped like any other and show the text they come from. Before, that page failed to open.
 - Tables no longer run through the feature boxes of the PDF as one long line.
 
 ## 1.8.0: *The Official Sheet* (2026-12-28)

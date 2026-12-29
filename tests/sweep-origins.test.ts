@@ -7,11 +7,12 @@ import {fighter, fill} from "./helpers.ts";
 let db: Db;
 beforeAll(async () => { db = await getDb(); });
 
-it("every species with every background", () => {
-	const species = db.all("species").filter(s => s.source === "XPHB" && !s._versionBase);
-	const backgrounds = db.all("background").filter(s => s.source === "XPHB");
-	expect([species.length, backgrounds.length]).toEqual([10, 16]);
-	for (const [i, sp] of species.entries()) for (const [j, bg] of backgrounds.entries()) {
+/** One test for each species: all in one ran out of time whenever the computer had other work. */
+const species = () => db.all("species").filter(s => s.source === "XPHB" && !s._versionBase), backgrounds = () => db.all("background").filter(s => s.source === "XPHB");
+it("there are ten species and sixteen backgrounds", () => { expect([species().length, backgrounds().length]).toEqual([10, 16]); });
+it.each(Array.from({length: 10}, (_, i) => i))("species %i with every background", i => {
+	const sp = species()[i];
+	for (const [j, bg] of backgrounds().entries()) {
 		const {sheet} = fill(fighter(5, {species: sp._uid, background: bg._uid}), db, 1 + i * 16 + j);
 		expect(missing(sheet), `${sp.name} ${bg.name}`).toBe(0);
 	}

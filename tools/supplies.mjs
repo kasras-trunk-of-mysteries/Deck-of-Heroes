@@ -68,9 +68,14 @@ await stage("supplies", [mage], async ({p, at, shot, has, say, button, open, sav
 	say(c.gear.some(g => g.uid === "arrow|phb" && g.qty === 19) && c.purse === (before ?? 0) - 100, `${at} the bundle became 19 arrows and the gold stays spent: ${JSON.stringify([c.gear, c.purse])}`);
 	await row("Scroll of Cone of Cold").getByRole("button", {name: "Read it"}).click();
 	await has(body, "First a DC 15 check with your spellcasting ability", "reading says which check comes first");
+	// 8d8 and the save DC of the scroll, 17 for level 5. The check still stands beside them
+	await p.locator(".dicebox .here").waitFor({timeout: 20000});
+	say(/^Cone of Cold.*DC 17$/.test((await p.locator(".dicebox .name").innerText()).replace(/\s+/g, " ")) && /8d8/.test(await p.locator(".dicebox .told").innerText()) && /DC 15 check/.test(await p.locator(".dicebox .says").innerText()), `${at} its dice lie ready`);
+	await button("Put the dice away").click(); await p.locator(".dicebox").waitFor({state: "detached"});
 	await row("Scroll of Cure Wounds").getByRole("button", {name: "Read it"}).click();
 	await has(body, "isn't on your hero's spell list", "a scroll outside the list stays closed");
 	await button("My DM allows it").click();
+	await button("Put the dice away").click(); await p.locator(".dicebox").waitFor({state: "detached"});
 	await p.waitForTimeout(300);
 	c = await now();
 	say(!c.gear.some(g => g.spell), `${at} read scrolls are gone: ${JSON.stringify(c.gear)}`);

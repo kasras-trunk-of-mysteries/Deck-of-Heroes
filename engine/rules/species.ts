@@ -6,6 +6,8 @@ import {adv, askOne, askSkillOrTool, hooks, least1, plus, trait} from "./kit.ts"
 const legacy = (uid: string): Rule => trait(uid, ["If you don't keep any of those elements or you choose this lineage at character creation, you gain proficiency in two skills of your choice."], {
 	gain: (b, o) => b.askProf(`${o.id}:legacy`, "skill", Object.keys(SKILLS), 2, o),
 });
+/** The one trait a weapon comes from, for whoever taps it. */
+const partNamed = (entries: any[], name: string): any[] => { const e = entries.find(x => x?.name === name); return e ? e.entries : entries; };
 const natural = (uid: string, n: number, quote: string): Rule => trait(uid, [quote], {gain: (b, o) => b.addArmorFormula(o, 10 + n, ["dex"])});
 const enhance = (b: Build, o: Owner) => {
 	const all = (o.ent.entries as any[]).filter(e => e?.name || e?.items).flatMap(e => (e.items ? e.items : [e]));
@@ -81,12 +83,12 @@ export const SPECIES: Rule[] = [
 	}),
 	trait("grimlock|dmg#blindsight", ["You have no eyes, and cannot be blinded."], {gain: (b, o) => b.addDefense("condition", "Blinded", o.src)}),
 	trait("variant; gifted aetherborn|psk#drain life", [CLAWS], {
-		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:drain`, name: "Drain Life", source: "PSK", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d6", dmgType: "N", _own: true} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); },
+		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:drain`, name: "Drain Life", source: "PSK", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d6", dmgType: "N", _own: true, _tells: partNamed(o.ent.entries, "Drain Life")} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); },
 	}),
 	...["firbolg|mpmm", "firbolg|vgm"].map(u => trait(`${u}#speech of beast and leaf`, ["You have advantage on all Charisma checks you make to influence them."], {gain: (b, o) => b.note("checks", "Advantage on Charisma checks to influence beasts and plants", o.src)})),
 	...["dhampir|vrgr", "hexblood|vrgr", "reborn|vrgr"].map(u => legacy(`${u}#ancestral legacy`)),
 	trait("dhampir|vrgr#vampiric bite", ["You add your Constitution modifier, instead of your Strength modifier, to the attack and damage rolls when you attack with this bite.", "It deals 1d4 piercing damage on a hit.", "Your fanged bite is a natural weapon, which counts as a simple melee weapon with which you are proficient."], {
-		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:bite`, name: "Vampiric Bite", source: "VRGR", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d4", dmgType: "P", _own: true} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); hooks(b).ability.push(i => (i !== "unarmed" && i._uid === w._uid ? {use: "con", src: o.src} : null)); },
+		gain: (b, o) => { const w = {_kind: "item", _uid: `${o.ent._uid}:bite`, name: "Vampiric Bite", source: "VRGR", weapon: true, weaponCategory: "simple", type: "M", property: [], dmg1: "1d4", dmgType: "P", _own: true, _tells: partNamed(o.ent.entries, "Vampiric Bite")} as any; b.weaponsQuiet.add(w._uid); hooks(b).extra.push(w); hooks(b).ability.push(i => (i !== "unarmed" && i._uid === w._uid ? {use: "con", src: o.src} : null)); },
 	}),
 	trait("dhampir|rhw#vampiric bite", ["You deal Piercing damage equal to 1d4 plus your Constitution modifier instead of the normal damage of an Unarmed Strike."], {finish: (b, o) => b.show(o, plus("Bite damage 1d4", b.modPart("con")))}),
 	trait("aven (ibis-headed)|psa#kefnet's blessing", ["You can add half your proficiency bonus, rounded down, to any Intelligence check you make that doesn't already include your proficiency bonus."], {gain: (b, o) => { b.halfSkill.push({on: (_s, a) => a === "int", up: false, src: o.src}); }}),

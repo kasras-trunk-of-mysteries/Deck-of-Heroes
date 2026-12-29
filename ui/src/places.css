@@ -142,7 +142,7 @@
 	--ink: #15212e; --ink-soft: #45576a; --ink-faint: #7c8d9e;
 	--paper: #f1f3f4; --paper-light: #fcfdfd; --paper-dark: #d8dfe5;
 	--brass: #203d58; --brass-light: #12304e; --brass-dark: #517090;
-	--chalk: #1a2938; --chalk-soft: #263a4e;
+	--chalk: #1a2938; --chalk-soft: #1f3145;
 	--line: 88 112 138; --edge: 110 136 162; --fold: 62 84 108; --field: 255 255 255;
 	--well: 240 246 252; --lit: 176 202 226; --dim: 186 202 218; --cloth: 196 210 224; --cloth-lit: 222 232 241; --shade: 30 50 74; --halo: 255 255 255; --night: #aebfd0;
 	--rim: #b9cadb; --card: #14283c; --card-low: 12 28 46; --gilt: #f2f8ff; --gilt-mid: #b9cadb; --gilt-soft: #d5e2ee; --gilt-dim: #9ab4cd; --gleam: 60 100 140;
@@ -162,10 +162,10 @@
 	--ink: #2a1c14; --ink-soft: #654b34; --ink-faint: #97815f;
 	--paper: #f7ecd4; --paper-light: #fdf7e8; --paper-dark: #e3d2ad;
 	--brass: #75490f; --brass-light: #6b3411; --brass-dark: #8f652a;
-	--chalk: #33261a; --chalk-soft: #523d29;
+	--chalk: #33261a; --chalk-soft: #46321f;
 	--line: 150 112 50; --edge: 170 128 66; --fold: 110 78 34; --field: 255 254 248;
 	--well: 255 251 240; --lit: 236 212 160; --dim: 218 206 184; --cloth: 232 222 204; --cloth-lit: 246 240 227; --shade: 74 54 32; --halo: 255 252 244; --night: #d9cfba;
-	--rim: #d0a24c; --card: #3a1210; --card-low: 52 14 14; --gilt: #ffe5a6; --gilt-mid: #e2b765; --gilt-soft: #f8e6c8; --gilt-dim: #d3a673; --gleam: 150 100 30;
+	--rim: #d0a24c; --card: #3a1210; --card-low: 52 14 14; --gilt: #ffe5a6; --gilt-mid: #ebc47c; --gilt-soft: #f8e6c8; --gilt-dim: #d3a673; --gleam: 150 100 30;
 	--red: #a32a1c; --warn: #9a2a14; --wax: #2b4f94; --wax-dark: #152c5c; --wax-deep: #0f2249; --wax-light: #dbe6ff;
 	--plate: linear-gradient(178deg, #fff0bd 0%, #e6bf62 38%, #c0923c 74%, #d9b159 100%); --plate-ink: #2e1c05; --plate-lip: #6a4b17; --plate-low: 104 70 18; --plate-high: 255 252 232;
 	--plate-off: grayscale(.6) opacity(.55);

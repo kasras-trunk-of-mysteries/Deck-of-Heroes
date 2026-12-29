@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A table of a book. One that is rolled on can be rolled right here, and shows the line that came up.
-	import {tick} from "svelte";
+	import {getContext, tick} from "svelte";
 	import {tableRoll} from "../../../engine/index.ts";
 	import {rollSum} from "../lib/dice.ts";
 	import Entries from "./Entries.svelte";
@@ -10,7 +10,9 @@
 	const cell = (c: any): any => (c && typeof c === "object" && (c.type === "cell" || c.type === "cellHeader") ? c.entry ?? span(c.roll) : c);
 	const two = (n: number, pad?: boolean) => (pad ? String(n).padStart(2, "0") : String(n));
 	const span = (r: any): string => (!r ? "" : r.exact != null ? two(r.exact, r.pad) : `${two(r.min, r.pad)}–${two(r.max === 100 ? 0 : r.max, r.pad || r.max === 100)}`);
-	const dice = $derived(tableRoll(e));
+	/** Where a roll has consequences, `Outcome.svelte` has the button for it. A second one that changes nothing would only confuse. */
+	const elsewhere = getContext<boolean>("rolled elsewhere");
+	const dice = $derived(elsewhere ? undefined : tableRoll(e));
 	let got = $state<number>(), body = $state<HTMLElement>();
 	const hit = $derived(got == null || !dice ? -1 : dice.rows.findIndex(r => r && got! >= r[0] && got! <= r[1]));
 	async function roll (): Promise<void> { got = rollSum(dice!.dice); await tick(); body?.querySelector(".came")?.scrollIntoView({block: "nearest", behavior: "smooth"}); }

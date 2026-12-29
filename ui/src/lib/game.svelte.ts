@@ -1,5 +1,5 @@
 // Everything the screens share: the rules, the heroes on the table, the one being built, undo and autosave.
-import {ABILITIES, addTerms, derive, dropGear, dropOwn, given, freshTag, itemAt, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told, whole} from "../../../engine/index.ts";
+import {ABILITIES, addTerms, derive, dropGear, dropOwn, given, freshTag, itemAt, keyOf, lay, loadRules, newCharacter, plain, putIn, setMade, type Ability, type BastionMade, type Character, type Choice, type Db, type Edition, type Ent, type GearItem, type Kind, type Joined, type Made, type Membership, newPlay, type Num, type Own, type Play, type Scores, type Sheet, type SpellMove, TERM_BOOKS, type Told, whole} from "../../../engine/index.ts";
 import {grimoire} from "./grimoire.svelte.ts";
 import {bridge} from "./bridge.ts";
 import {untouched, type Start} from "./forms.ts";
@@ -348,7 +348,7 @@ class Game {
 		if (g?.ent) this.change(c => { const m = structuredClone(g.made ?? {}); f(m); setMade(c, sheet.gear, g, m, this.db!.need("item", g.uid)); }, tag && `made:${id}:${tag}`);
 	}
 	/** An item as this hero has it: the Dungeon Master's version, or the book's. */
-	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? itemAt(this.db!, uid) ?? this.db!.need("item", uid); }
+	item (uid: string): Ent { return this.sheet?.gear.find(g => g.key === uid)?.ent ?? this.sheet?.shaped.find(e => keyOf(e) === uid) ?? itemAt(this.db!, uid) ?? this.db!.need("item", uid); }
 	/** Something found or given goes into the pack, without paying for it. */
 	pack (uid: string): void { this.stock(`${this.db!.need("item", uid).name}: in your pack.`, c => putIn(c, uid)); }
 	/** Changes what is in the pack. In a game it belongs to the game's own way back. */

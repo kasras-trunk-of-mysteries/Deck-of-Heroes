@@ -1,8 +1,10 @@
 <script lang="ts">
 	// Everything the hero can do on a turn, sorted by what it costs. The sentence under each name is the book's own.
-	import {freeWords, rulesToRead, turnOf, whence, WHENS, type Move, type Resource, type SpellMove, type When} from "../../../engine/index.ts";
+	import {freeWords, rulesToRead, spellstrike, turnOf, whence, WHENS, type Move, type Resource, type SpellMove, type When} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {throwSpell} from "../lib/throwspell.ts";
+	import Die from "../dice/Die.svelte";
 	import Entries from "../text/Entries.svelte";
 	import Rich from "../text/Rich.svelte";
 	import Tap from "../text/Tap.svelte";
@@ -21,6 +23,8 @@
 	const uses = (r: Resource) => (r.max.value >= 99 ? "unlimited" : left ? `${left(r)} of ${r.max.value} left` : r.die ? `${r.max.value} × ${r.die}` : `${r.max.value} ${r.max.value === 1 ? "use" : "uses"}`);
 	const sort = (w: When) => ({own: t.moves.filter(m => m.when === w && !m.item), pack: t.moves.filter(m => m.when === w && m.item), spells: [...Map.groupBy(t.spells.filter(x => x.when === w), x => x.spell.ent.level as number)], common: t.common.filter(c => c.when === w)});
 	const house = $derived(rulesToRead(db).filter(e => s.rules.includes(e._uid)));
+	/** Its dice without casting it: for a cantrip, or for a spell that is already at work. */
+	const dice = (x: SpellMove) => (all ? null : spellstrike(s, x.spell, x.spell.at ?? x.spell.ent.level, false));
 	const line = (x: SpellMove) => [x.weapon ? "an attack with your weapon" : "", x.dc ? `${x.save} save, DC ${x.dc}` : "", x.roll, ...freeWords(x.spell)].filter(Boolean).join("; ");
 </script>
 
@@ -38,7 +42,7 @@
 			{#each keyed(g.own, m => m.id) as {one: m, nth} (nth)}{@render move(m)}{/each}
 			{#each keyed(g.spells, ([level, list]) => level) as {one: [level, list], nth} (nth)}
 				<h3>{level ? `Level ${level} spells` : "Cantrips"}</h3>
-				{#each keyed(list, x => x.id) as {one: x, nth} (nth)}<p class="spell"><button class="link name" onclick={() => game.read_("spell", x.spell.uid)}>{x.spell.ent.name}</button>{#if x.spell.from.kind !== "class" || x.spell.through}<small>{whence(x.spell)}</small>{/if}<span class="num">{#if x.hit}<Tap num={x.hit} title="{x.spell.ent.name}: to hit" plus /> to hit{line(x) ? "; " : ""}{/if}{line(x)}</span>{#if oncast && (x.spell.ent.level || x.spell.ent.duration?.some((d: any) => d.concentration))}<button class="link do" aria-label="Cast {x.spell.ent.name}" onclick={() => oncast(x)}>cast</button>{/if}</p>{/each}
+				{#each keyed(list, x => x.id) as {one: x, nth} (nth)}<p class="spell"><button class="link name" onclick={() => game.read_("spell", x.spell.uid)}>{x.spell.ent.name}</button>{#if x.spell.from.kind !== "class" || x.spell.through}<small>{whence(x.spell)}</small>{/if}<span class="num">{#if x.hit}<Tap num={x.hit} title="{x.spell.ent.name}: to hit" plus /> to hit{line(x) ? "; " : ""}{/if}{line(x)}</span>{#if oncast && (x.spell.ent.level || x.spell.ent.duration?.some((d: any) => d.concentration))}<button class="link do" aria-label="Cast {x.spell.ent.name}" onclick={() => oncast(x)}>cast</button>{/if}{#if dice(x)}<button class="throw noprint" aria-label="Roll {x.spell.ent.name}" title={x.spell.ent.level ? "Roll its dice without casting it" : "Roll it"} onclick={() => throwSpell(dice(x), s, true)}><Die die="d20" size={22} text="20" /></button>{/if}</p>{/each}
 			{/each}
 			{#if g.pack.length}<details open={all || w === "check" && !g.own.length}><summary>From your pack <small>{g.pack.length}</small></summary>{#each keyed(g.pack, m => m.id) as {one: m, nth} (nth)}{@render move(m)}{/each}</details>{/if}
 			{#if g.common.length}<p class="common"><em>Anyone can:</em> {#each g.common as c, i}{i ? ", " : ""}<button class="link" onclick={() => game.read_("action", c.ent._uid)}>{c.ent.name}</button>{/each}.</p>{/if}
@@ -62,6 +66,7 @@
 	.name:hover { color: var(--deep); text-decoration: underline; }
 	.num { margin-left: auto; font-size: 15px; font-style: italic; color: var(--ink-soft); text-align: right; line-height: 1.3; }
 	.do { font-size: 15.5px; font-style: italic; color: var(--deep); }
+	.throw { align-self: center; display: grid; place-items: center; width: 27px; height: 27px; margin: -2px 0; color: var(--deep); transition: transform .12s; } .throw:hover { transform: rotate(-12deg) scale(1.12); } .throw :global(text) { fill: var(--ink); }
 	.none { text-decoration: line-through; }
 	small { font-size: 14px; font-style: italic; color: var(--ink-soft); }
 	.say { font-size: 15px; line-height: 1.32; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

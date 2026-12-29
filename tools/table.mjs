@@ -48,7 +48,7 @@ async function sit (hero, width, height) {
 		await type(5, "Temporary"); await type(8, "Damage");
 		must(await hp() === full - 3, `5 temporary and 8 damage leave ${await hp()} of ${full}`);
 		const cast = p.locator(".right .do", {hasText: "cast"});
-		if (await cast.count()) { await cast.first().click(); await see("cast"); await p.locator(".ways button:enabled").first().click(); await wait(200); must(/concentrating|slot|level|free|Cast/i.test(await p.locator(".told").textContent()), "casting said nothing"); }
+		if (await cast.count()) { await cast.first().click(); await see("cast"); await p.locator(".ways button:enabled").first().click(); await wait(200); if (await p.locator(".dicebox").count()) { await p.getByRole("button", {name: "Put the dice away"}).click(); await p.locator(".dicebox").waitFor({state: "detached"}); } must(/concentrating|slot|level|free|Cast/i.test(await p.locator(".told").textContent()), "casting said nothing"); }
 		const use = p.locator(".right .do", {hasText: "use"});
 		if (await use.count()) { await use.first().click(); await wait(150); must(/left/.test(await p.locator(".told").textContent()), "using something said nothing"); }
 		await button("none, add one").click(); await see("conditions"); await p.locator(".pick button", {hasText: "Poisoned"}).click(); await wait(150);

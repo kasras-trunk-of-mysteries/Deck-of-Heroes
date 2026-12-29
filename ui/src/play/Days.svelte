@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Days between adventures. What happened is read first, then the player says what everybody does next, and lets time pass.
+	import {setContext} from "svelte";
 	import {aid, askOf, attackDice, attackOn, bastionEvents, begin, defenders, drop, folk, hauntings, join, joinsBy, lineOn, mark, passDays, sentences, plain, textBits, type News, type Order, type Play as Played, type Room, type Work} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
@@ -8,6 +9,7 @@
 	import Outcome from "./Outcome.svelte";
 	import Packing from "./Packing.svelte";
 	import Purse from "./Purse.svelte";
+	setContext("rolled elsewhere", true);
 	const db = game.db!;
 	const s = $derived(game.sheet!), hero = $derived(game.hero!), p = $derived(game.play!), b = $derived(s.bastion);
 	const events = $derived(b ? bastionEvents(db) : []), ghosts = $derived(b?.ghosts ? hauntings(db) : []);

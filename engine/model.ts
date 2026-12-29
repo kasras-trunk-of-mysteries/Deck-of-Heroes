@@ -296,6 +296,10 @@ export interface GrantedSpell {
 	cost?: {n: number; name: string};
 	/** A save DC the text gives as a number of its own, whoever casts it. */
 	dc?: number;
+	/** An attack bonus the text gives as a number of its own. */
+	hit?: number;
+	/** The level it is cast at without a slot, where the text names one: "as a 2nd-level spell". */
+	at?: number;
 	/** Any other way it may be cast: "At will", "Right after you...". Nothing is counted for it. */
 	use?: string;
 	caster?: string;
@@ -409,6 +413,8 @@ export interface Sheet {
 	attacksPerAction: Num;
 	critOn: Num;
 	masteries: string[];
+	/** Weapons that stand in no list of gear: made by a feature, such as a Psychic Blade, or another shape of an item. Each with the text it comes from. */
+	shaped: Ent[];
 	casters: Caster[];
 	/** Save DC and attack for spells from a species, feat or gift, when no class casts with that ability. */
 	casting: {ability: Ability; dc: Num; attack: Num; from: string[]}[];

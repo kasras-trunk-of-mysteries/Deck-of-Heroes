@@ -6,7 +6,7 @@
 // node tools/audit.ts --accept   record the current text as reviewed and the open sentences as read. Only after reading every one of them.
 import fs from "node:fs";
 import path from "node:path";
-import {fingerprint, ledger, openSentences, PLAY_RULES, RULES, textBits, type Edition} from "../engine/index.ts";
+import {BOOSTS, MOST_HEALED, fingerprint, ledger, openSentences, PLAY_RULES, RULES, textBits, type Edition} from "../engine/index.ts";
 import {readKey} from "../engine/ledger/open.ts";
 import {openThings} from "../engine/ledger/things.ts";
 import {allText, APPLIED, inScope, NO_RULE, statusOf} from "../engine/ledger/scope.ts";
@@ -32,6 +32,13 @@ export async function audit (): Promise<{problems: string[]; open: string[]; rea
 		const src = ed === "2014" ? "PHB" : "XPHB", book = (await readJson(`book/book-${src.toLowerCase()}.json`)).bookData[0].data;
 		const text = [...textBits(book), ...(["condition", "status", "variantrule"] as const).flatMap(k => db.all(k).filter(e => e.source === src).flatMap(e => textBits(e.entries)))].map(b => b.text).join(" ");
 		for (const [k, q] of Object.entries(PLAY_RULES[ed])) if (!text.includes(q)) problems.push(`The play rule "${k}" (${ed}) quotes text that isn't in the book: ${q}`);
+	}
+
+	// 0b. So is what features add to the dice of a spell
+	for (const x of [...BOOSTS, ...MOST_HEALED]) {
+		const l = db.all(x.kind).filter(e => e._uid === x.uid || e._uid.startsWith(`${x.uid}|`));
+		if (!l.length) problems.push(`Something added to spells comes from "${x.uid}", which isn't in the data`);
+		for (const e of l) if (!allText(e).includes(x.quote)) problems.push(`What "${e._uid}" adds to spells quotes text that isn't in the book: ${x.quote}`);
 	}
 
 	// 1. Every quote is in the data, word for word, and leads to something

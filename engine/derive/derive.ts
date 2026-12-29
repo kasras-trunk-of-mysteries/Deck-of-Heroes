@@ -300,7 +300,7 @@ export function derive (char: Character, db: Db, book: Book): Sheet {
 		passivePerception: {...sum([{label: "Base", value: 10}, ...perception.num.parts, ...b.passiveBonus]), id: "passive"},
 		resist: b.resist, defenses: b.defenses, notes: b.notes,
 		unfinished: b.unfinished, classNumbers: classNumbers(classes),
-		attacks: hits([...sideAttacks, ...b.naturals.map(a => ({...a, hit: b.tuned(`hit:${a.id}`, a.hit)})), ...attacks(b, bag.items, hooks)]), attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries,
+		attacks: hits([...sideAttacks, ...b.naturals.map(a => ({...a, hit: b.tuned(`hit:${a.id}`, a.hit)})), ...attacks(b, bag.items, hooks)]), attacksPerAction: b.tuned("attacks", b.attackCount), critOn: b.tuned("crit", b.critOn), masteries: b.masteries, shaped: hooks.extra.map(e => ({...e, entries: e._tells ?? e.entries ?? []})),
 		casters: casters.map(c => ({...c, attack: dice(c.attack)})), casting: casting.map(c => ({...c, attack: dice(c.attack)})), spells: b.spells, ...magic, points, extra: extraScores(b), rules: char.table?.rules ?? [], companions: pets, sidekick: b.side?.ent ?? null, groups, bastion, pointed: pointedAt(b),
 		features: b.features.filter(f => !f.quiet), resources: b.resources, phases: b.phases,
 		gear: bag.items, attunement: {items: attunement, max: b.attuneMax}, coins: bag.coins, weight, carry,

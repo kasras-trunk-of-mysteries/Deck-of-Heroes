@@ -67,6 +67,8 @@ Take any mix of d4, d6, d8, d10, d12, d20 and d100, add a number, and roll. The 
 
 **An attack throws its own dice.** Tap the die beside it on the sheet or in play. The d20 falls first, with its bonus. Then you choose what comes along, such as Sneak Attack or Rage, and exactly the dice of the damage fall, twice as many on a Critical Hit. The sum is shown for each kind of damage.
 
+**A spell does the same.** Cast it in play mode, choose the slot, and the tray opens with exactly the dice it throws at that level. A spell with an attack begins with the d20, and Scorching Ray asks for one ray after the other. Above the tray stands the save DC, and beside the sum what is left on a successful save. Where a spell has several rolls, such as now and at the end of the turn, you choose which. What your features add is switched on already and can be tapped away. The die beside a spell throws it without casting it, which is all a cantrip needs. Spells that wait for something, such as Hex, open no dice by themselves: their die is there when the hit lands.
+
 **Any dice in a text** can be tapped too, such as the 8d6 of Fireball. They lie in your hand, ready to be thrown.
 
 **They are fair.** How each die is held is drawn evenly from all its equal ways, apart from how it falls, so every number is exactly as likely as any other. The chance comes from Windows' own secure source. No throw is ever repeated or chosen for its looks.

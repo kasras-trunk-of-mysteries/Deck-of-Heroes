@@ -12,7 +12,7 @@ const ANOTHER = "When you finish a Long Rest, you can replace a language learned
 const BPS = ["Bludgeoning", "Piercing", "Slashing"];
 
 /** A weapon that comes from a feature instead of the shop. */
-const made = (o: Owner, e: Partial<Ent>): Ent => ({_kind: "item", _uid: `${o.ent._uid}:${e.name}`, source: o.ent.source, weapon: true, weaponCategory: "simple", type: "M", property: [], _own: true, ...e} as Ent);
+const made = (o: Owner, e: Partial<Ent>): Ent => ({_kind: "item", _uid: `${o.ent._uid}:${e.name}`, source: o.ent.source, weapon: true, weaponCategory: "simple", type: "M", property: [], _own: true, _tells: o.ent.entries, ...e} as Ent);
 const conjure = (b: Build, o: Owner, e: Partial<Ent>, use?: {ability: Ability; note?: string}): void => {
 	const w = made(o, e);
 	hooks(b).extra.push(w);

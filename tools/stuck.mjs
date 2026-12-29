@@ -7,6 +7,7 @@ const HEROES = [
 	hero({id: "a", name: "Tock", ...old, levels: levels("artificer|tce", 6), picks: {"artificer|tce:infusions": ["replicate magic item|tce>alchemy jug|dmg", "replicate magic item|tce>bag of holding|dmg"]}}),
 	hero({id: "b", name: "Bryn", levels: levels("bard|xphb", 5)}),
 	hero({id: "s", name: "Pip", ...old, sealed: [], levels: []}),
+	hero({id: "k", name: "Shade", ...old, species: "dhampir|vrgr", levels: levels("rogue|phb", 3), picks: {"rogue|phb:subclass": ["soulknife|rogue|phb|tce"]}}),
 	// Nothing the program itself would ever save, but a file can be edited by hand
 	hero({id: "x", name: "Broken", levels: [null]}),
 ];
@@ -19,6 +20,10 @@ await stage("stuck", HEROES, async ({p, at, shot, has, say, button, open}) => {
 	say(!(await right.innerText()).includes("on hit"), `${at} nothing extra on a hit before level 5`);
 	await shot("booming blade");
 	await button("Start playing").click(); await button("Take a rest").waitFor(); await button("Back to the sheet").click();
+	await home();
+	// Weapons that a feature makes stand in no list of gear, yet can be tapped
+	await open("Shade");
+	for (const [name, words] of [["Psychic Blade", "manifest your psionic power as shimmering blades"], ["Vampiric Bite", "Your fanged bite is a natural weapon"]]) { await button(name).click(); await has(p.locator(".over").last(), words, `${name} opens its text`); await shot(name); await button("Close").click(); await p.waitForTimeout(250); }
 	await home();
 	// The same infusion learned twice
 	await open("Tock");

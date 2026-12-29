@@ -1,8 +1,9 @@
 <script lang="ts">
 	// What the hero carries that gets used up. One tap takes one out of the pack, and does what its words say.
-	import {doseOf, heal, readingOf, severalIn, shelfOf, shield, useUp, type GearItem, type Play} from "../../../engine/index.ts";
+	import {doseOf, heal, readingOf, severalIn, shelfOf, shield, spellstrike, useUp, type GearItem, type Play} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {rollDie} from "../lib/dice.ts";
+	import {throwSpell} from "../lib/throwspell.ts";
 	import {game} from "../lib/game.svelte.ts";
 	const s = $derived(game.sheet!), p = $derived(game.play!), hero = $derived(game.hero!), db = game.db!;
 	const all = $derived(s.gear.filter(g => g.ent && shelfOf(g.ent)));
@@ -29,12 +30,14 @@
 	function read (g: GearItem, waved: boolean): void {
 		const spell = spellOf(g)!, r = readingOf(s, hero, g.ent!, spell), hold = spell.duration?.some((d: any) => d.concentration);
 		if (!r.mine && !waved) return game.say(`${spell.name} isn't on your hero's spell list, so the scroll can't be read.`, () => read(g, true), "My DM allows it");
+		const first = r.check ? `First a DC ${r.check} check with your spellcasting ability. If it fails, the spell is lost.` : "";
 		const words = [
-			r.check ? `First a DC ${r.check} check with your spellcasting ability. If it fails, the spell is lost.` : "",
+			first,
 			spell.savingThrow?.length && r.dc ? `Saving throws against it have DC ${r.dc}.` : "", spell.spellAttack?.length && r.hit ? `It hits with +${r.hit}.` : "",
 			hold && p.focus && p.focus !== spell.name ? `Concentration on ${p.focus} ends.` : hold ? "You are concentrating on it." : "",
 		];
 		gone(g, hold ? {...p, focus: spell.name} : p, ...words);
+		throwSpell(spellstrike(s, {uid: spell._uid, ent: spell, from: {label: g.name}, ability: null, how: "innate"}, spell.level, false, r), s, false, first);
 	}
 </script>
 

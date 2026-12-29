@@ -1,9 +1,10 @@
 <script lang="ts">
 	// Casting a spell: which slot it takes, and what happens to Concentration.
-	import {castThis, pools, waysToCast, whence, type Pool, type Way} from "../../../engine/index.ts";
+	import {castThis, pools, spellstrike, waysToCast, whence, type Pool, type Way} from "../../../engine/index.ts";
 	import {keyed} from "../lib/keyed.ts";
 	import {spellDuration, spellLine, spellRange, spellTime} from "../lib/facts.ts";
 	import {game} from "../lib/game.svelte.ts";
+	import {throwSpell} from "../lib/throwspell.ts";
 	import Rich from "../text/Rich.svelte";
 	const s = $derived(game.sheet!), p = $derived(game.play!), x = $derived(game.casting!), e = $derived(x.spell.ent);
 	const all = $derived(pools(s, p));
@@ -20,11 +21,14 @@
 	const have = $derived(all.find(y => y.id === "points")), rest = $derived(have ? have.max - have.spent : 0);
 	const made = $derived(!s.points || !e.level || ritual || apart && !anyway ? [] : s.points.cost.slice(0, s.points.top).map((cost, i) => ({level: i + 1, cost, once: all.find(y => y.id === `made${i + 1}`)})).filter(y => y.level >= e.level && y.cost <= rest && !y.once?.spent));
 	function spend (y: (typeof made)[number]): void {
-		cast(null, `level ${y.level}, for ${y.cost} spell points`, {uses: {...p.uses, points: have!.spent + y.cost, ...(y.once ? {[y.once.id]: 1} : {})}});
+		cast(null, `level ${y.level}, for ${y.cost} spell points`, {uses: {...p.uses, points: have!.spent + y.cost, ...(y.once ? {[y.once.id]: 1} : {})}}, y.level, true);
 	}
-	const go = (w: Way) => cast(null, `${w.label[0].toLowerCase()}${w.label.slice(1)}`, castThis(p, w));
-	function cast (by: Pool | null, how: string, left: Partial<Pick<typeof p, "slots" | "uses">> = {}): void {
-		const was = p.focus;
+	/** The level it is cast at this way: that of the Warlock slot it takes, or the one its text names. */
+	const levelOf = (w: Way) => (w.slot ? Number(w.slot.replace("p", "")) : x.spell.at ?? 0);
+	const go = (w: Way) => cast(null, `${w.label[0].toLowerCase()}${w.label.slice(1)}`, castThis(p, w), levelOf(w), !!w.slot);
+	function cast (by: Pool | null, how: string, left: Partial<Pick<typeof p, "slots" | "uses">> = {}, at = by ? Number(by.id.replace("p", "")) : 0, paid = !!by): void {
+		// Read before the window closes, when nothing is being cast any more
+		const was = p.focus, dice = spellstrike(s, x.spell, at || e.level, paid), sheet = s;
 		game.happen({
 			...p,
 			slots: by ? {...p.slots, [by.id]: by.spent + 1} : left.slots ?? p.slots,
@@ -32,6 +36,8 @@
 			focus: holds ? e.name : p.focus,
 		}, `${e.name}, ${how}.${holds ? was && was !== e.name ? ` Concentration on ${was} ends.` : " You are concentrating on it." : ""}`);
 		game.casting = null;
+		// The dice only come by themselves when they fall with the casting, not for a spell that waits for the next hit
+		throwSpell(dice, sheet);
 	}
 </script>
 

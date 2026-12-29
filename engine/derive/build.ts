@@ -14,7 +14,7 @@ import {gainAll} from "./gains.ts";
 import {nameOfOwn, optionId} from "../own.ts";
 import {readDcs, readFree, readUses, type Uses} from "./autonumbers.ts";
 import {tellWhence} from "./whence.ts";
-import {limitCasting, mergeSame, namedIn, rootOf, sameRoot, settleCosts, settleFree} from "./free.ts";
+import {limitCasting, mergeSame, namedIn, rootOf, sameRoot, settleCosts, settleFree, settleLevels} from "./free.ts";
 import {inField, readable} from "./readers.ts";
 import {baseWeapon, type Worn} from "./combat.ts";
 import {stranger} from "./beyond.ts";
@@ -276,7 +276,7 @@ export class Build {
 		}
 	}
 	onFinish (run: () => void): void { this.finishers.push(run); }
-	finish (): void { for (const f of this.finishers) f(); mergeSame(this); settleCosts(this); tellWhence(this); this.crossCheck(); }
+	finish (): void { for (const f of this.finishers) f(); mergeSame(this); settleCosts(this); settleLevels(this); tellWhence(this); this.crossCheck(); }
 	/** Marks what a later choice already brought, so picking it here too can't quietly undo that choice. */
 	private crossCheck (): void {
 		for (const [c, again] of this.again) {
